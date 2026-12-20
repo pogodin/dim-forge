@@ -1,0 +1,12 @@
+# Labels used by the factory in every repo. Sync: factory/scripts/sync-labels.sh <owner/repo>
+- { name: "gate:spec",          color: "5319e7", description: "Gate 1: Sergey approves the spec" }
+- { name: "gate:architecture",  color: "1d76db", description: "Gate 2: Sergey approves the architecture" }
+- { name: "gate:acceptance",    color: "0e8a16", description: "Gate 3: Sergey accepts the build on his phones" }
+- { name: "gate:release",       color: "d93f0b", description: "Gate 4: Sergey approves the store release" }
+- { name: "status:sent-back",   color: "e99695", description: "Gate PR sent back with a reason" }
+- { name: "status:needs-sergey",color: "fbca04", description: "Waiting on Sergey outside a gate" }
+- { name: "agent:spec",         color: "c5def5", description: "Made by the spec agent" }
+- { name: "agent:architect",    color: "c5def5", description: "Made by the architect agent" }
+- { name: "agent:builder",      color: "c5def5", description: "Made by a builder agent" }
+- { name: "agent:release",      color: "c5def5", description: "Made by the release agent" }
+- { name: "kaizen",             color: "bfdadc", description: "Factory improvement" }
