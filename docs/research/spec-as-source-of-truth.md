@@ -94,7 +94,7 @@ Suggested spec layer for Factory (to discuss):
 | 4. Properties | "For any…" invariants → property-based tests | Catch what examples miss | Agent drafts, human approves |
 | 5. Formal (optional) | TLA+/Quint/Lean for payments, auth, concurrency | Proof for critical cores | Only where risk justifies it |
 
-Code sits below layer 5 as a derived artifact. Agents may also run code → spec ("reverse") to detect drift: any behaviour in code without a rule ID is either a missing spec item or a bug. A good first test is to write the gym app ([requirements](https://github.com/pogodin/gym-tracker/blob/master/docs/product/product-requirements.md)) in this format and measure how often regenerated or modified code still passes layers 3–4.
+Code sits below layer 5 as a derived artifact. Agents may also run code → spec ("reverse") to detect drift: any behaviour in code without a rule ID is either a missing spec item or a bug. A good first test is to write the gym app ([requirements](https://github.com/pogodin/gym-tracker/blob/main/docs/product/product-requirements.md)) in this format and measure how often regenerated or modified code still passes layers 3–4.
 
 ## Sources
 

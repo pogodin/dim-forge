@@ -1,7 +1,7 @@
 # Decision 0001: Use the gym workout app as the Factory pilot
 
 Status: **accepted** (Sergey, 2026-12-19)
-Related: [project charter](../charter/project-charter.md), [gym app requirements](https://github.com/pogodin/gym-tracker/blob/master/docs/product/product-requirements.md)
+Related: [project charter](../charter/project-charter.md), [gym app requirements](https://github.com/pogodin/gym-tracker/blob/main/docs/product/product-requirements.md)
 
 ## Context
 
@@ -39,5 +39,5 @@ Lessons go back into the factory core (see charter, section 4).
 ## Consequences
 
 - Open question 7 in the charter ("First product") is answered.
-- Gym app requirements live in [gym-tracker docs/product/](https://github.com/pogodin/gym-tracker/blob/master/docs/product/) and grow over time.
+- Gym app requirements live in [gym-tracker docs/product/](https://github.com/pogodin/gym-tracker/blob/main/docs/product/) and grow over time.
 - Some charter questions (tech stack, repositories) will now be answered concretely for this app first.

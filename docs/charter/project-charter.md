@@ -78,4 +78,4 @@ These are not answered in this draft on purpose.
 
 1. Sergey reviews this draft and answers the open questions.
 2. Turn the pipeline into a concrete design: agent roles, templates, repository layout.
-3. Pilot the factory on the gym app ([requirements](https://github.com/pogodin/gym-tracker/blob/master/docs/product/product-requirements.md)) to test the loop end to end.
+3. Pilot the factory on the gym app ([requirements](https://github.com/pogodin/gym-tracker/blob/main/docs/product/product-requirements.md)) to test the loop end to end.
