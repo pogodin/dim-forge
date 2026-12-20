@@ -10,3 +10,6 @@
 - { name: "agent:builder",      color: "c5def5", description: "Made by a builder agent" }
 - { name: "agent:release",      color: "c5def5", description: "Made by the release agent" }
 - { name: "kaizen",             color: "bfdadc", description: "Factory improvement" }
+- { name: "needs-decision",     color: "fbca04", description: "AI reviewer escalated: Sergey decides (before/after on the PR and dashboard)" }
+- { name: "decision:approved",  color: "0e8a16", description: "Sergey approved the escalated change; the PR merges automatically" }
+- { name: "status:changes-requested", color: "e99695", description: "AI reviewer asked the author agent for changes" }

@@ -51,7 +51,8 @@ gates:
   release:      { label: "gate:release",      decider: pogodin }
 
 rules:
-  approve: "merge the gate PR (author is Sergey's account, so GitHub reviews cannot approve)"
+  approve: "label decision:approved (dashboard button later); ai-review merges when CI is green"
+  merge: "nobody merges by hand: ai-review squash-merges on two-AI consensus (factory/review-policy.md, decision 0004)"
   send_back: "comment with the reason + label status:sent-back"
   protected_paths: ["spec/**"]   # builders may not change these; CODEOWNERS + CI check
   loops: weekly Kaizen review proposes factory changes as PRs to dim-forge

@@ -1,10 +1,17 @@
 {
-  "updated": "2026-12-20T06:40:00Z",
+  "updated": "2026-12-20T19:30:00Z",
   "title": "Gym Tracker: первая версия на ваших телефонах",
   "goal": "Цель: доказать, что фабрика агентов доводит приложение до рабочей версии за неделю.",
   "eta": "24 дек",
   "etaNote": "в графике",
   "needsYou": [
+    {
+      "when": "Сейчас",
+      "now": true,
+      "title": "Включить автомерж: добавить ключ для AI-ревьюера и смержить последний PR руками",
+      "detail": "После этого PR мержатся сами, когда два AI согласны. К вам приходят только решения «было / стало».",
+      "time": "10 мин"
+    },
     {
       "when": "Сейчас",
       "now": true,
@@ -119,6 +126,12 @@
       "title": "На чём писать приложение: оставить текущую технологию",
       "detail": "Решите вместе с «как устроено» 21 дек.",
       "link": "https://github.com/pogodin/dim-forge/blob/main/docs/decisions/0002-mobile-stack-proposed.md"
+    },
+    {
+      "status": "proposed",
+      "title": "PR мержатся сами, если два AI согласны",
+      "detail": "Вы решаете только архитектуру, интерфейс и правила.",
+      "link": "https://github.com/pogodin/dim-forge/blob/main/docs/decisions/0004-autonomous-merge.md"
     }
   ],
   "techLink": "https://github.com/pogodin/dim-forge"

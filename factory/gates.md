@@ -11,10 +11,12 @@ A gate is a pull request with a `gate:*` label. Sergey's decision is made on tha
 
 ## How to decide
 
-- **Approve** = **merge** the PR on GitHub. The factory moves on.
+- **Approve** = the label `decision:approved` (or, soon, the Approve button on the dashboard). The PR then merges by itself once CI is green. Sergey does not merge. See [review policy](review-policy.md).
 - **Send back** = a comment saying why + the `status:sent-back` label. The responsible agent revises, removes the label and pings again.
 
-Why merge and not GitHub's "Approve" review: agents open PRs under Sergey's own GitHub account, and GitHub does not let an author approve their own PR. If the factory later gets its own bot account, gates can switch to required reviews with branch protection.
+Gate PRs always go through the AI reviewer first and reach Sergey only when it finds no quality problems. Non-gate PRs merge on two-AI consensus; the reviewer escalates the ones that change direction.
+
+Why a label and not GitHub's "Approve" review: agents open PRs under Sergey's own GitHub account, and GitHub does not let an author approve their own PR. If the factory later gets its own bot account, gates can switch to required reviews with branch protection.
 - Every open gate shows on the [dashboard](../dashboard/) under "Где нужно ваше участие" (from `factory/status.json`), with a plain-language summary. One-tap approve there comes later.
 
 ## Every gate PR description has
