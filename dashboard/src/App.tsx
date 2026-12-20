@@ -1,4 +1,5 @@
 import raw from '../../factory/status.json';
+import Decisions from './Decisions';
 import { formatUpdated, progress, validate, type Status } from './status';
 
 const STAGE: Record<Status['plan'][number]['status'], { label: string; cls: string }> = {
@@ -38,6 +39,8 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      <Decisions />
 
       <section className="card attention">
         <h2>Где нужно ваше участие</h2>

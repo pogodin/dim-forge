@@ -1,0 +1,85 @@
+import { describe, expect, it, vi } from 'vitest';
+import { authorized, decide, listPending, parseDecisionComment, sign, type Env } from './decisions';
+
+const env: Env = { GITHUB_TOKEN: 't', DECISION_SIGNING_KEY: 'k', ALLOWED_EMAIL: 'me@example.com' };
+const b64 = (o: object) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))));
+const escalation = (d: object) => `<!-- ai-review:decision ${b64(d)} -->\n🧭 **Нужно ваше решение: x**\n\n**Качество кода:** Чисто.\n`;
+
+describe('parseDecisionComment', () => {
+  it('decodes the hidden Cyrillic JSON and the quality line', () => {
+    const r = parseDecisionComment(escalation({ title_ru: 'Добавить очередь', tradeoffs_ru: 'Дороже' }));
+    expect(r).toEqual({ decision: { title_ru: 'Добавить очередь', tradeoffs_ru: 'Дороже' }, summary: 'Чисто.' });
+  });
+  it('ignores other comments', () => expect(parseDecisionComment('hello')).toBeNull());
+});
+
+describe('sign', () => {
+  it('matches openssl dgst -sha256 -hmac (what act.sh checks)', async () => {
+    // printf 'a/b#1@abc' | openssl dgst -sha256 -hmac k -r
+    expect(await sign('k', 'a/b', 1, 'abc')).toBe('071cc6731182fdeb44d74bafc4d85fd5fc06c953aae183976ddc4e7de368b09c');
+  });
+});
+
+describe('authorized', () => {
+  const req = (email?: string) => new Request('https://x/api', { headers: email ? { 'Cf-Access-Authenticated-User-Email': email } : {} });
+  it('allows only the configured Access email', () => {
+    expect(authorized(req('ME@example.com'), env)).toBe(true);
+    expect(authorized(req('other@example.com'), env)).toBe(false);
+    expect(authorized(req(), env)).toBe(false);
+  });
+  it('without ALLOWED_EMAIL trusts any Access identity, but still needs the header', () => {
+    const open = { ...env, ALLOWED_EMAIL: undefined };
+    expect(authorized(req('someone@example.com'), open)).toBe(true);
+    expect(authorized(req(), open)).toBe(false);
+  });
+});
+
+function fakeGitHub(routes: Record<string, unknown>) {
+  const calls: { method: string; path: string; body?: unknown }[] = [];
+  const f = vi.fn(async (url: string, init?: RequestInit) => {
+    const path = url.replace('https://api.github.com/', '');
+    const method = init?.method ?? 'GET';
+    calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    const key = Object.keys(routes).find((k) => path.startsWith(k));
+    return new Response(JSON.stringify(key ? routes[key] : {}), { status: 200 });
+  });
+  return { f: f as unknown as typeof fetch, calls };
+}
+
+describe('listPending', () => {
+  it('returns escalated PRs with the latest decision card', async () => {
+    const { f } = fakeGitHub({
+      'repos/pogodin/dim-forge/issues?': [{ number: 7, title: 'PR', html_url: 'u', pull_request: {} }],
+      'repos/pogodin/gym-tracker/issues?': [],
+      'repos/pogodin/dim-forge/pulls/7': { head: { sha: 's1' }, state: 'open' },
+      'repos/pogodin/dim-forge/issues/7/comments': [
+        { body: escalation({ title_ru: 'старое' }), created_at: '2026-12-20T01:00:00Z' },
+        { body: escalation({ title_ru: 'новое' }), created_at: '2026-12-20T02:00:00Z' },
+      ],
+    });
+    const r = await listPending(env, f);
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ repo: 'pogodin/dim-forge', pr: 7, sha: 's1', decision: { title_ru: 'новое' } });
+  });
+});
+
+describe('decide', () => {
+  const open = { 'repos/pogodin/gym-tracker/pulls/5': { head: { sha: 's1' }, state: 'open' } };
+  it('approve posts a signed comment, then adds the label', async () => {
+    const { f, calls } = fakeGitHub(open);
+    await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve' }, f);
+    const sig = await sign('k', 'pogodin/gym-tracker', 5, 's1');
+    expect(calls[1].path).toBe('repos/pogodin/gym-tracker/issues/5/comments');
+    expect((calls[1].body as { body: string }).body).toContain(`<!-- decision:approved sha=s1 sig=${sig} -->`);
+    expect(calls[2]).toMatchObject({ method: 'POST', body: { labels: ['decision:approved'] } });
+  });
+  it('refuses when the PR moved on since the card was shown', async () => {
+    const { f } = fakeGitHub(open);
+    await expect(decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 'old', action: 'approve' }, f)).rejects.toThrow(/changed/);
+  });
+  it('refuses repos outside the list and send-back without a reason', async () => {
+    const { f } = fakeGitHub(open);
+    await expect(decide(env, { repo: 'evil/repo', pr: 5, sha: 's1', action: 'approve' }, f)).rejects.toThrow(/repo/);
+    await expect(decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'send-back' }, f)).rejects.toThrow(/reason/);
+  });
+});
