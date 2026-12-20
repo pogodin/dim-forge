@@ -7,3 +7,4 @@ How to fill it: Claude records each step with its UTC start and end time and siz
 | # | Date | Step | Start–end (UTC) | Size of the work | 5-hour window % (Sergey) | Weekly % (Sergey) | Notes |
 |---|---|---|---|---|---|---|---|
 | 1 | 2026-12-20 | Day 0.1: repo bootstrap, docs migrated, README, this log | 04:07–04:12 | 11 docs copied, links rewritten, 2 new files | | | Starting point: 27% of window used in earlier ~30 min chat |
+| 2 | 2026-12-20 | Day 0.2: pipeline definition, gates, labels (synced to both repos) | 04:12–04:15 | 5 files, 10 labels × 2 repos | | | |

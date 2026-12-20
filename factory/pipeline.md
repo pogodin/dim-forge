@@ -1,0 +1,23 @@
+# Pipeline
+
+Machine-readable version: [pipeline.yaml](pipeline.yaml). Background: [charter, section 3](../docs/charter/project-charter.md).
+
+Work flows through eight stages. Four of them end at a **gate**: a pull request that waits for Sergey. Everything else runs on agents and CI.
+
+| # | Stage | Output | Agents | Gate |
+|---|---|---|---|---|
+| 1 | Requirements & spec | Spec PR in the product repo (`spec/`) | interviewer, spec writer | **gate:spec** |
+| 2 | Architecture | Architecture note and decision records | architect | **gate:architecture** |
+| 3 | Creative experiments | Throwaway prototypes; Sergey picks one | experimenter | a pick, no gate |
+| 4 | Implementation | Small builder PRs | builders (2–3 in parallel) | none |
+| 5 | Test assignment | Unit tests with code; spec scenarios that builders cannot edit | builders | none |
+| 6 | Test execution & regression | Green CI on every PR | GitHub Actions only | none |
+| 7 | Acceptance on device | Test builds on Sergey's phones | release agent | **gate:acceptance** |
+| 8 | Store release | Production release with rollback plan | release agent | **gate:release** |
+
+## Rules
+
+- **Checker is separate from doer.** Checks run in GitHub Actions. `spec/` is protected: a builder PR that touches it fails CI unless it carries `gate:spec`.
+- **Small loops.** One builder PR covers one slice and stays reviewable.
+- **Trail.** Every decision is a PR review or a decision record, so any agent can resume.
+- **Kaizen.** A weekly review proposes factory changes as PRs to this repo.

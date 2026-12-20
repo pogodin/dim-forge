@@ -1,0 +1,61 @@
+# dim-forge pipeline definition (v0).
+# Source of truth for stages, gates, agents and checks. The dashboard and
+# future automation read this file. Human-readable version: pipeline.md.
+version: 0
+stages:
+  - id: spec
+    name: Requirements & spec
+    output: Spec PR in the product repo (spec/), acceptance scenarios
+    agents: [interviewer, spec-writer]
+    gate: spec
+  - id: architecture
+    name: Architecture
+    output: Architecture note + decision records in the product repo
+    agents: [architect]
+    gate: architecture
+  - id: experiments
+    name: Creative experiments
+    output: Throwaway prototypes with a recommendation; Sergey picks one
+    agents: [experimenter]
+    gate: null          # a pick, not a gate: recorded as a PR comment
+  - id: build
+    name: Implementation
+    output: Builder PRs, small and reviewable
+    agents: [builder]
+    gate: null
+  - id: tests
+    name: Test assignment
+    output: Unit tests with the code; spec scenarios builders cannot edit
+    agents: [builder]
+    gate: null
+  - id: verify
+    name: Test execution & regression
+    output: Green CI on every PR (lint, typecheck, unit, scenarios)
+    agents: []          # GitHub Actions only, outside agents' reach
+    gate: null
+  - id: acceptance
+    name: Acceptance on device
+    output: Test builds on Sergey's phones
+    agents: [release]
+    gate: acceptance
+  - id: release
+    name: Store release
+    output: Production release with rollback plan
+    agents: [release]
+    gate: release
+
+gates:
+  spec:         { label: "gate:spec",         decider: pogodin }
+  architecture: { label: "gate:architecture", decider: pogodin }
+  acceptance:   { label: "gate:acceptance",   decider: pogodin }
+  release:      { label: "gate:release",      decider: pogodin }
+
+rules:
+  approve: "PR review = Approve"
+  send_back: "PR review = Request changes (comment says why)"
+  protected_paths: ["spec/**"]   # builders may not change these; CODEOWNERS + CI check
+  loops: weekly Kaizen review proposes factory changes as PRs to dim-forge
+
+products:
+  - repo: pogodin/gym-tracker
+    stage: spec
