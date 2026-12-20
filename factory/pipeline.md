@@ -18,6 +18,7 @@ Work flows through eight stages. Four of them end at a **gate**: a pull request 
 ## Rules
 
 - **Checker is separate from doer.** Checks run in GitHub Actions. `spec/` is protected: a builder PR that touches it fails CI unless it carries `gate:spec`.
+- **No human merges.** An independent AI reviewer merges PRs on consensus and escalates direction-changing ones to Sergey as a short before/after. See [review-policy.md](review-policy.md).
 - **Small loops.** One builder PR covers one slice and stays reviewable.
 - **Trail.** Every decision is a PR review or a decision record, so any agent can resume.
 - **Kaizen.** A weekly review proposes factory changes as PRs to this repo.
