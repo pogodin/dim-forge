@@ -1,6 +1,6 @@
 # Decision 0003: Hosting platform for the dashboard and app backends
 
-Status: **proposed** (2026-12-20, revised the same day to add "everything on Google Cloud" as a full option). To be approved at the architecture gate.
+Status: **accepted** (Sergey, 2026-12-20): **option C, hybrid**: Cloudflare for hosting, server code and data; Firebase only as app SDKs (Auth, push, crash reports). Nothing deployed and no accounts created yet.
 Related: [decision 0002: mobile stack](0002-mobile-stack-proposed.md), [dashboard](../../dashboard/README.md), [gym app requirements](https://github.com/pogodin/gym-tracker/blob/master/docs/product/product-requirements.md)
 
 ## Context
@@ -117,12 +117,12 @@ Infrastructure cost is small on both; the LLM bill dominates and does not depend
 
 **Choose B instead if** Sergey prefers one vendor and one bill above all, or decides that ready-made Firestore sync is worth a second data model in the app. B is a solid choice; it is heavier to set up, not worse at scale.
 
-## Consequences (if C is approved)
+## Consequences
 
 - Sergey creates a free Cloudflare account and connects GitHub once. Agents deploy via Wrangler in CI with a scoped token.
 - A Firebase project is created only when the app needs sign-in, push or crash reports.
 - Workers Paid ($5/month) when the gym app's AI features go to real users or hit the CPU limit.
-- Nothing is deployed and no accounts are created until this decision is approved.
+- Deploys and account creation are separate next steps; none were done as part of this decision.
 
 ## Ruled out
 
