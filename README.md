@@ -16,7 +16,8 @@ A **dim software factory**: AI agents do the building, Sergey decides at four ga
 | [factory/pipeline.md](factory/pipeline.md) | The same pipeline explained for humans |
 | [factory/gates.md](factory/gates.md) | The four gates: labels, what Sergey sees, how to approve or send back |
 | [factory/labels.yaml](factory/labels.yaml) | GitHub labels used by the factory (synced by `factory/scripts/sync-labels.sh`) |
-| [dashboard/](dashboard/) | Factory dashboard (React + TypeScript). v0: Gate Inbox |
+| [dashboard/](dashboard/) | Factory dashboard (React + TypeScript): project status page for Sergey, built from `factory/status.json` |
+| [factory/status.json](factory/status.json) | Project status shown on the dashboard (agents keep it current) |
 | [ops/usage-log.md](ops/usage-log.md) | Subscription usage per work step, to judge which plan the factory needs |
 
 Product-specific docs (requirements, specs, code review) live in the product repo, for example `gym-tracker/docs/product/` and `gym-tracker/spec/`.
