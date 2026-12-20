@@ -1,3 +1,28 @@
 # dim-forge
 
-A dim software factory: agents build, Sergey decides at gates.
+A **dim software factory**: AI agents do the building, Sergey decides at four gates (spec, architecture, acceptance, release). This repo holds everything factory-wide: principles, research, decisions, the pipeline definition and the factory's own code (dashboard). Each product lives in its own repo; the pilot is [pogodin/gym-tracker](https://github.com/pogodin/gym-tracker).
+
+## Where things are
+
+| Path | What it is |
+|---|---|
+| [docs/charter/project-charter.md](docs/charter/project-charter.md) | What the factory is, pipeline stages, open questions |
+| [docs/charter/core-concepts.md](docs/charter/core-concepts.md) | Dim factory, spec as source of truth, checker vs doer, loops, Kaizen, safety, economics |
+| [docs/plans/dim-forge-launch-plan.md](docs/plans/dim-forge-launch-plan.md) | Fast-track launch plan (Day 0 to MVP) |
+| [docs/decisions/](docs/decisions/) | Numbered decision records (`NNNN-short-title.md`) |
+| [docs/research/](docs/research/) | Background research notes |
+| [docs/theses/](docs/theses/) | Sergey's working theses, tested by research |
+| [factory/pipeline.yaml](factory/pipeline.yaml) | Machine-readable pipeline: stages, gates, agents, checks |
+| [factory/pipeline.md](factory/pipeline.md) | The same pipeline explained for humans |
+| [factory/gates.md](factory/gates.md) | The four gates: labels, what Sergey sees, how to approve or send back |
+| [factory/labels.yaml](factory/labels.yaml) | GitHub labels used by the factory (synced by `factory/scripts/sync-labels.sh`) |
+| [dashboard/](dashboard/) | Factory dashboard (React + TypeScript). v0: Gate Inbox |
+| [ops/usage-log.md](ops/usage-log.md) | Subscription usage per work step, to judge which plan the factory needs |
+
+Product-specific docs (requirements, specs, code review) live in the product repo, for example `gym-tracker/docs/product/` and `gym-tracker/spec/`.
+
+## Conventions
+
+- Documents and code in English.
+- Changes land through pull requests. Gate PRs carry a `gate:*` label; Sergey's approval is the decision.
+- Decision records are append-only: supersede, do not rewrite.
