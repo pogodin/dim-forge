@@ -1,7 +1,7 @@
 # dim-forge: launch plan (fast track)
 
 Status: **draft v2**, rebuilt 2026-12-20 for a days-not-months pace at Sergey's request.
-Related: [charter](../charter/project-charter.md) · [core concepts](../charter/core-concepts.md) · [decision 0001](../decisions/0001-pilot-product-gym-app.md) · [decision 0002](../decisions/0002-mobile-stack-proposed.md) · [gym app requirements](https://github.com/pogodin/gym-tracker/blob/master/docs/product/product-requirements.md) · [code review](https://github.com/pogodin/gym-tracker/blob/master/docs/product/existing-code-review.md)
+Related: [charter](../charter/project-charter.md) · [core concepts](../charter/core-concepts.md) · [decision 0001](../decisions/0001-pilot-product-gym-app.md) · [decision 0002](../decisions/0002-mobile-stack-proposed.md) · [gym app requirements](https://github.com/pogodin/gym-tracker/blob/main/docs/product/product-requirements.md) · [code review](https://github.com/pogodin/gym-tracker/blob/main/docs/product/existing-code-review.md)
 
 ## 1. Goal
 

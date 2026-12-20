@@ -1,7 +1,7 @@
 # Decision 0002: Mobile tech stack for the gym app
 
 Status: **accepted** (Sergey, 2026-12-20): **keep React + TypeScript + Capacitor**, the stack of the existing app. The ranking below (2026-12-19) is kept for history.
-Related: [decision 0001: pilot product](0001-pilot-product-gym-app.md), [gym app requirements](https://github.com/pogodin/gym-tracker/blob/master/docs/product/product-requirements.md), [core concepts](../charter/core-concepts.md)
+Related: [decision 0001: pilot product](0001-pilot-product-gym-app.md), [gym app requirements](https://github.com/pogodin/gym-tracker/blob/main/docs/product/product-requirements.md), [core concepts](../charter/core-concepts.md)
 
 ## Context
 
@@ -38,7 +38,7 @@ Related: [decision 0001: pilot product](0001-pilot-product-gym-app.md), [gym app
 
 ## Codebase review (2026-12-20)
 
-The existing app is **React + TypeScript + Capacitor**, which is not in the ranking above. It is now a fourth candidate. See [existing-code-review.md](https://github.com/pogodin/gym-tracker/blob/master/docs/product/existing-code-review.md), section 7, for the trade-offs.
+The existing app is **React + TypeScript + Capacitor**, which is not in the ranking above. It is now a fourth candidate. See [existing-code-review.md](https://github.com/pogodin/gym-tracker/blob/main/docs/product/existing-code-review.md), section 7, for the trade-offs.
 
 ## Decision (2026-12-20)
 

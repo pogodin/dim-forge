@@ -1,7 +1,7 @@
 # Decision 0003: Hosting platform for the dashboard and app backends
 
 Status: **accepted** (Sergey, 2026-12-20): **option C, hybrid**: Cloudflare for hosting, server code and data; Firebase only as app SDKs (Auth, push, crash reports). Nothing deployed and no accounts created yet.
-Related: [decision 0002: mobile stack](0002-mobile-stack-proposed.md), [dashboard](../../dashboard/README.md), [gym app requirements](https://github.com/pogodin/gym-tracker/blob/master/docs/product/product-requirements.md)
+Related: [decision 0002: mobile stack](0002-mobile-stack-proposed.md), [dashboard](../../dashboard/README.md), [gym app requirements](https://github.com/pogodin/gym-tracker/blob/main/docs/product/product-requirements.md)
 
 ## Context
 
