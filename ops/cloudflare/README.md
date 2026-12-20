@@ -1,0 +1,26 @@
+# Cloudflare setup
+
+Hosting per [decision 0003](../../docs/decisions/0003-hosting-platform-proposed.md). Account ID: `339083714f495cd22be859989f67bc22` (not a secret).
+
+## What runs where
+
+| What | How |
+|---|---|
+| Dashboard site | Cloudflare Pages project `dim-forge-dashboard`, published by `.github/workflows/deploy-dashboard.yml` on every merge to `main` that touches `dashboard/` (or run it by hand) |
+| Privacy | Cloudflare Access app "dim-forge dashboard" covering `dim-forge-dashboard.pages.dev` and all preview URLs. Login: one-time code sent to the owner's email. Set up by `.github/workflows/setup-access.yml` (run by hand, idempotent) |
+
+## One-time manual steps (Sergey)
+
+1. **Zero Trust:** open https://one.dash.cloudflare.com/, pick a team name and the **Free** plan.
+2. **API token:** https://dash.cloudflare.com/profile/api-tokens → Create Token → Custom token, permissions (all *Account*):
+   - Cloudflare Pages: Edit
+   - Access: Apps and Policies: Edit
+   - Access: Organizations, Identity Providers, and Groups: Edit
+
+   Account resources: this account only.
+3. **GitHub secret:** https://github.com/pogodin/dim-forge/settings/secrets/actions/new, name `CLOUDFLARE_API_TOKEN`, value = the token. Never commit the token or paste it in chat.
+
+## Later
+
+- GitHub as the login method (needs a GitHub OAuth app), instead of the email code.
+- Move the GitHub token from the browser into a Worker.

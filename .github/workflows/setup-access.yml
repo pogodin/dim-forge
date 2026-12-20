@@ -1,0 +1,19 @@
+name: setup-access
+# One-off / idempotent: puts the dashboard behind Cloudflare Access so only the given email can open it.
+on:
+  workflow_dispatch:
+    inputs:
+      email: { description: 'Email allowed to open the dashboard', required: true }
+env:
+  CLOUDFLARE_ACCOUNT_ID: 339083714f495cd22be859989f67bc22
+  PAGES_PROJECT: dim-forge-dashboard
+jobs:
+  access:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Access
+        env:
+          CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}'
+          ALLOWED_EMAIL: '${{ inputs.email }}'
+        run: bash ops/cloudflare/setup-access.sh
