@@ -51,8 +51,8 @@ gates:
   release:      { label: "gate:release",      decider: pogodin }
 
 rules:
-  approve: "PR review = Approve"
-  send_back: "PR review = Request changes (comment says why)"
+  approve: "merge the gate PR (author is Sergey's account, so GitHub reviews cannot approve)"
+  send_back: "comment with the reason + label status:sent-back"
   protected_paths: ["spec/**"]   # builders may not change these; CODEOWNERS + CI check
   loops: weekly Kaizen review proposes factory changes as PRs to dim-forge
 

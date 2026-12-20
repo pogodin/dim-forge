@@ -8,3 +8,4 @@ How to fill it: Claude records each step with its UTC start and end time and siz
 |---|---|---|---|---|---|---|---|
 | 1 | 2026-12-20 | Day 0.1: repo bootstrap, docs migrated, README, this log | 04:07–04:12 | 11 docs copied, links rewritten, 2 new files | | | Starting point: 27% of window used in earlier ~30 min chat |
 | 2 | 2026-12-20 | Day 0.2: pipeline definition, gates, labels (synced to both repos) | 04:12–04:15 | 5 files, 10 labels × 2 repos | | | |
+| 3 | 2026-12-20 | Day 0.3: dashboard v0 (Gate Inbox) with 12 unit tests, CI workflow, gate rule fix (approve = merge) | 04:15–04:20 | ~450 lines of code, 1 workflow | | | |

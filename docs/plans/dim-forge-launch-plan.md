@@ -21,7 +21,7 @@ Realistic caveats: the interview may surface more than fits in two days (extra f
 
 ## 3. How it works
 
-- **GitHub is the factory floor.** Each gate is a pull request labeled `gate:spec`, `gate:architecture`, `gate:acceptance` or `gate:release`. Sergey's PR approval is the decision; "request changes" sends it back.
+- **GitHub is the factory floor.** Each gate is a pull request labeled `gate:spec`, `gate:architecture`, `gate:acceptance` or `gate:release`. Merging the PR is Sergey's approval; a comment plus `status:sent-back` sends it back (see factory/gates.md).
 - **Dashboard** (`dim-forge/dashboard/`, React + TypeScript): first screen is the **Gate Inbox** (what waits for Sergey, with summary, evidence, approve / send back). Second: pipeline board (8 stages). Later: cost and run log. A Claude Code plugin comes after the web version.
 - **Spec** lives in `gym-tracker/spec/` (protected; builders cannot edit it). Scenarios: Maestro YAML for end-to-end flows, tests-as-data for business rules.
 - **Agents**: interviewer/spec writer, architect, experimenter, 2–3 builders, release agent, weekly Kaizen review. Checks run in GitHub Actions, outside agents' reach.
