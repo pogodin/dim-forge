@@ -33,6 +33,7 @@ updates, dependency patch bumps, implementation that follows an already accepted
 - findings: each with severity, file, line, text (text in Russian, concrete and actionable).
 - decision (only for "escalate"), all in plain Russian, no jargon, short:
   title_ru (what to decide, one line), before_ru (how it is now), after_ru (how it will be),
-  why_ru, risks_ru (cost, lock-in, what breaks), alternatives_ru (if any). Sergey reads only this,
+  why_ru, tradeoffs_ru (what we gain and what we give up: cost, lock-in, complexity, risks),
+  alternatives_ru (if any). Sergey reads only this,
   not the code, so it must stand on its own. Example: "Было: экран статуса берёт данные из файла в
   репозитории. Стало: добавляем базу D1 в Cloudflare, экран читает из неё."

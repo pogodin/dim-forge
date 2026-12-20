@@ -2,7 +2,7 @@
 
 Decision: [0004](../docs/decisions/0004-autonomous-merge.md). Implementation: [ai-review.yml](../.github/workflows/ai-review.yml), [act.sh](../.github/ai-review/act.sh), [reviewer instructions](../.github/ai-review/reviewer-prompt.md).
 
-**Sergey never merges routine PRs.** Two independent AIs must agree: the agent that wrote the PR, and a separate reviewer session that runs in GitHub Actions. When they agree and CI is green, the PR merges by itself (squash). Sergey only takes decisions that change direction, and sees them as a short "before / after" in plain Russian, not as code.
+**Sergey never merges routine PRs.** Two independent AIs must agree: the agent that wrote the PR, and a separate reviewer session that runs in GitHub Actions. When they agree and CI is green, the PR merges by itself (squash). Sergey only takes decisions that change direction, and sees them as a short "before / after / why / trade-offs" in plain Russian, not as code.
 
 ## Flow
 

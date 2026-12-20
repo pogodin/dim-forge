@@ -12,7 +12,7 @@ On Day 0 Sergey had to merge every PR himself. The point of the factory is to fi
 1. **Two-AI consensus replaces human merge.** The author agent opens a PR; a separate Claude session in GitHub Actions (different model, its own instructions, rules loaded from `main`) reviews it and returns approve / changes / escalate.
 2. **approve + green CI = automatic squash merge.**
 3. **changes** loop back to the author agent, up to 3 rounds, then escalate as a dispute.
-4. **escalate** puts a plain-Russian decision card (title, before, after, why, risks, alternatives) on the PR and, next step, on the dashboard with an Approve button. Approve = label `decision:approved` → auto-merge.
+4. **escalate** puts a plain-Russian decision card (title, before, after, why, trade-offs incl. risks, alternatives) on the PR and, next step, on the dashboard with an Approve button. Approve = label `decision:approved` → auto-merge.
 5. A deterministic rule escalates changes to CI, the reviewer, `spec/` and factory rules, and gate PRs, whatever the AI says.
 6. The four gates stay, but "approve = merge" becomes "approve = press Approve"; the merge is automatic.
 
