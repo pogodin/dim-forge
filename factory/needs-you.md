@@ -34,6 +34,10 @@ Steps with direct links. Screenshots inline:
 
 The meta lines must be at the very top. Images from `pogodin/dim-forge` or `pogodin/gym-tracker` (blob or raw URLs) are served through the dashboard, so the private repo works too. Put review screenshots in dim-forge `review/<product>/<YYYY-MM-DD>/` (merge them before linking to `main`). Phone screenshots: 390×844 viewport, two or three side by side read well.
 
+## Must-read items
+
+An issue that also has the `must-read` label is information Sergey must read and understand, with check questions (`Q:` blocks). It is tagged «Важно, прочитать», listed first, and its main button unlocks after right answers. Format and rules: [attention.md](attention.md).
+
 ## Buttons and what the agent must do
 
 | Sergey presses | What happens | Agent's job |

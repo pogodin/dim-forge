@@ -431,7 +431,7 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 8. ~~Spec sync: generated blocks and spec-to-code links checked in CI, diagrams included.~~ Done for the factory: [spec-sync.md](../../factory/spec-sync.md). Product repos adopt the same contract.
 9. Fire drills and mutation testing.
 10. GitHub App identity for agents; then branch protection.
-11. Three labels for every message to Sergey: ~~the convention~~ (done: [attention.md](../../factory/attention.md)); dashboard list and digest reminder for must-read items (not yet).
+11. Three labels for every message to Sergey: ~~the convention, the dashboard view with check questions and the digest reminder for must-read items.~~ Done: [attention.md](../../factory/attention.md).
 
 ## 14. Alternatives considered
 

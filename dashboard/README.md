@@ -23,6 +23,8 @@ Two sections are **live** from GitHub through Pages Functions (`functions/api/*`
 | `done[]` | `date`, `text`, newest last |
 | `decisions[]` | `status` (`accepted`, `proposed`), `title`, `detail`, `date`, `link` to the decision record |
 
+Items that also carry the `must-read` label are shown first, tagged «Важно, прочитать», with their check questions as choices; the main button unlocks after right answers, and a wrong pick is reported to the agent as a reply ([attention.md](../factory/attention.md)).
+
 `npm test` fails if the file is malformed, so a bad edit cannot be deployed.
 
 ## Run locally

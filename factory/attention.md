@@ -43,9 +43,36 @@ One message carries one label. If a status update contains a decision, split it:
 |---|---|---|---|
 | К сведению | message, 👍 optional | not shown as a task | a line |
 | Нужно решение | decision card | "Где нужно ваше участие", "Решения" | "waits for you" line |
-| Важно, прочитать | message with check questions | its own list with the questions (planned, see below) | repeated until answered |
+| Важно, прочитать | message with check questions | top of "Где нужно ваше участие", tagged, with the questions | named every day until answered |
+
+## How to post a must-read item
+
+Open an issue in the [needs-you format](needs-you.md) with **two** labels: `status:needs-sergey` and `must-read`. Put the check questions anywhere in the body, usually at the end:
+
+```
+Title: what he must know, in plain words
+
+Time: 2 min
+
+The text: what changed, what it means for him, what he should do differently.
+
+Q: What happens to workouts on the second phone after this change?
+- [ ] They are deleted
+- [x] They stay and sync as before
+- [ ] They must be exported by hand
+Why: Nothing is deleted; only the sync order changed.
+```
+
+- `Q:` starts a question. Then 2 to 4 options as a task list, exactly one ticked with `[x]`. `Why:` is optional and is shown after a wrong answer. A block that breaks these rules is shown as plain text.
+- On the dashboard the item is tagged **Важно, прочитать** and listed above ordinary requests. The questions are shown as choices and the ticks are hidden. The main button («Прочитал и понял», or the `Done:` text) unlocks when every question is answered right, and closes the issue.
+- A wrong pick shows the `Why:` text and posts one reply on the issue ("Check question answered wrongly", with the question and the chosen option), which adds `status:sergey-replied`. The agent then rewrites the text more clearly and removes that label, as for any reply.
+- While the issue is open, the daily digest names it every day.
+- The issue is public text in English like all GitHub text; the answer is visible there. The check is a reading aid for Sergey, not a test to be guarded.
+
+In chat, the same item is a message that opens with **Важно, прочитать** and ends with the questions as a choice card.
 
 ## Status
 
 - The convention applies from 2026-12-21 in chat and in issues for Sergey.
-- Not built yet: the dashboard list for **Важно, прочитать** with answer buttons, and the digest reminder for unanswered items. Until then the check questions are asked in chat only.
+- Built: the dashboard view with check questions (`dashboard/server/needs.ts`, `dashboard/src/NeedsYou.tsx`) and the digest reminder (`factory/digest/`).
+- Limit: the "at most one a day" budget is a rule for agents; nothing enforces it yet.
