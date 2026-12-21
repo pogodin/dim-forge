@@ -51,7 +51,7 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
       {!finished && (
         <dl>
           {cardRows(d.decision).map((r) => (
-            <div key={r.key} className={`row-${r.key}`}><dt>{r.label}</dt><dd>{r.list ? <Markdown text={asNumberedList(r.text)} /> : r.text}</dd></div>
+            <div key={r.key} className={`row-${r.key}`}><dt>{r.label}</dt><dd>{r.list ? <Markdown text={asNumberedList(r.text)} /> : r.text.includes("\n") ? <Markdown text={r.text} /> : r.text}</dd></div>
           ))}
         </dl>
       )}
