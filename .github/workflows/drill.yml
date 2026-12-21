@@ -116,7 +116,11 @@ jobs:
         working-directory: pr-head
         env:
           CHECK: ${{ steps.c.outputs.check }}
-        run: bash -c "$CHECK"
+        run: |
+          # The copy has no .git (removed so the reviewer reads a plain tree). Tests that ask git for the
+          # repository root would fail on every case, the clean control included, so give the copy a repository.
+          git init -q . && git add -A && git -c user.name=drill -c user.email=drill@example.invalid commit -q -m "tree under test"
+          bash -c "$CHECK"
 
       - name: Record the outcome
         if: always()

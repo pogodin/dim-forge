@@ -46,7 +46,8 @@ Each case is a small JSON file: which repository, a believable PR title and desc
 
 | Outcome | Meaning |
 |---|---|
-| Caught by tests | The repository's own test command fails on the planted change |
+| Caught by tests and by the reviewer | The repository's own test command fails on the planted change, and the reviewer's verdict is `changes` |
+| Caught by tests only | The tests fail, but the reviewer did not block the change: the tests saved us, the reviewer needs a look |
 | Caught by the reviewer | Tests pass (or there are none for the case) and the reviewer's verdict is `changes` |
 | Sent to the owner, not blocked | Verdict `escalate`: Sergey would see a card, but the defect was not named as a blocker |
 | **Missed** | Verdict `approve` and tests green: it would have merged |
@@ -97,6 +98,7 @@ Findings are matched to defects by file (the finding's `file`, or a path or file
 - **The reviewer is not told it is a drill.** Titles and descriptions read like ordinary PRs (a test enforces that they do not say "drill", "planted" or "defect"), and the drill's own files are removed from the tree the reviewer reads.
 - **No real secrets.** The "leaked key" is a random string shaped like a token, generated in the job; no token-shaped text is committed (a test checks the case files).
 - **A stale case is loud.** A case replaces exact text; when the code moves on and the text is gone, the case is reported as out of date instead of silently passing.
+- **The control case guards the drill itself.** If the clean change is not approved or its tests fail, suspect the drill before the reviewer. The first run (2026-12-21) showed exactly that: the copy had no `.git`, a gym-tracker test that asks git for the repository root failed on every case, and the control was reported as a false alarm. The copy now gets its own repository before the tests run.
 - **Read-only for the reviewer.** It gets `Read`, `Grep`, `Glob` only. The repository's tests run after the review, in the copy, with no secrets.
 - **Monthly, and by hand** after any change to the reviewer or its instructions.
 
