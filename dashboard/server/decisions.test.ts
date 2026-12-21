@@ -59,19 +59,37 @@ describe('listPending', () => {
     });
     const r = await listPending(env, f);
     expect(r).toHaveLength(1);
-    expect(r[0]).toMatchObject({ repo: 'pogodin/dim-forge', pr: 7, sha: 's1', decision: { title_ru: 'новое' } });
+    expect(r[0]).toMatchObject({ repo: 'pogodin/dim-forge', pr: 7, sha: 's1', decision: { title_ru: 'новое' }, approved: false });
+  });
+  it('marks a PR approved only when the approval names its current commit', async () => {
+    const mk = (sha: string) => fakeGitHub({
+      'repos/pogodin/dim-forge/issues?': [{ number: 7, title: 'PR', html_url: 'u', pull_request: {} }],
+      'repos/pogodin/gym-tracker/issues?': [],
+      'repos/pogodin/dim-forge/pulls/7': { head: { sha }, state: 'open' },
+      'repos/pogodin/dim-forge/issues/7/comments': [
+        { body: escalation({ title_ru: 'x' }), created_at: '2026-12-20T01:00:00Z' },
+        { body: '<!-- decision:approved sha=s1 sig=abc -->', created_at: '2026-12-20T02:00:00Z' },
+      ],
+    }).f;
+    expect((await listPending(env, mk('s1')))[0].approved).toBe(true);
+    expect((await listPending(env, mk('s2')))[0].approved).toBe(false);
   });
 });
 
 describe('decide', () => {
-  const open = { 'repos/pogodin/gym-tracker/pulls/5': { head: { sha: 's1' }, state: 'open' } };
+  const open = { 'repos/pogodin/gym-tracker/pulls/5': { head: { sha: 's1' }, state: 'open' }, 'repos/pogodin/gym-tracker/issues/5/comments': [] };
   it('approve posts a signed comment, then adds the label', async () => {
     const { f, calls } = fakeGitHub(open);
     await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve' }, f);
     const sig = await sign('k', 'pogodin/gym-tracker', 5, 's1');
-    expect(calls[1].path).toBe('repos/pogodin/gym-tracker/issues/5/comments');
-    expect((calls[1].body as { body: string }).body).toContain(`<!-- decision:approved sha=s1 sig=${sig} -->`);
-    expect(calls[2]).toMatchObject({ method: 'POST', body: { labels: ['decision:approved'] } });
+    expect(calls[2]).toMatchObject({ method: 'POST', path: 'repos/pogodin/gym-tracker/issues/5/comments' });
+    expect((calls[2].body as { body: string }).body).toContain(`<!-- decision:approved sha=s1 sig=${sig} -->`);
+    expect(calls[3]).toMatchObject({ method: 'POST', body: { labels: ['decision:approved'] } });
+  });
+  it('a second press on the same commit posts nothing', async () => {
+    const { f, calls } = fakeGitHub({ ...open, 'repos/pogodin/gym-tracker/issues/5/comments': [{ body: '<!-- decision:approved sha=s1 sig=x -->' }] });
+    await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve' }, f);
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
   });
   it('refuses when the PR moved on since the card was shown', async () => {
     const { f } = fakeGitHub(open);

@@ -29,10 +29,17 @@ export interface PendingDecision {
   decision: Decision;
   summary?: string;
   since: string;
+  /** Sergey already approved this exact commit; the PR is waiting for checks to merge. */
+  approved: boolean;
 }
 
 export const DEFAULT_REPOS = ['pogodin/dim-forge', 'pogodin/gym-tracker'];
 const MARKER = /<!-- ai-review:decision ([A-Za-z0-9+/=]+) -->/;
+
+/** True if a dashboard approval comment for this exact commit is among the comments. */
+export function approvedAt(comments: { body: string }[], sha: string): boolean {
+  return comments.some((c) => c.body.includes(`<!-- decision:approved sha=${sha} `));
+}
 
 export function repos(env: Env): string[] {
   if (!env.REPOS) return DEFAULT_REPOS;
@@ -104,7 +111,7 @@ export async function listPending(env: Env, f: Fetch = fetch): Promise<PendingDe
       const last = [...comments].reverse().find((c) => MARKER.test(c.body));
       const parsed = last ? parseDecisionComment(last.body) : null;
       if (!parsed || !last) continue;
-      out.push({ repo, pr: is.number, prTitle: is.title, url: is.html_url, sha: pull.head.sha, since: last.created_at, ...parsed });
+      out.push({ repo, pr: is.number, prTitle: is.title, url: is.html_url, sha: pull.head.sha, since: last.created_at, approved: approvedAt(comments, pull.head.sha), ...parsed });
     }
   }
   return out.sort((a, b) => a.since.localeCompare(b.since));
@@ -124,6 +131,9 @@ export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Pr
   if (pull.head.sha !== input.sha) throw new Error('PR changed since this card was shown; reload');
   const issue = `repos/${input.repo}/issues/${input.pr}`;
   if (input.action === 'approve') {
+    // Pressing twice (or two tabs) must not post a second approval.
+    const comments = await gh<Comment[]>(`${issue}/comments?per_page=100`);
+    if (approvedAt(comments, input.sha)) return;
     const sig = await sign(env.DECISION_SIGNING_KEY, input.repo, input.pr, input.sha);
     await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Сергей одобрил** через дашборд. PR смержится сам, когда пройдут проверки.${FOOTER}` } });
     await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });
