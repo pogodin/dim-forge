@@ -35,6 +35,12 @@ Everything else merges without him: bug fixes, refactors, tests, research and do
 2. On "changes": fix and push to the same branch. Disagree? Reply on the PR with the reason; the reviewer reads it on the next round.
 3. Never add `decision:approved`. Only Sergey (or the dashboard on his behalf) adds it.
 4. Keep PRs small and the description honest: the reviewer and Sergey's summary are built from it.
+5. Answer Sergey's input from the dashboard decision card. Every card has a comment box and two buttons:
+
+   | Button | What lands on the PR | What the author agent does |
+   |---|---|---|
+   | Approve (comment optional) | Signed approval comment; any text appears as **Sergey's note** | The PR merges as is. If there is a note, follow it up in a new PR (or tell him why not). |
+   | Reject (comment required) | "↩️ Sent back by Sergey" + `status:sent-back`, `needs-decision` removed | Revise per his text and push, or answer on the PR if you think he missed something; the review escalates again if it still needs him. |
 
 ## Safety
 

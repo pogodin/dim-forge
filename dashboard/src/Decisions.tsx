@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { PendingDecision } from '../server/decisions';
+import Markdown from './Markdown';
+import { asNumberedList } from './alternatives';
+import { useDraft } from './draft';
 
 const ROWS: [keyof PendingDecision['decision'], string][] = [
   ['before_ru', 'Было'],
@@ -25,19 +28,23 @@ async function post(body: object) {
   if (!res.ok) throw new Error(j.error ?? `Ошибка ${res.status}`);
 }
 
-function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolean; onChanged: (action: 'approve' | 'send-back') => void }) {
-  // 'approved' comes from the server too, so the state survives a reload.
-  const [state, setState] = useState<'idle' | 'sending' | 'approved' | 'returning' | 'returned'>(returned ? 'returned' : d.approved ? 'approved' : 'idle');
-  const [back, setBack] = useState(false);
-  const [reason, setReason] = useState('');
-  const [err, setErr] = useState('');
-  useEffect(() => { if (d.approved) setState('approved'); }, [d.approved]);
+type Action = 'approve' | 'send-back';
 
-  const act = async (action: 'approve' | 'send-back') => {
+function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolean; onChanged: (action: Action) => void }) {
+  // 'approved' comes from the server too, so the state survives a reload.
+  const [state, setState] = useState<'idle' | Action | 'approved' | 'returned'>(returned ? 'returned' : d.approved ? 'approved' : 'idle');
+  // Keyed by PR, not commit: a new push must not wipe what Sergey is typing.
+  const [text, setText] = useDraft(`decision:${d.repo}#${d.pr}`);
+  const [err, setErr] = useState('');
+  // A new commit is a new decision: show its own approval state, keep the draft text.
+  useEffect(() => { setState((s) => (s === 'approve' || s === 'send-back' ? s : returned ? 'returned' : d.approved ? 'approved' : 'idle')); }, [d.sha, d.approved, returned]);
+
+  const act = async (action: Action) => {
     setErr('');
-    setState(action === 'approve' ? 'sending' : 'returning');
+    setState(action);
     try {
-      await post({ repo: d.repo, pr: d.pr, sha: d.sha, action, reason });
+      await post({ repo: d.repo, pr: d.pr, sha: d.sha, action, reason: text });
+      setText('');
       setState(action === 'approve' ? 'approved' : 'returned');
       onChanged(action);
     } catch (e) {
@@ -45,8 +52,9 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
       setState('idle');
     }
   };
-  const busy = state === 'sending' || state === 'returning';
+  const busy = state === 'approve' || state === 'send-back';
   const finished = state === 'approved' || state === 'returned';
+  const hasText = text.trim().length > 0;
 
   return (
     <div className={finished ? 'decision done' : 'decision'}>
@@ -54,31 +62,33 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
       {!finished && (
         <dl>
           {ROWS.filter(([k]) => ru(d, k)).map(([k, label]) => (
-            <div key={k}><dt>{label}</dt><dd>{ru(d, k)}</dd></div>
+            <div key={k}><dt>{label}</dt><dd>{k === 'alternatives_ru' ? <Markdown text={asNumberedList(ru(d, k) ?? '')} /> : ru(d, k)}</dd></div>
           ))}
         </dl>
       )}
       {!finished && d.summary && <div className="muted">Качество кода: {d.summary}</div>}
-      {!finished && back && (
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Что не так и что сделать иначе" rows={3} disabled={busy} />
+      {!finished && (
+        <label className="comment-box">
+          <span>Комментарий: с чем не согласны или что учесть</span>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Например: цвет оставить старый, а остальное ок" rows={3} disabled={busy} />
+        </label>
       )}
       <div className="actions">
         {state === 'approved' && <span className="status ok">✓ Вы одобрили. Смержится само, когда пройдут проверки</span>}
-        {state === 'returned' && <span className="status">↩ Вернули агенту на доработку</span>}
-        {!finished && !back && (
+        {state === 'returned' && <span className="status">Отклонено. Агент доработает и пришлёт снова</span>}
+        {!finished && (
           <>
-            <button className="btn primary" disabled={busy} onClick={() => void act('approve')}>{state === 'sending' ? 'Одобряю…' : 'Одобрить'}</button>
-            <button className="btn" disabled={busy} onClick={() => setBack(true)}>Вернуть</button>
-          </>
-        )}
-        {!finished && back && (
-          <>
-            <button className="btn primary" disabled={busy || !reason.trim()} onClick={() => void act('send-back')}>{state === 'returning' ? 'Отправляю…' : 'Отправить агенту'}</button>
-            <button className="btn" disabled={busy} onClick={() => setBack(false)}>Отмена</button>
+            <button className="btn primary" disabled={busy} onClick={() => void act('approve')}>
+              {state === 'approve' ? 'Одобряю…' : 'Одобрить'}
+            </button>
+            <button className="btn" disabled={busy || !hasText} title={hasText ? '' : 'Сначала напишите, с чем не согласны'} onClick={() => void act('send-back')}>
+              {state === 'send-back' ? 'Отправляю…' : 'Отклонить'}
+            </button>
           </>
         )}
         <a className="muted" href={d.url}>{d.repo.split('/')[1]} #{d.pr}</a>
       </div>
+      {!finished && !hasText && <div className="muted small">Чтобы отклонить, напишите, с чем не согласны.</div>}
       {err && <div className="error">Не получилось: {err}</div>}
     </div>
   );
@@ -115,7 +125,7 @@ export default function Decisions() {
       {load.state === 'error' && <p className="muted">Не удалось загрузить решения ({load.msg}).</p>}
       {load.state === 'ok' && shown.length === 0 && <p className="muted">Решений не ждёт. Всё остальное мержится само.</p>}
       {shown.map((d) => (
-        <Card key={`${d.repo}#${d.pr}@${d.sha}`} d={d} returned={gone[`${d.repo}#${d.pr}`]?.sha === d.sha} onChanged={(action) => { if (action === 'send-back') setGone((g) => ({ ...g, [`${d.repo}#${d.pr}`]: d })); void refresh(); }} />
+        <Card key={`${d.repo}#${d.pr}`} d={d} returned={gone[`${d.repo}#${d.pr}`]?.sha === d.sha} onChanged={(action) => { if (action === 'send-back') setGone((g) => ({ ...g, [`${d.repo}#${d.pr}`]: d })); void refresh(); }} />
       ))}
     </section>
   );

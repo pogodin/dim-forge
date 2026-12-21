@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Need } from '../server/needs';
 import Markdown from './Markdown';
+import { useDraft } from './draft';
 import type { Status } from './status';
 
 type Item = {
@@ -23,8 +24,8 @@ async function send(ref: { repo: string; number: number }, action: 'done' | 'rep
 
 function Row({ it, index, open, onToggle, onChanged }: { it: Item; index: number; open: boolean; onToggle: () => void; onChanged: () => void }) {
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'replied'>(it.replied ? 'replied' : 'idle');
-  const [replying, setReplying] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useDraft(`need:${it.key}`);
+  const [replying, setReplying] = useState(text !== '');
   const [err, setErr] = useState('');
   const act = async (action: 'done' | 'reply') => {
     if (!it.ref) return;

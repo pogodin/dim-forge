@@ -101,6 +101,14 @@ describe('decide', () => {
     const { f } = fakeGitHub(open);
     await expect(decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 'old', action: 'approve' }, f)).rejects.toThrow(/changed/);
   });
+  it('approve with a note puts the note in the same signed comment', async () => {
+    const { f, calls } = fakeGitHub(open);
+    await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve', reason: 'keep the old color' }, f);
+    const body = (calls[2].body as { body: string }).body;
+    expect(body).toContain('<!-- decision:approved sha=s1 ');
+    expect(body).toContain("Sergey's note");
+    expect(body).toContain('keep the old color');
+  });
   it('refuses repos outside the list and send-back without a reason', async () => {
     const { f } = fakeGitHub(open);
     await expect(decide(env, { repo: 'evil/repo', pr: 5, sha: 's1', action: 'approve' }, f)).rejects.toThrow(/repo/);
