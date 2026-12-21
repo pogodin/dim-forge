@@ -1,0 +1,53 @@
+# Playbook: PRs that merge themselves (two-AI review)
+
+A log of how we set up autonomous merging in dim-forge and gym-tracker on 2026-12-20/21, what broke, and how to do it in one pass next time. Written to reuse in new repos and to share with others.
+
+Decision: [0004](../decisions/0004-autonomous-merge.md) · Policy: [review-policy.md](../../factory/review-policy.md) · Secrets: [factory-secrets.md](../../ops/factory-secrets.md)
+
+## Result
+
+- Author agent opens a PR → a separate Claude session in GitHub Actions reviews it → **approve** merges it automatically after CI, **changes** sends it back to the author, **escalate** puts a "Было / Стало / Зачем / Trade-offs / Альтернативы" card on the dashboard for Sergey.
+- First fully automatic merges: dim-forge#7 (05:51 UTC) and gym-tracker#11 (06:01 UTC) on 2026-12-21: verdict approve, merged by the workflow, nobody touched GitHub.
+- Sergey's effort: ~30 minutes in total, mostly secrets and repo settings, plus 6 manual merges of the setup PRs themselves.
+
+## Timeline
+
+| When (UTC) | What happened |
+|---|---|
+| 12-20 18:50 | Sergey: "all PRs should merge without me; I only approve direction changes, shown as before/after, ideally on a dashboard". |
+| 12-20 19:00 | Built `ai-review.yml` + `act.sh` + reviewer prompt in both repos (dim-forge#6, gym-tracker#6). Sergey asked to rename "Риски" to "Trade-offs" (risks live inside trade-offs). |
+| 12-20 23:29 | Sergey merged both by hand (the reviewer cannot review its own introduction). |
+| 12-20 23:30 | First runs failed: secret `CLAUDE_CODE_OAUTH_TOKEN` missing. Status hung on "in progress" because the verdict step was skipped after the failure. |
+| 12-20 23:45 | Dashboard decision cards + signed approvals (dim-forge#8, gym-tracker#8); verdict step now runs `if: always()` so failures show as `error`. |
+| 12-21 05:40 | Sergey added the token to both repos. Runs still failed: **"Invalid OIDC token"**. |
+| 12-21 05:45 | Fix: pass `github_token` to claude-code-action. Proved on the branch with a temporary `pull_request` self-test, then merged by hand (dim-forge#9, gym-tracker#10). |
+| 12-21 05:45 | gym-tracker runs ended in **startup_failure** (0 jobs). "Allow all actions" did not help. Cause: GitHub blocks `pull_request_target` in public repos by default since 2026-12-02. |
+| 12-21 05:51 | dim-forge#7 (agent's status update) reviewed and auto-merged: first live success. |
+| 12-21 06:00 | Sergey created an Actions policy allowing `pull_request_target` for `ai-review.yml`. Next PR (gym-tracker#11) reviewed and auto-merged. |
+
+## Pitfalls and fixes
+
+1. **The reviewer runs from `main`.** `pull_request_target` uses the workflow file on the default branch, so a PR can't weaken its own reviewer. Consequence: every change to the reviewer itself must be merged by hand (or approved as an escalation once the reviewer works). Verify fixes on the branch first with a temporary `on: pull_request` copy, then delete it before merge.
+2. **`Invalid OIDC token`** from `anthropics/claude-code-action@v1`: without `github_token`, the action tries to swap an OIDC token for a Claude GitHub App token. Fix: `github_token: ${{ github.token }}`. It is not an Anthropic auth problem, even though it looks like one.
+3. **`startup_failure` with zero jobs in a public repo**: GitHub blocks `pull_request_target` there by default since 2026-12-02 ([changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2)). Private repos are not affected. Fix: Settings → Actions → **Policies** → New policy:
+   - Enforcement status: **Active** (the form starts at Disabled);
+   - Target: path `.github/workflows/ai-review.yml`;
+   - **Restrict actors: off** (on with an empty list blocks everyone, you included);
+   - **Restrict events: on**, allow `pull_request_target` only.
+   Diagnosis trick: a `pull_request` copy of the same file started fine, which isolated the event type as the cause.
+4. **A failed reviewer step must still report.** Without `if: always()` on the verdict step, the PR status stays "AI review in progress" forever and the author agent waits.
+5. **Merges by `GITHUB_TOKEN` don't fire `push` workflows** (e.g. dashboard deploy). `act.sh` dispatches the listed workflows after merging; or set `FACTORY_MERGE_TOKEN` (a personal token) so merges trigger them normally.
+6. **One GitHub account for agents and Sergey.** GitHub can't tell who added a label, and Sergey can't "Approve" PRs his own account opened. Approvals are therefore signed by the dashboard (HMAC with `DECISION_SIGNING_KEY`, which agents don't have) and verified by the workflow. A separate bot account would remove this workaround.
+7. **Agents can't set or read secrets** and can't see some repo settings. Put every secret in one list ([factory-secrets.md](../../ops/factory-secrets.md)) and ask once, with a diagram of what each key is for, before asking.
+8. **Tokens: grant with headroom.** Sergey prefers one fine-grained token with the permissions we'll soon need (Contents, Issues, Pull requests, Actions) over recreating narrow tokens.
+9. **Branch protection and auto-merge are not available for private repos on GitHub Free**, so the workflow merges by API instead of relying on GitHub's auto-merge. It passes the reviewed commit SHA, so a later push can't slip in.
+
+## Checklist for a new repo
+
+1. Copy `.github/workflows/ai-review.yml` and `.github/ai-review/act.sh` from dim-forge unchanged; write a repo-specific `.github/ai-review/reviewer-prompt.md`; set `POST_MERGE_DISPATCH`.
+2. Labels: `factory/scripts/sync-labels.sh owner/repo`.
+3. Secrets: `CLAUDE_CODE_OAUTH_TOKEN` (or `ANTHROPIC_API_KEY`), `DECISION_SIGNING_KEY` (same value everywhere), optional `FACTORY_MERGE_TOKEN`.
+4. Public repo: the Actions policy from pitfall 3.
+5. Repo settings: squash-only merges, "Automatically delete head branches".
+6. Merge the setup PR by hand, then open a docs-only PR and watch it auto-merge.
+7. Add the repo to `REPOS` in the dashboard functions if its decisions should show there.
