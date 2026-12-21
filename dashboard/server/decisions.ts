@@ -16,6 +16,7 @@ export interface Decision {
   title?: string;
   problem?: string;
   solution?: string;
+  benefits?: string;
   recommendation?: string;
   before?: string;
   after?: string;
@@ -27,6 +28,7 @@ export interface Decision {
   title_ru?: string;
   problem_ru?: string;
   solution_ru?: string;
+  benefits_ru?: string;
   recommendation_ru?: string;
   before_ru?: string;
   after_ru?: string;
