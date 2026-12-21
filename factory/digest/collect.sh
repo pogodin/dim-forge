@@ -16,10 +16,12 @@ for repo in $REPOS; do
   merged=$(search "repo:$repo is:pr is:merged merged:>=$since")
   decisions=$(search "repo:$repo is:pr is:open label:needs-decision")
   needs=$(search "repo:$repo is:issue is:open label:status:needs-sergey")
+  must_read=$(search "repo:$repo is:issue is:open label:status:needs-sergey label:must-read")
   problems_new=$(search "repo:$repo is:issue label:problem created:>=$since")
   problems_closed=$(search "repo:$repo is:issue label:problem closed:>=$since")
-  out=$(jq --argjson m "$merged" --argjson d "$decisions" --argjson n "$needs" --argjson pn "$problems_new" --argjson pc "$problems_closed" '
-    .merged += $m | .waiting_for_decision += $d | .waiting_for_sergey += $n | .problems_found += $pn | .problems_fixed += $pc' <<<"$out")
+  out=$(jq --argjson m "$merged" --argjson d "$decisions" --argjson n "$needs" --argjson mr "$must_read" --argjson pn "$problems_new" --argjson pc "$problems_closed" '
+    .merged += $m | .waiting_for_decision += $d | .waiting_for_sergey += $n | .must_read_unanswered += $mr | .problems_found += $pn | .problems_fixed += $pc' <<<"$out")
 done
 jq --arg since "$since" '{since: $since, merged: (.merged // []), waiting_for_decision: (.waiting_for_decision // []),
-  waiting_for_sergey: (.waiting_for_sergey // []), problems_found: (.problems_found // []), problems_fixed: (.problems_fixed // [])}' <<<"$out"
+  waiting_for_sergey: (.waiting_for_sergey // []), must_read_unanswered: (.must_read_unanswered // []),
+  problems_found: (.problems_found // []), problems_fixed: (.problems_fixed // [])}' <<<"$out"

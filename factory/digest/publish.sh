@@ -17,11 +17,13 @@ if [ -z "$en" ] || [ -z "$ru" ]; then
     "- Changes merged: \(.merged | length)" + (if (.merged | length) > 0 then " (" + ([.merged[:3][].title] | join("; ")) + (if (.merged | length) > 3 then " and others" else "" end) + ")" else "" end),
     "- Waiting for a decision: \(.waiting_for_decision | length)",
     "- Waiting for the owner: \(.waiting_for_sergey | length)",
+    (.must_read_unanswered // [] | .[] | "- Important to read, not answered yet: \(.title)"),
     "- Problems found: \(.problems_found | length), closed: \(.problems_fixed | length)"' "$FACTS")
   ru=$(jq -r '
     "- Влито изменений: \(.merged | length)",
     "- Ждут вашего решения: \(.waiting_for_decision | length)",
     "- Ждут вашего участия: \(.waiting_for_sergey | length)",
+    (.must_read_unanswered // [] | .[] | "- Важно прочитать, ответа пока нет: \(.title)"),
     "- Проблем найдено: \(.problems_found | length), закрыто: \(.problems_fixed | length)",
     "- Это автоматическая сводка: AI-автор дайджеста сегодня не сработал."' "$FACTS")
   note=$'\n_Plain summary: the AI writer did not produce a usable digest today._\n'

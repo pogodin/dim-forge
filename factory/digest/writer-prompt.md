@@ -12,7 +12,7 @@ Write at most 5 lines, twice: in plain English (`lines_en`, published on GitHub)
 1. What changed in the **app** that a user would notice (group related PRs; skip internals).
 2. What changed in the **factory** (how the work is done), if anything.
 3. What broke or was found wrong, and whether it is fixed. Skip the line if nothing.
-4. What waits for him: how many decisions and actions, the most blocking one first. Skip if nothing.
+4. What waits for him: how many decisions and actions, the most blocking one first. Skip if nothing. If `must_read_unanswered` is not empty, this line must name each of those items by its title and say it is important to read: they are repeated every day until he answers.
 5. What comes next, only if the facts make it clear.
 
 Rules:

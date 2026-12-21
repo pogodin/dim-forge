@@ -76,3 +76,11 @@ h2 + .decision { border-top: 0; padding-top: 4px; }
 .chart { overflow-x: auto; padding: 16px 0 4px; }
 .chart svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
 .digest { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.55; display: flex; flex-direction: column; gap: 6px; }
+
+/* Check questions of a "Важно, прочитать" item */
+.questions { margin: 12px 0; display: grid; gap: 10px; }
+.question { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 8px 12px; margin: 0; }
+.question legend { font-weight: 600; padding: 0 4px; }
+.question .opt { display: block; padding: 4px 0; cursor: pointer; }
+.question .opt.right { color: #1a7f37; }
+.question .opt.wrong { color: #b42318; }

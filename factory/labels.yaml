@@ -6,6 +6,7 @@
 - { name: "status:sent-back",   color: "e99695", description: "Gate PR sent back with a reason" }
 - { name: "status:sergey-replied",color: "0e8a16", description: "Sergey answered on the dashboard; the agent must respond" }
 - { name: "status:needs-sergey",color: "fbca04", description: "Waiting on Sergey outside a gate" }
+- { name: "must-read",          color: "d93f0b", description: "With status:needs-sergey: Sergey must read it and answer the check questions (factory/attention.md)" }
 - { name: "agent:spec",         color: "c5def5", description: "Made by the spec agent" }
 - { name: "agent:architect",    color: "c5def5", description: "Made by the architect agent" }
 - { name: "agent:builder",      color: "c5def5", description: "Made by a builder agent" }
