@@ -1,0 +1,52 @@
+# Autonomy registry (decision 0005, D2). Who decides each type of decision.
+# Human-readable explanation: autonomy.md. Design: docs/design/factory-operating-model.md, section 6.2.
+#
+# Levels:
+#   L0  Sergey decides. Card on the dashboard; the work waits.
+#   L1  Agent decides, Sergey can veto. Card with a default; proceeds after veto_hours.
+#   L2  Agent decides. Reported in the digest.
+#   L3  Silent. Visible in history only.
+#
+# Changing this file is itself an L0 decision (factory rules).
+version: 1
+veto_hours: 24
+promotion:
+  clean_decisions: 10        # this many in a row approved unchanged -> propose one level up (as a card)
+  demote_on_incident: true   # a problem traced to a decision type moves it one level down at once
+
+# L1 needs a timer in the review workflow. Until that ships, L1 types are handled as L0.
+l1_active: false
+
+types:
+  # --- fixed at L0: never promoted ---
+  - { id: money,             level: L0, fixed: true,  what: "New paid service, plan change, anything that raises monthly cost" }
+  - { id: security-access,   level: L0, fixed: true,  what: "Secrets, tokens, permissions, who can see or do what" }
+  - { id: store-release,     level: L0, fixed: true,  what: "Publishing to an app store or to real users" }
+  - { id: irreversible-data, level: L0, fixed: true,  what: "Data change that cannot be undone: destructive migration, deletion" }
+  - { id: review-rules,      level: L0, fixed: true,  what: "CI, the AI reviewer, review policy, gates, pipeline, this registry" }
+
+  # --- L0 today, may be promoted with evidence ---
+  - { id: architecture,      level: L0, fixed: false, what: "New service, storage, external dependency, change in how parts talk or where data lives" }
+  - { id: spec-feature,      level: L0, fixed: false, what: "New or changed product behaviour (Feature lane)" }
+  - { id: ui-layout,         level: L0, fixed: false, what: "New screen or section, or a change to layout that Sergey or users see" }
+  - { id: direction,         level: L0, fixed: false, what: "Which bet to build next" }
+  - { id: decision-record,   level: L0, fixed: false, what: "Recording or reversing a decision in docs/decisions/" }
+  - { id: dispute,           level: L0, fixed: false, what: "Author and reviewer did not agree after the allowed rounds" }
+
+  # --- L1: veto by default ---
+  - { id: spec-clarify,      level: L1, fixed: false, what: "Tightening an ambiguous spec rule without changing its meaning (Clarify lane)" }
+  - { id: ui-wording,        level: L1, fixed: false, what: "Wording of a label, message or section that Sergey or users see" }
+  - { id: dependency-add,    level: L1, fixed: false, what: "New free, widely used library inside an existing component" }
+  - { id: factory-convention,level: L1, fixed: false, what: "New factory convention that restricts nobody: a label, a template, a doc format" }
+
+  # --- L2: reported in the digest ---
+  - { id: spec-fix-scenario, level: L2, fixed: false, what: "New scenario for an existing rule (Fix lane)" }
+  - { id: implementation,    level: L2, fixed: false, what: "Building something already decided" }
+  - { id: problem-fix,       level: L2, fixed: false, what: "Fixing a product bug against the spec" }
+  - { id: diagram-update,    level: L2, fixed: false, what: "Updating a diagram to match a merged change" }
+
+  # --- L3: silent ---
+  - { id: refactor,          level: L3, fixed: false, what: "Code change with no behaviour change" }
+  - { id: tests,             level: L3, fixed: false, what: "Adding or improving tests" }
+  - { id: dependency-patch,  level: L3, fixed: false, what: "Patch-level dependency update" }
+  - { id: status-update,     level: L3, fixed: false, what: "Status, usage log, typo and link fixes in docs" }
