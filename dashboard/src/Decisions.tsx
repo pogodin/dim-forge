@@ -3,18 +3,7 @@ import type { PendingDecision } from '../server/decisions';
 import Markdown from './Markdown';
 import { asNumberedList } from './alternatives';
 import { useDraft } from './draft';
-
-const ROWS: [keyof PendingDecision['decision'], string][] = [
-  ['before_ru', 'Было'],
-  ['after_ru', 'Стало'],
-  ['why_ru', 'Зачем'],
-  ['tradeoffs_ru', 'Trade-offs'],
-  ['alternatives_ru', 'Альтернативы'],
-];
-
-/** Russian text for Sergey, falling back to the English field GitHub shows. */
-const ru = (d: PendingDecision, k: string) =>
-  (d.decision as Record<string, string | undefined>)[k] || (d.decision as Record<string, string | undefined>)[k.replace(/_ru$/, '')];
+import { cardRows } from './cardRows';
 
 type Load = { state: 'loading' } | { state: 'error'; msg: string } | { state: 'ok'; items: PendingDecision[] };
 
@@ -61,8 +50,8 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
       <strong>{d.decision.title_ru || d.decision.title || d.prTitle}</strong>
       {!finished && (
         <dl>
-          {ROWS.filter(([k]) => ru(d, k)).map(([k, label]) => (
-            <div key={k}><dt>{label}</dt><dd>{k === 'alternatives_ru' ? <Markdown text={asNumberedList(ru(d, k) ?? '')} /> : ru(d, k)}</dd></div>
+          {cardRows(d.decision).map((r) => (
+            <div key={r.key} className={`row-${r.key}`}><dt>{r.label}</dt><dd>{r.list ? <Markdown text={asNumberedList(r.text)} /> : r.text}</dd></div>
           ))}
         </dl>
       )}

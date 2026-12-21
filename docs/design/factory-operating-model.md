@@ -258,7 +258,7 @@ Specific measures beyond what exists:
 | **Digest** (push, no action) | What changed in the app and factory, what broke, what is next | Daily, 5 lines; weekly, 1 page with diagram changes | 1 minute |
 | **Dashboard** (pull) | Status, plan, map (diagrams), decisions log, metrics | Whenever he wants | none |
 
-Every card keeps the agreed format: Было / Стало / Зачем / Trade-offs / Альтернативы, plus a picture when the change is structural or visual.
+Every card keeps the agreed format: Проблема / Решение / (Было / Станет when a side-by-side helps) / Плюсы и минусы / Альтернативы / Совет ревьюера, plus a picture when the change is structural or visual.
 
 Every message to Sergey opens with one of three labels, so he knows what is expected before he reads it. Full rules: [attention.md](../../factory/attention.md).
 

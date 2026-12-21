@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { cardRows } from './cardRows';
+
+describe('cardRows', () => {
+  it('puts problem and solution first and skips empty fields', () => {
+    const rows = cardRows({ problem_ru: 'П', solution_ru: 'Р', tradeoffs_ru: 'T', alternatives_ru: '1. A', recommendation_ru: 'Одобрить', before_ru: '' });
+    expect(rows.map((r) => r.label)).toEqual(['Проблема', 'Решение', 'Плюсы и минусы', 'Альтернативы', 'Совет ревьюера']);
+    expect(rows.find((r) => r.key === 'alternatives')?.list).toBe(true);
+  });
+  it('old cards: "why" becomes the problem and leads', () => {
+    const rows = cardRows({ before_ru: 'Б', after_ru: 'С', why_ru: 'Потому что' });
+    expect(rows.map((r) => [r.label, r.text])).toEqual([['Проблема', 'Потому что'], ['Было', 'Б'], ['Станет', 'С']]);
+  });
+  it('falls back to English when there is no Russian copy', () => {
+    expect(cardRows({ problem: 'P' })[0].text).toBe('P');
+  });
+});

@@ -14,6 +14,9 @@ export interface Decision {
   kind?: string;
   // English fields are what GitHub shows; *_ru copies are what Sergey reads on the dashboard.
   title?: string;
+  problem?: string;
+  solution?: string;
+  recommendation?: string;
   before?: string;
   after?: string;
   why?: string;
@@ -22,6 +25,9 @@ export interface Decision {
   summary?: string;
   summary_ru?: string;
   title_ru?: string;
+  problem_ru?: string;
+  solution_ru?: string;
+  recommendation_ru?: string;
   before_ru?: string;
   after_ru?: string;
   why_ru?: string;
