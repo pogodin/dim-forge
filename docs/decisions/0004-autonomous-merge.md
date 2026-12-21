@@ -1,6 +1,6 @@
 # Decision 0004: PRs merge without Sergey, on consensus of two AIs
 
-Status: **proposed** (asked for by Sergey, 2026-12-20). Becomes accepted when Sergey merges the PR that introduces it; that is the last PR he merges by hand.
+Status: **accepted** (Sergey merged dim-forge#6 and gym-tracker#6, 2026-12-20). Dashboard buttons: dim-forge PR after #6.
 Related: [review policy](../../factory/review-policy.md), [gates](../../factory/gates.md), [charter](../charter/project-charter.md)
 
 ## Context

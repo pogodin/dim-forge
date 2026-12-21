@@ -32,9 +32,15 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-## Next
+## Decisions section ("Нужно ваше решение")
 
-One-tap Approve / Send back on gate PRs (needs a server-side GitHub token in a Cloudflare Worker, not in the browser). Earlier Gate Inbox code is in git history (PR #1).
+Live, not from `status.json`: the page calls `GET /api/decisions`, a Cloudflare Pages Function (`functions/api/`, logic in `server/decisions.ts`) that lists open PRs labeled `needs-decision` in both factory repos and reads the decision card the AI reviewer left (Было / Стало / Зачем / Trade-offs / Альтернативы).
+
+- **Одобрить** → `POST /api/decide`: posts a comment with an HMAC signature of `repo#pr@sha` and adds `decision:approved`. The ai-review workflow checks the signature and merges once CI is green. Agents don't have the key, so they can't fake an approval.
+- **Вернуть** → comment with Sergey's reason + `status:sent-back`; the author agent revises.
+- If the agent pushed after the card was shown, the button refuses and asks to reload.
+
+The GitHub token lives only in Cloudflare (Pages secrets, set by `deploy-dashboard.yml` from GitHub secrets). Access protects `/api` like the rest of the site; the function also refuses requests without the Access identity header. Setup: [factory secrets](../ops/factory-secrets.md).
 
 ## Checks
 

@@ -43,11 +43,11 @@ Everything else merges without him: bug fixes, refactors, tests, research and do
 - Only PRs from branches of this repo opened by `pogodin` (the account agents use) are handled. Forks are ignored.
 - The merge passes the reviewed commit SHA, so anything pushed after the review cannot slip in.
 - A new push removes `decision:approved`. An approval only counts if the latest review of that exact commit was an escalation.
-- Known limit: agents and Sergey share one GitHub account, so the label path trusts agents to follow rule 3. The dashboard button will sign approvals with a secret agents don't have.
+- Agents and Sergey share one GitHub account, so GitHub can't tell who added a label. The dashboard button signs each approval (HMAC of `repo#pr@sha` with `DECISION_SIGNING_KEY`, a secret agents don't have) and the workflow verifies it. Once that secret is set, a bare label no longer approves.
 
 ## Setup (once per repo)
 
-1. Secret `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, uses the Claude subscription) or `ANTHROPIC_API_KEY` (pay per use).
-2. Optional secret `FACTORY_MERGE_TOKEN`: a fine-grained token with contents + pull requests write. Without it merges use `GITHUB_TOKEN`, and push-triggered workflows are dispatched by hand from `POST_MERGE_DISPATCH`.
+1. Secrets: see [ops/factory-secrets.md](../ops/factory-secrets.md).
+2. Without `FACTORY_MERGE_TOKEN` merges use `GITHUB_TOKEN`, and push-triggered workflows are dispatched from `POST_MERGE_DISPATCH`.
 3. Labels: `needs-decision`, `decision:approved`, `status:changes-requested` (`factory/scripts/sync-labels.sh`).
 4. Keep `ai-review.yml` and `act.sh` identical in every factory repo; only `env` and `reviewer-prompt.md` differ.

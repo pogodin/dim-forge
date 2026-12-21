@@ -38,3 +38,17 @@ h2 + .li { border-top: 0; }
 .foot { display: flex; justify-content: flex-end; font-size: 14px; }
 @media (max-width: 600px) { .page { padding: 20px 14px 36px; } h1 { font-size: 22px; } .kpis { width: 100%; } .kpi { flex: 1; min-width: 140px; } }
 .li > .tag { min-width: 88px; text-align: center; box-sizing: border-box; }
+.decision { display: flex; flex-direction: column; gap: 10px; padding: 16px 0; border-top: 1px solid #f3e3b5; font-size: 15px; line-height: 1.45; }
+h2 + .decision { border-top: 0; padding-top: 4px; }
+.decision dl { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.decision dl > div { display: flex; gap: 12px; }
+.decision dt { width: 104px; flex: none; font-weight: 600; color: #374151; }
+.decision dd { margin: 0; flex: 1; min-width: 0; }
+.decision textarea { font: inherit; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; resize: vertical; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.actions > a { margin-left: auto; }
+.btn { font: inherit; font-weight: 600; font-size: 15px; padding: 9px 18px; border-radius: 9px; border: 1px solid #d1d5db; background: #fff; color: #111827; cursor: pointer; }
+.btn.primary { background: #15803d; border-color: #15803d; color: #fff; }
+.btn:disabled { opacity: .55; cursor: default; }
+.ok-note { margin: 0; color: #166534; font-size: 14px; }
+@media (max-width: 600px) { .decision dl > div { flex-direction: column; gap: 2px; } .decision dt { width: auto; } }

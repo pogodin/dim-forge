@@ -21,6 +21,8 @@
   },
   "include": [
     "src",
+    "server",
+    "functions",
     "vite.config.ts",
     "../factory/status.json"
   ]
