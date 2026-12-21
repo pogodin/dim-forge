@@ -49,7 +49,7 @@ function fakeGitHub(routes: Record<string, unknown>) {
 describe('listPending', () => {
   it('returns escalated PRs with the latest decision card', async () => {
     const { f } = fakeGitHub({
-      'repos/pogodin/dim-forge/issues?': [{ number: 7, title: 'PR', html_url: 'u', pull_request: {} }],
+      'repos/pogodin/dim-forge/issues?': [{ number: 7, title: 'PR', html_url: 'u', pull_request: {}, labels: [{ name: 'status:sergey-replied' }] }],
       'repos/pogodin/gym-tracker/issues?': [],
       'repos/pogodin/dim-forge/pulls/7': { head: { sha: 's1' }, state: 'open' },
       'repos/pogodin/dim-forge/issues/7/comments': [
@@ -59,7 +59,7 @@ describe('listPending', () => {
     });
     const r = await listPending(env, f);
     expect(r).toHaveLength(1);
-    expect(r[0]).toMatchObject({ repo: 'pogodin/dim-forge', pr: 7, sha: 's1', decision: { title_ru: 'новое' }, approved: false });
+    expect(r[0]).toMatchObject({ repo: 'pogodin/dim-forge', pr: 7, sha: 's1', decision: { title_ru: 'новое' }, approved: false, commented: true });
   });
   it('marks a PR approved only when the approval names its current commit', async () => {
     const mk = (sha: string) => fakeGitHub({
@@ -96,6 +96,24 @@ describe('decide', () => {
   it('refuses when the PR moved on since the card was shown', async () => {
     const { f } = fakeGitHub(open);
     await expect(decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 'old', action: 'approve' }, f)).rejects.toThrow(/changed/);
+  });
+  it('approve with a note puts the note in the same signed comment', async () => {
+    const { f, calls } = fakeGitHub(open);
+    await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve', reason: 'keep the old color' }, f);
+    const body = (calls[2].body as { body: string }).body;
+    expect(body).toContain('<!-- decision:approved sha=s1 ');
+    expect(body).toContain("Sergey's note");
+    expect(body).toContain('keep the old color');
+  });
+  it('comment posts the text and marks the PR, without approving or sending back', async () => {
+    const { f, calls } = fakeGitHub(open);
+    await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'comment', reason: 'why not blue?' }, f);
+    const writes = calls.filter((c) => c.method !== 'GET');
+    expect(writes).toHaveLength(2);
+    expect((writes[0].body as { body: string }).body).toContain('why not blue?');
+    expect(writes[0].body as { body: string }).not.toHaveProperty('body', expect.stringContaining('decision:approved'));
+    expect(writes[1]).toMatchObject({ body: { labels: ['status:sergey-replied'] } });
+    await expect(decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'comment' }, f)).rejects.toThrow(/reason/);
   });
   it('refuses repos outside the list and send-back without a reason', async () => {
     const { f } = fakeGitHub(open);

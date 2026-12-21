@@ -21,28 +21,33 @@ async function post(body: object) {
   if (!res.ok) throw new Error(j.error ?? `Ошибка ${res.status}`);
 }
 
-function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolean; onChanged: (action: 'approve' | 'send-back') => void }) {
-  // 'approved' comes from the server too, so the state survives a reload.
-  const [state, setState] = useState<'idle' | 'sending' | 'approved' | 'returning' | 'returned'>(returned ? 'returned' : d.approved ? 'approved' : 'idle');
-  const [back, setBack] = useState(false);
-  const [reason, setReason] = useState('');
+type Action = 'approve' | 'send-back' | 'comment';
+
+function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolean; onChanged: (action: Action) => void }) {
+  // 'approved' and 'commented' come from the server too, so the state survives a reload.
+  const [state, setState] = useState<'idle' | Action | 'approved' | 'returned'>(returned ? 'returned' : d.approved ? 'approved' : 'idle');
+  const [commented, setCommented] = useState(d.commented);
+  const [text, setText] = useState('');
   const [err, setErr] = useState('');
   useEffect(() => { if (d.approved) setState('approved'); }, [d.approved]);
+  useEffect(() => { setCommented(d.commented); }, [d.commented]);
 
-  const act = async (action: 'approve' | 'send-back') => {
+  const act = async (action: Action) => {
     setErr('');
-    setState(action === 'approve' ? 'sending' : 'returning');
+    setState(action);
     try {
-      await post({ repo: d.repo, pr: d.pr, sha: d.sha, action, reason });
-      setState(action === 'approve' ? 'approved' : 'returned');
+      await post({ repo: d.repo, pr: d.pr, sha: d.sha, action, reason: text });
+      if (action === 'comment') { setCommented(true); setText(''); setState('idle'); }
+      else setState(action === 'approve' ? 'approved' : 'returned');
       onChanged(action);
     } catch (e) {
       setErr((e as Error).message);
       setState('idle');
     }
   };
-  const busy = state === 'sending' || state === 'returning';
+  const busy = state === 'approve' || state === 'send-back' || state === 'comment';
   const finished = state === 'approved' || state === 'returned';
+  const hasText = text.trim().length > 0;
 
   return (
     <div className={finished ? 'decision done' : 'decision'}>
@@ -55,26 +60,32 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
         </dl>
       )}
       {!finished && d.summary && <div className="muted">Качество кода: {d.summary}</div>}
-      {!finished && back && (
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Что не так и что сделать иначе" rows={3} disabled={busy} />
+      {!finished && commented && <div className="status">💬 Ваш комментарий у агента. Он ответит на GitHub и обновит эту карточку.</div>}
+      {!finished && (
+        <label className="comment-box">
+          <span>Ваш комментарий: с чем не согласны, вопрос или пожелание</span>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Например: цвет оставить старый, а остальное ок" rows={3} disabled={busy} />
+        </label>
       )}
       <div className="actions">
         {state === 'approved' && <span className="status ok">✓ Вы одобрили. Смержится само, когда пройдут проверки</span>}
         {state === 'returned' && <span className="status">↩ Вернули агенту на доработку</span>}
-        {!finished && !back && (
+        {!finished && (
           <>
-            <button className="btn primary" disabled={busy} onClick={() => void act('approve')}>{state === 'sending' ? 'Одобряю…' : 'Одобрить'}</button>
-            <button className="btn" disabled={busy} onClick={() => setBack(true)}>Вернуть</button>
-          </>
-        )}
-        {!finished && back && (
-          <>
-            <button className="btn primary" disabled={busy || !reason.trim()} onClick={() => void act('send-back')}>{state === 'returning' ? 'Отправляю…' : 'Отправить агенту'}</button>
-            <button className="btn" disabled={busy} onClick={() => setBack(false)}>Отмена</button>
+            <button className="btn primary" disabled={busy} onClick={() => void act('approve')}>
+              {state === 'approve' ? 'Одобряю…' : hasText ? 'Одобрить с этим комментарием' : 'Одобрить'}
+            </button>
+            <button className="btn" disabled={busy || !hasText} title={hasText ? '' : 'Сначала напишите комментарий'} onClick={() => void act('comment')}>
+              {state === 'comment' ? 'Отправляю…' : 'Обсудить, пока не решаю'}
+            </button>
+            <button className="btn" disabled={busy || !hasText} title={hasText ? '' : 'Сначала напишите, что не так'} onClick={() => void act('send-back')}>
+              {state === 'send-back' ? 'Отправляю…' : 'Вернуть на доработку'}
+            </button>
           </>
         )}
         <a className="muted" href={d.url}>{d.repo.split('/')[1]} #{d.pr}</a>
       </div>
+      {!finished && !hasText && <div className="muted small">Чтобы обсудить или вернуть, сначала напишите комментарий.</div>}
       {err && <div className="error">Не получилось: {err}</div>}
     </div>
   );
