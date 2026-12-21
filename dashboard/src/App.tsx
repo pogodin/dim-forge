@@ -49,6 +49,8 @@ export default function App() {
 
       <Digest />
 
+      <Digest kind="weekly" title="Итоги недели" />
+
       <section className="card">
         <h2>План и где мы сейчас</h2>
         <div className="scroll">

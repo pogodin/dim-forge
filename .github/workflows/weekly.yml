@@ -1,0 +1,82 @@
+name: weekly
+# Weekly review and direction request for Sergey (decision 0005, D4). How it works: factory/weekly.md.
+# Collects a week of facts and metrics, asks a model for a short review, up to three factory
+# improvements and three bets for next week, then publishes:
+#   - an issue labelled `weekly` (shown on the dashboard), and
+#   - an issue labelled `status:needs-sergey` + `direction` where he picks a bet.
+
+on:
+  schedule:
+    - cron: '0 15 * * 5'   # Fridays 15:00 UTC (07:00 Pacific), with the daily digest
+  workflow_dispatch:
+
+concurrency: { group: weekly, cancel-in-progress: false }
+
+permissions:
+  contents: read
+  issues: write
+  id-token: write          # required by claude-code-action
+
+env:
+  REPOS: 'pogodin/dim-forge pogodin/gym-tracker'
+  PUBLIC_PRODUCT_REPOS: 'pogodin/gym-tracker'   # checked out read-only so the writer can read specs and plans
+  WEEKLY_MODEL: claude-fable-5-2                # direction needs analysis and creativity: the strongest model, once a week
+  WEEKLY_FALLBACK_MODEL: claude-sonnet-5-5      # used only if the strongest model is unavailable or fails
+
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.DASHBOARD_GITHUB_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out product repos (read-only, never executed)
+        run: |
+          for repo in $PUBLIC_PRODUCT_REPOS; do
+            git clone --quiet --depth 1 "https://github.com/$repo.git" "products/${repo#*/}"
+            rm -rf "products/${repo#*/}/.git"
+          done
+
+      - name: Collect facts and metrics
+        run: bash factory/weekly/collect.sh > facts.json && jq .metrics facts.json
+
+      - name: Write the review and the bets
+        id: ai
+        continue-on-error: true   # on failure the fallback model tries next
+        uses: anthropics/claude-code-action@v1
+        with:
+          github_token: ${{ github.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: Read facts.json and write this week's review and bets. Follow the instructions in your system prompt exactly.
+          claude_args: |
+            --model ${{ env.WEEKLY_MODEL }}
+            --append-system-prompt-file factory/weekly/writer-prompt.md
+            --allowedTools "Read,Glob,Grep"
+            --json-schema '{"type":"object","required":["review_en","review_ru","bets","recommended"],"properties":{"review_en":{"type":"array","maxItems":8,"items":{"type":"string"}},"review_ru":{"type":"array","maxItems":8,"items":{"type":"string"}},"kaizen":{"type":"array","maxItems":3,"items":{"type":"object","required":["title","why"],"properties":{"title":{"type":"string"},"why":{"type":"string"}}}},"bets":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"object","required":["title","what","why","evidence","effort","risk"],"properties":{"title":{"type":"string"},"what":{"type":"string"},"why":{"type":"string"},"evidence":{"type":"string"},"effort":{"enum":["S","M","L"]},"risk":{"type":"string"}}}},"recommended":{"type":"integer","minimum":0,"maximum":2},"recommendation_reason":{"type":"string"}}}'
+
+      - name: Write the review and the bets (fallback model)
+        id: ai_fallback
+        if: steps.ai.outcome == 'failure' || !steps.ai.outputs.structured_output
+        continue-on-error: true   # if this fails too, a plain metrics review is published
+        uses: anthropics/claude-code-action@v1
+        with:
+          github_token: ${{ github.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: Read facts.json and write this week's review and bets. Follow the instructions in your system prompt exactly.
+          claude_args: |
+            --model ${{ env.WEEKLY_FALLBACK_MODEL }}
+            --append-system-prompt-file factory/weekly/writer-prompt.md
+            --allowedTools "Read,Glob,Grep"
+            --json-schema '{"type":"object","required":["review_en","review_ru","bets","recommended"],"properties":{"review_en":{"type":"array","maxItems":8,"items":{"type":"string"}},"review_ru":{"type":"array","maxItems":8,"items":{"type":"string"}},"kaizen":{"type":"array","maxItems":3,"items":{"type":"object","required":["title","why"],"properties":{"title":{"type":"string"},"why":{"type":"string"}}}},"bets":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"object","required":["title","what","why","evidence","effort","risk"],"properties":{"title":{"type":"string"},"what":{"type":"string"},"why":{"type":"string"},"evidence":{"type":"string"},"effort":{"enum":["S","M","L"]},"risk":{"type":"string"}}}},"recommended":{"type":"integer","minimum":0,"maximum":2},"recommendation_reason":{"type":"string"}}}'
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          FACTS: facts.json
+          RESULT: ${{ steps.ai.outputs.structured_output || steps.ai_fallback.outputs.structured_output }}
+        run: bash factory/weekly/publish.sh
