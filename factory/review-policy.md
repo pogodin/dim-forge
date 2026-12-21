@@ -49,7 +49,7 @@ Everything else merges without him: bug fixes, refactors, tests, research and do
 - Only PRs from branches of this repo opened by `pogodin` (the account agents use) are handled. Forks are ignored.
 - The merge passes the reviewed commit SHA, so anything pushed after the review cannot slip in.
 - A new push removes `decision:approved`. An approval only counts if the latest review of that exact commit was an escalation.
-- Agents and Sergey share one GitHub account, so GitHub can't tell who added a label. The dashboard button signs each approval (HMAC of `repo#pr@sha` with `DECISION_SIGNING_KEY`, a secret agents don't have) and the workflow verifies it. Once that secret is set, a bare label no longer approves.
+- Agents and Sergey share one GitHub account, so GitHub can't tell who added a label. The dashboard button signs each approval (HMAC of `repo#pr@sha` with `DECISION_SIGNING_KEY`, a secret agents don't have) and the workflow verifies it. Once that secret is set, a bare label no longer approves. If Sergey approves while a re-review of the same commit is still running, the approval is kept: the review checks for a valid signature when it escalates and merges then (before 2026-12-21 such an approval was silently dropped).
 
 ## Setup (once per repo)
 
