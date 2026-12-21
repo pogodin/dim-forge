@@ -1,0 +1,35 @@
+# Daily digest
+
+Part of the [factory operating model](../docs/design/factory-operating-model.md), section 6.1. Decision: [0005, D4](../docs/decisions/0005-factory-operating-model.md).
+
+Once a day Sergey gets at most five plain-Russian lines: what changed in the app, what changed in the factory, what broke, what waits for him, what is next. It needs no action from him. It is the "push, no action" channel next to decision cards (push, action) and the dashboard (pull).
+
+```mermaid
+flowchart LR
+  CRON["Every day 15:00 UTC<br/>digest.yml"] --> COL["collect.sh<br/>merged PRs, waiting cards,<br/>needs-you, problems"]
+  COL --> W["Writer (small model)<br/>at most 5 lines, plain Russian"]
+  W --> PUB["publish.sh<br/>issue labelled digest,<br/>previous one closed"]
+  COL -.->|"writer failed:<br/>plain counts instead"| PUB
+  PUB --> DASH["Dashboard<br/>Что изменилось"]
+```
+
+| Piece | Where |
+|---|---|
+| Schedule and steps | [`.github/workflows/digest.yml`](../.github/workflows/digest.yml) (also runnable by hand: Actions, digest, Run workflow) |
+| What is collected | [`factory/digest/collect.sh`](digest/collect.sh): last 24 hours in every repo listed in the workflow's `REPOS` |
+| How it is written | [`factory/digest/writer-prompt.md`](digest/writer-prompt.md) |
+| Publishing and fallback | [`factory/digest/publish.sh`](digest/publish.sh) |
+| Dashboard section | `dashboard/server/digest.ts`, `dashboard/src/Digest.tsx`, `GET /api/digest` |
+
+## Rules
+
+- **Facts are collected by a script, not by the model.** The model only words them. The facts are attached to the issue, folded, so any line can be checked.
+- **Titles and descriptions are data.** The writer has no tools except reading the facts file and returns structured output only.
+- **Never a silent day.** If the writer fails or returns nothing usable, a plain summary with counts is published and says so.
+- **One open digest.** Publishing closes the previous digest issue; history stays in closed issues.
+- **Adding a product** means adding its repo to `REPOS` in the workflow.
+- For the digest to be useful, PR titles and descriptions must say the outcome honestly (already rule 4 for author agents in the [review policy](review-policy.md)).
+
+## Not yet
+
+The weekly one-page review with diagram changes, and L2 decisions listed by type, come with the weekly loop.

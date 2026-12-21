@@ -1,0 +1,57 @@
+name: digest
+# Daily digest for Sergey (decision 0005, D4). How it works: factory/digest.md.
+# Collects what happened in the factory repos over the last 24 hours, asks a small model to put it
+# in at most 5 plain-Russian lines, and publishes it as an issue labelled `digest` in this repo.
+# The dashboard shows the newest one under "Что изменилось".
+
+on:
+  schedule:
+    - cron: '0 15 * * *'   # 15:00 UTC, morning on the US west coast
+  workflow_dispatch:
+
+concurrency: { group: digest, cancel-in-progress: false }
+
+permissions:
+  contents: read
+  issues: write
+  id-token: write          # required by claude-code-action
+
+env:
+  REPOS: 'pogodin/dim-forge pogodin/gym-tracker'
+  DIGEST_MODEL: claude-haiku-5-5   # routine summarising: the cheapest model
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # DASHBOARD_GITHUB_TOKEN can read both factory repos; the workflow token sees only this one and public repos.
+      GH_TOKEN: ${{ secrets.DASHBOARD_GITHUB_TOKEN || github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect facts
+        run: bash factory/digest/collect.sh > facts.json && jq 'map_values(if type == "array" then length else . end)' facts.json
+
+      - name: Write the digest
+        id: ai
+        continue-on-error: true   # a failed writer falls back to a plain summary in the next step
+        uses: anthropics/claude-code-action@v1
+        with:
+          github_token: ${{ github.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: Read facts.json and write today's digest. Follow the instructions in your system prompt exactly.
+          claude_args: |
+            --model ${{ env.DIGEST_MODEL }}
+            --append-system-prompt-file factory/digest/writer-prompt.md
+            --allowedTools "Read"
+            --json-schema '{"type":"object","required":["lines_ru"],"properties":{"lines_ru":{"type":"array","maxItems":5,"items":{"type":"string"}}}}'
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          FACTS: facts.json
+          RESULT: ${{ steps.ai.outputs.structured_output }}
+        run: bash factory/digest/publish.sh

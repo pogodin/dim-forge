@@ -42,6 +42,10 @@ Live, not from `status.json`: the page calls `GET /api/decisions`, a Cloudflare 
 
 The GitHub token lives only in Cloudflare (Pages secrets, set by `deploy-dashboard.yml` from GitHub secrets). Access protects `/api` like the rest of the site; the function also refuses requests without the Access identity header. Setup: [factory secrets](../ops/factory-secrets.md).
 
+## Digest section ("Что изменилось")
+
+Live: `GET /api/digest` returns the newest issue labelled `digest` (written daily by `.github/workflows/digest.yml`, see [factory/digest.md](../factory/digest.md)). The section is hidden when there is no digest yet or the API is unreachable.
+
 ## Map section ("Карта")
 
 Draws the factory's diagrams from [`docs/design/factory-operating-model.md`](../docs/design/factory-operating-model.md), read at build time. A Mermaid block appears on the dashboard only if the line before its code fence is `<!-- map: Russian title -->`; the title is what Sergey sees. Logic: `src/diagrams.ts`, view: `src/Map.tsx`. Mermaid loads lazily, when a diagram is first opened. A change under `docs/design/` rebuilds and redeploys the dashboard.
