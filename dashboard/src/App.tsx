@@ -1,5 +1,6 @@
 import raw from '../../factory/status.json';
 import Decisions from './Decisions';
+import NeedsYou from './NeedsYou';
 import { formatUpdated, progress, validate, type Status } from './status';
 
 const STAGE: Record<Status['plan'][number]['status'], { label: string; cls: string }> = {
@@ -42,17 +43,7 @@ export default function App() {
 
       <Decisions />
 
-      <section className="card attention">
-        <h2>Где нужно ваше участие</h2>
-        {s.needsYou.length === 0 && <p className="muted">Сейчас от вас ничего не нужно.</p>}
-        {s.needsYou.map((n, i) => (
-          <div className="li" key={i}>
-            <span className={n.now ? 'tag now' : i < 3 ? 'tag soon' : 'tag grey'}>{n.when}</span>
-            <div className="grow"><strong>{n.title}</strong>{n.detail && <div className="muted">{n.detail}</div>}</div>
-            {n.time && <span className="muted nowrap">{n.time}</span>}
-          </div>
-        ))}
-      </section>
+      <NeedsYou fallback={s.needsYou} />
 
       <section className="card">
         <h2>План и где мы сейчас</h2>

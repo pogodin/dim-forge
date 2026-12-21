@@ -28,4 +28,4 @@ Why a label and not GitHub's "Approve" review: agents open PRs under Sergey's ow
 
 ## Other labels
 
-`status:sent-back` (gate PR returned with a reason), `status:needs-sergey` (any PR waiting on Sergey outside a gate), `agent:builder`, `agent:architect`, `agent:spec`, `agent:release` (who made the PR), `kaizen` (factory improvement). Full list: [labels.yaml](labels.yaml).
+`status:sent-back` (gate PR returned with a reason), `status:needs-sergey` (an issue or PR waiting on Sergey outside a gate; shown live on the dashboard, see [needs-you.md](needs-you.md)), `agent:builder`, `agent:architect`, `agent:spec`, `agent:release` (who made the PR), `kaizen` (factory improvement). Full list: [labels.yaml](labels.yaml).

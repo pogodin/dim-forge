@@ -8,7 +8,7 @@ One screen, top to bottom: goal and progress, **where Sergey is needed** (what, 
 
 ## Where the data comes from
 
-Everything on the page comes from [`factory/status.json`](../factory/status.json). There is no token and no live API call: the page is rebuilt and redeployed on every merge to `main` that touches that file.
+Two sections are **live** from GitHub through Pages Functions (`functions/api/*`, token kept server-side): **Нужно ваше решение** (PRs labelled `needs-decision`) and **Где нужно ваше участие** (open issues/PRs labelled `status:needs-sergey`, see [factory/needs-you.md](../factory/needs-you.md)). Everything else comes from [`factory/status.json`](../factory/status.json), rebuilt and redeployed on every merge to `main` that touches that file.
 
 **Rule for agents:** when you finish a step, start one, need Sergey, or a decision is made, update `factory/status.json` in the same PR. Keep the text plain Russian, short, no jargon. Fields:
 
@@ -16,7 +16,7 @@ Everything on the page comes from [`factory/status.json`](../factory/status.json
 |---|---|
 | `updated` | ISO time of the update (UTC) |
 | `title`, `goal`, `eta`, `etaNote` | Headline, why, expected result date, "в графике" / "отстаём на N дней" |
-| `needsYou[]` | `when`, `title`, optional `detail`, `time` (how long it takes him), `now: true` for what blocks work right now. Remove an item once done |
+| `needsYou[]` | **Fallback only**, shown when the live list can't load. To ask Sergey for something, open a `status:needs-sergey` issue instead ([needs-you.md](../factory/needs-you.md)) |
 | `plan[]` | `when`, `title`, `detail`, `who`, `status` (`done`, `active`, `next`, `waiting`), `doneOn` |
 | `inProgress[]` | `title`, `detail`, `since`, `idle: true` if not started |
 | `done[]` | `date`, `text`, newest last |
