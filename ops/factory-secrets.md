@@ -1,0 +1,19 @@
+# Factory secrets
+
+Everything Sergey sets once so that PRs merge without him and decisions work from the dashboard. Agents cannot set or read GitHub secrets.
+
+Where: GitHub → repo → Settings → Secrets and variables → Actions → New repository secret.
+
+| Secret | Repos | What it is | How to get it |
+|---|---|---|---|
+| `CLAUDE_CODE_OAUTH_TOKEN` | dim-forge, gym-tracker | Lets the AI reviewer run on the Claude subscription | Run `claude setup-token` in a terminal, copy the token |
+| `DECISION_SIGNING_KEY` | dim-forge, gym-tracker | Signs dashboard approvals so agents can't fake them. Same value in both repos | Any long random string, e.g. `openssl rand -hex 32` |
+| `DASHBOARD_GITHUB_TOKEN` | dim-forge | Lets the dashboard comment and label PRs | GitHub → Settings → Developer settings → Fine-grained tokens → repos dim-forge + gym-tracker, permissions: Issues and Pull requests = Read and write |
+| `DASHBOARD_ALLOWED_EMAIL` | dim-forge | Optional extra check of who presses the buttons | Your Access login email |
+| `CLOUDFLARE_API_TOKEN` | dim-forge | Already set (dashboard deploy) | — |
+
+Optional: `FACTORY_MERGE_TOKEN` in both repos (fine-grained token, Contents + Pull requests write) makes merges trigger push workflows directly instead of the workflow dispatching them.
+
+After adding the dashboard secrets, run the `deploy-dashboard` workflow once (Actions → deploy-dashboard → Run workflow) so Cloudflare gets them.
+
+Until `DECISION_SIGNING_KEY` is set, the label `decision:approved` added on GitHub also approves. Once it is set, only the dashboard button does.

@@ -1,0 +1,137 @@
+// Server-side logic for the dashboard's "Нужно ваше решение" section.
+// Runs in Cloudflare Pages Functions (functions/api/*). Holds the GitHub token; the browser never sees it.
+// Approvals are signed with DECISION_SIGNING_KEY, which agents don't have, so the ai-review
+// workflow can tell Sergey's dashboard approval from an agent adding the label (decision 0004).
+
+export interface Env {
+  GITHUB_TOKEN: string;          // fine-grained token: issues + pull requests write on REPOS
+  DECISION_SIGNING_KEY: string;  // same value as the GitHub secret in each repo
+  ALLOWED_EMAIL?: string;        // optional extra check; Cloudflare Access already admits only Sergey
+  REPOS?: string;                // comma-separated owner/name; default below
+}
+
+export interface Decision {
+  kind?: string;
+  title_ru?: string;
+  before_ru?: string;
+  after_ru?: string;
+  why_ru?: string;
+  tradeoffs_ru?: string;
+  alternatives_ru?: string;
+}
+
+export interface PendingDecision {
+  repo: string;
+  pr: number;
+  prTitle: string;
+  url: string;
+  sha: string;
+  decision: Decision;
+  summary?: string;
+  since: string;
+}
+
+export const DEFAULT_REPOS = ['pogodin/dim-forge', 'pogodin/gym-tracker'];
+const MARKER = /<!-- ai-review:decision ([A-Za-z0-9+/=]+) -->/;
+
+export function repos(env: Env): string[] {
+  if (!env.REPOS) return DEFAULT_REPOS;
+  return env.REPOS.split(',').map((r) => r.trim()).filter(Boolean);
+}
+
+/** Decode the decision JSON the ai-review workflow hides in its escalation comment. */
+export function parseDecisionComment(body: string): { decision: Decision; summary?: string } | null {
+  const m = MARKER.exec(body);
+  if (!m) return null;
+  try {
+    const bytes = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
+    const decision = JSON.parse(new TextDecoder().decode(bytes)) as Decision;
+    const summary = /\*\*Качество кода:\*\* (.+)/.exec(body)?.[1]?.trim();
+    return { decision, summary };
+  } catch {
+    return null;
+  }
+}
+
+/** HMAC-SHA256 over "owner/repo#pr@sha", hex. Same as act.sh verifies with openssl. */
+export async function sign(key: string, repo: string, pr: number, sha: string): Promise<string> {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${repo}#${pr}@${sha}`));
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Cloudflare Access puts the signed-in email in this header. No header = not through Access = refused. */
+export function authorized(req: Request, env: Env): boolean {
+  const email = req.headers.get('Cf-Access-Authenticated-User-Email');
+  if (!email) return false;
+  return !env.ALLOWED_EMAIL || email.toLowerCase() === env.ALLOWED_EMAIL.toLowerCase();
+}
+
+type Fetch = typeof fetch;
+
+export function github(env: Env, f: Fetch = fetch) {
+  return async <T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> => {
+    const res = await f(`https://api.github.com/${path}`, {
+      method: init.method ?? 'GET',
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'dim-forge-dashboard',
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: init.body ? JSON.stringify(init.body) : undefined,
+    });
+    if (!res.ok) throw new Error(`GitHub ${init.method ?? 'GET'} ${path}: ${res.status}`);
+    return (res.status === 204 ? null : await res.json()) as T;
+  };
+}
+
+interface Issue { number: number; title: string; html_url: string; pull_request?: unknown }
+interface Comment { body: string; created_at: string }
+interface Pull { head: { sha: string }; state: string }
+
+export async function listPending(env: Env, f: Fetch = fetch): Promise<PendingDecision[]> {
+  const gh = github(env, f);
+  const out: PendingDecision[] = [];
+  for (const repo of repos(env)) {
+    const issues = await gh<Issue[]>(`repos/${repo}/issues?labels=needs-decision&state=open&per_page=50`);
+    for (const is of issues.filter((i) => i.pull_request)) {
+      const [pull, comments] = await Promise.all([
+        gh<Pull>(`repos/${repo}/pulls/${is.number}`),
+        gh<Comment[]>(`repos/${repo}/issues/${is.number}/comments?per_page=100`),
+      ]);
+      const last = [...comments].reverse().find((c) => MARKER.test(c.body));
+      const parsed = last ? parseDecisionComment(last.body) : null;
+      if (!parsed || !last) continue;
+      out.push({ repo, pr: is.number, prTitle: is.title, url: is.html_url, sha: pull.head.sha, since: last.created_at, ...parsed });
+    }
+  }
+  return out.sort((a, b) => a.since.localeCompare(b.since));
+}
+
+export interface DecideInput { repo: string; pr: number; sha: string; action: 'approve' | 'send-back'; reason?: string }
+
+const FOOTER = '\n\n---\n_Sent from the dim-forge dashboard · Generated by [Claude Code](https://claude.ai/code)_';
+
+export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Promise<void> {
+  if (!repos(env).includes(input.repo)) throw new Error('unknown repo');
+  if (!Number.isInteger(input.pr) || input.pr <= 0) throw new Error('bad pr');
+  const gh = github(env, f);
+  const pull = await gh<Pull>(`repos/${input.repo}/pulls/${input.pr}`);
+  if (pull.state !== 'open') throw new Error('PR is closed');
+  // The card showed a specific commit; refuse if the agent pushed since then.
+  if (pull.head.sha !== input.sha) throw new Error('PR changed since this card was shown; reload');
+  const issue = `repos/${input.repo}/issues/${input.pr}`;
+  if (input.action === 'approve') {
+    const sig = await sign(env.DECISION_SIGNING_KEY, input.repo, input.pr, input.sha);
+    await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Сергей одобрил** через дашборд. PR смержится сам, когда пройдут проверки.${FOOTER}` } });
+    await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });
+  } else {
+    const reason = (input.reason ?? '').trim();
+    if (!reason) throw new Error('reason required');
+    await gh(`${issue}/comments`, { method: 'POST', body: { body: `↩️ **Сергей вернул на доработку:**\n\n${reason.slice(0, 4000)}${FOOTER}` } });
+    await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['status:sent-back'] } });
+    await f(`https://api.github.com/${issue}/labels/needs-decision`, { method: 'DELETE', headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, 'User-Agent': 'dim-forge-dashboard' } });
+  }
+}

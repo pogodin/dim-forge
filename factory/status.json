@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20T23:30:00Z",
+  "updated": "2026-12-21T05:45:00Z",
   "title": "Gym Tracker: первая версия на ваших телефонах",
   "goal": "Цель: доказать, что фабрика агентов доводит приложение до рабочей версии за неделю.",
   "eta": "23 дек",
@@ -8,8 +8,8 @@
     {
       "when": "Сейчас",
       "now": true,
-      "title": "Автомерж включён: проверить, что добавлен ключ для AI-ревьюера",
-      "detail": "После этого PR мержатся сами, когда два AI согласны. К вам приходят только решения «было / стало».",
+      "title": "gym-tracker: разрешить все actions (Settings → Actions → General)",
+      "detail": "Ключи для AI-ревьюера добавлены в оба репозитория. В gym-tracker ревьюер не стартует, пока не разрешены сторонние actions.",
       "time": "10 мин"
     },
     {
@@ -109,6 +109,10 @@
     {
       "date": "20 дек",
       "text": "Экран статуса проекта переделан по вашему макету"
+    },
+    {
+      "date": "20 дек",
+      "text": "PR мержатся сами, если два AI согласны (ждёт ключ для ревьюера)"
     }
   ],
   "decisions": [
@@ -134,10 +138,11 @@
       "date": "20 дек"
     },
     {
-      "status": "proposed",
+      "status": "accepted",
       "title": "PR мержатся сами, если два AI согласны",
       "detail": "Вы решаете только архитектуру, интерфейс и правила.",
-      "link": "https://github.com/pogodin/dim-forge/blob/main/docs/decisions/0004-autonomous-merge.md"
+      "link": "https://github.com/pogodin/dim-forge/blob/main/docs/decisions/0004-autonomous-merge.md",
+      "date": "20 дек"
     }
   ],
   "techLink": "https://github.com/pogodin/dim-forge"
