@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { PendingDecision } from '../server/decisions';
 import Markdown from './Markdown';
 import { asNumberedList } from './alternatives';
+import { useDraft } from './draft';
 
 const ROWS: [keyof PendingDecision['decision'], string][] = [
   ['before_ru', 'Было'],
@@ -33,9 +34,11 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
   // 'approved' and 'commented' come from the server too, so the state survives a reload.
   const [state, setState] = useState<'idle' | Action | 'approved' | 'returned'>(returned ? 'returned' : d.approved ? 'approved' : 'idle');
   const [commented, setCommented] = useState(d.commented);
-  const [text, setText] = useState('');
+  // Keyed by PR, not commit: a new push must not wipe what Sergey is typing.
+  const [text, setText] = useDraft(`decision:${d.repo}#${d.pr}`);
   const [err, setErr] = useState('');
-  useEffect(() => { if (d.approved) setState('approved'); }, [d.approved]);
+  // A new commit is a new decision: show its own approval state, keep the draft text.
+  useEffect(() => { setState((s) => (s === 'approve' || s === 'send-back' || s === 'comment' ? s : returned ? 'returned' : d.approved ? 'approved' : 'idle')); }, [d.sha, d.approved, returned]);
   useEffect(() => { setCommented(d.commented); }, [d.commented]);
 
   const act = async (action: Action) => {
@@ -43,7 +46,8 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
     setState(action);
     try {
       await post({ repo: d.repo, pr: d.pr, sha: d.sha, action, reason: text });
-      if (action === 'comment') { setCommented(true); setText(''); setState('idle'); }
+      setText('');
+      if (action === 'comment') { setCommented(true); setState('idle'); }
       else setState(action === 'approve' ? 'approved' : 'returned');
       onChanged(action);
     } catch (e) {
@@ -128,7 +132,7 @@ export default function Decisions() {
       {load.state === 'error' && <p className="muted">Не удалось загрузить решения ({load.msg}).</p>}
       {load.state === 'ok' && shown.length === 0 && <p className="muted">Решений не ждёт. Всё остальное мержится само.</p>}
       {shown.map((d) => (
-        <Card key={`${d.repo}#${d.pr}@${d.sha}`} d={d} returned={gone[`${d.repo}#${d.pr}`]?.sha === d.sha} onChanged={(action) => { if (action === 'send-back') setGone((g) => ({ ...g, [`${d.repo}#${d.pr}`]: d })); void refresh(); }} />
+        <Card key={`${d.repo}#${d.pr}`} d={d} returned={gone[`${d.repo}#${d.pr}`]?.sha === d.sha} onChanged={(action) => { if (action === 'send-back') setGone((g) => ({ ...g, [`${d.repo}#${d.pr}`]: d })); void refresh(); }} />
       ))}
     </section>
   );
