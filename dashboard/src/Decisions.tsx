@@ -21,67 +21,97 @@ async function post(body: object) {
   if (!res.ok) throw new Error(j.error ?? `Ошибка ${res.status}`);
 }
 
-function Card({ d, onDone }: { d: PendingDecision; onDone: (msg: string) => void }) {
-  const [busy, setBusy] = useState(false);
+function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolean; onChanged: (action: 'approve' | 'send-back') => void }) {
+  // 'approved' comes from the server too, so the state survives a reload.
+  const [state, setState] = useState<'idle' | 'sending' | 'approved' | 'returning' | 'returned'>(returned ? 'returned' : d.approved ? 'approved' : 'idle');
   const [back, setBack] = useState(false);
   const [reason, setReason] = useState('');
   const [err, setErr] = useState('');
+  useEffect(() => { if (d.approved) setState('approved'); }, [d.approved]);
+
   const act = async (action: 'approve' | 'send-back') => {
-    setBusy(true); setErr('');
+    setErr('');
+    setState(action === 'approve' ? 'sending' : 'returning');
     try {
       await post({ repo: d.repo, pr: d.pr, sha: d.sha, action, reason });
-      onDone(action === 'approve' ? 'Одобрено. Смержится само после проверок.' : 'Вернули агенту с вашим комментарием.');
+      setState(action === 'approve' ? 'approved' : 'returned');
+      onChanged(action);
     } catch (e) {
       setErr((e as Error).message);
-    } finally {
-      setBusy(false);
+      setState('idle');
     }
   };
+  const busy = state === 'sending' || state === 'returning';
+  const finished = state === 'approved' || state === 'returned';
+
   return (
-    <div className="decision">
+    <div className={finished ? 'decision done' : 'decision'}>
       <strong>{d.decision.title_ru || d.prTitle}</strong>
-      <dl>
-        {ROWS.filter(([k]) => d.decision[k]).map(([k, label]) => (
-          <div key={k}><dt>{label}</dt><dd>{d.decision[k]}</dd></div>
-        ))}
-      </dl>
-      {d.summary && <div className="muted">Качество кода: {d.summary}</div>}
-      {back && (
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Что не так и что сделать иначе" rows={3} />
+      {!finished && (
+        <dl>
+          {ROWS.filter(([k]) => d.decision[k]).map(([k, label]) => (
+            <div key={k}><dt>{label}</dt><dd>{d.decision[k]}</dd></div>
+          ))}
+        </dl>
+      )}
+      {!finished && d.summary && <div className="muted">Качество кода: {d.summary}</div>}
+      {!finished && back && (
+        <textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Что не так и что сделать иначе" rows={3} disabled={busy} />
       )}
       <div className="actions">
-        {!back && <button className="btn primary" disabled={busy} onClick={() => act('approve')}>Одобрить</button>}
-        {!back && <button className="btn" disabled={busy} onClick={() => setBack(true)}>Вернуть</button>}
-        {back && <button className="btn primary" disabled={busy || !reason.trim()} onClick={() => act('send-back')}>Отправить агенту</button>}
-        {back && <button className="btn" disabled={busy} onClick={() => setBack(false)}>Отмена</button>}
+        {state === 'approved' && <span className="status ok">✓ Вы одобрили. Смержится само, когда пройдут проверки</span>}
+        {state === 'returned' && <span className="status">↩ Вернули агенту на доработку</span>}
+        {!finished && !back && (
+          <>
+            <button className="btn primary" disabled={busy} onClick={() => void act('approve')}>{state === 'sending' ? 'Одобряю…' : 'Одобрить'}</button>
+            <button className="btn" disabled={busy} onClick={() => setBack(true)}>Вернуть</button>
+          </>
+        )}
+        {!finished && back && (
+          <>
+            <button className="btn primary" disabled={busy || !reason.trim()} onClick={() => void act('send-back')}>{state === 'returning' ? 'Отправляю…' : 'Отправить агенту'}</button>
+            <button className="btn" disabled={busy} onClick={() => setBack(false)}>Отмена</button>
+          </>
+        )}
         <a className="muted" href={d.url}>{d.repo.split('/')[1]} #{d.pr}</a>
       </div>
-      {err && <div className="error">{err}</div>}
+      {err && <div className="error">Не получилось: {err}</div>}
     </div>
   );
 }
 
 export default function Decisions() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
-  const [notes, setNotes] = useState<string[]>([]);
   const refresh = () =>
     fetch('/api/decisions', { cache: 'no-store' })
       .then(async (r) => {
         if (!r.ok) throw new Error(`Ошибка ${r.status}`);
         setLoad({ state: 'ok', items: (await r.json()) as PendingDecision[] });
       })
-      .catch((e: Error) => setLoad({ state: 'error', msg: e.message }));
-  useEffect(() => { void refresh(); }, []);
+      .catch((e: Error) => setLoad((prev) => (prev.state === 'ok' ? prev : { state: 'error', msg: e.message })));
+  useEffect(() => {
+    void refresh();
+    // Merged PRs drop off by themselves: re-check when the tab comes back and every minute.
+    const onFocus = () => { if (document.visibilityState === 'visible') void refresh(); };
+    document.addEventListener('visibilitychange', onFocus);
+    const t = setInterval(onFocus, 60_000);
+    return () => { document.removeEventListener('visibilitychange', onFocus); clearInterval(t); };
+  }, []);
+
+  // Keep a card on screen after "send back" even though the server no longer lists it, so the result stays visible.
+  const [gone, setGone] = useState<Record<string, PendingDecision>>({});
+  const items = load.state === 'ok' ? load.items : [];
+  const shown = [...items, ...Object.values(gone).filter((g) => !items.some((d) => d.repo === g.repo && d.pr === g.pr))];
+  const waiting = items.filter((d) => !d.approved).length;
 
   return (
     <section className="card attention">
-      <h2>Нужно ваше решение</h2>
+      <h2>Нужно ваше решение{waiting > 0 ? ` (${waiting})` : ''}</h2>
       {load.state === 'loading' && <p className="muted">Загружаю…</p>}
       {load.state === 'error' && <p className="muted">Не удалось загрузить решения ({load.msg}).</p>}
-      {load.state === 'ok' && load.items.length === 0 && <p className="muted">Решений не ждёт. Всё остальное мержится само.</p>}
-      {notes.map((n, i) => <p key={i} className="ok-note">{n}</p>)}
-      {load.state === 'ok' && load.items.map((d) => (
-        <Card key={`${d.repo}#${d.pr}`} d={d} onDone={(msg) => { setNotes((n) => [...n, `${d.decision.title_ru || d.prTitle}: ${msg}`]); void refresh(); }} />
+      {load.state === 'ok' && shown.length === 0 && <p className="muted">Решений не ждёт. Всё остальное мержится само.</p>}
+      {shown.map((d) => (
+        <Card key={`${d.repo}#${d.pr}@${d.sha}`} d={d} returned={d.repo + '#' + d.pr in gone} onChanged={(action) => { if (action === 'send-back') setGone((g) => ({ ...g, [`${d.repo}#${d.pr}`]: d })); void refresh(); }} />
       ))}
     </section>
   );
