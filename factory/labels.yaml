@@ -4,6 +4,7 @@
 - { name: "gate:acceptance",    color: "0e8a16", description: "Gate 3: Sergey accepts the build on his phones" }
 - { name: "gate:release",       color: "d93f0b", description: "Gate 4: Sergey approves the store release" }
 - { name: "status:sent-back",   color: "e99695", description: "Gate PR sent back with a reason" }
+- { name: "status:sergey-replied",color: "0e8a16", description: "Sergey answered on the dashboard; the agent must respond" }
 - { name: "status:needs-sergey",color: "fbca04", description: "Waiting on Sergey outside a gate" }
 - { name: "agent:spec",         color: "c5def5", description: "Made by the spec agent" }
 - { name: "agent:architect",    color: "c5def5", description: "Made by the architect agent" }
