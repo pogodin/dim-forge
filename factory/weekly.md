@@ -2,13 +2,13 @@
 
 Part of the [factory operating model](../docs/design/factory-operating-model.md), sections 3 (weekly loop), 7 (direction) and 10 (metrics). Decision: [0005, D4](../docs/decisions/0005-factory-operating-model.md).
 
-Every Monday Sergey gets two things: a short review of the week with the factory's numbers, and three bets for what to build next, one of them recommended. He picks with one tap, or replies with something else.
+Every Friday Sergey gets two things: a short review of the week with the factory's numbers, and three bets for what to build next, one of them recommended. He picks with one tap, or replies with something else.
 
 <!-- spec: covers=factory/weekly/**,.github/workflows/weekly.yml -->
 ```mermaid
 flowchart LR
-  CRON["Mondays 15:00 UTC<br/>weekly.yml"] --> COL["collect.sh<br/>facts + metrics<br/>(arithmetic, no model)"]
-  COL --> W["Writer (mid-size model)<br/>reads facts, specs, plans"]
+  CRON["Fridays 15:00 UTC<br/>weekly.yml"] --> COL["collect.sh<br/>facts + metrics<br/>(arithmetic, no model)"]
+  COL --> W["Writer (strongest model)<br/>reads facts, specs, plans"]
   W --> REV["Issue: weekly<br/>review, metrics,<br/>proposed improvements"]
   W --> DIR["Issue: needs-sergey + direction<br/>3 bets, one recommended"]
   COL -.->|"writer failed:<br/>metrics only, no bets"| REV
@@ -43,6 +43,8 @@ Not measured yet: Sergey's minutes per shipped feature, cost per feature, and ho
 
 ## Rules
 
+- **The strongest model writes it.** Choosing direction needs analysis and ideas, and it runs once a week, so the cost is small (Sergey, 2026-12-21). If that model is unavailable, a mid-size model writes the review instead; if that fails too, only the metrics are published and no request is sent.
+- **Friday, not Monday.** Sergey's choice (2026-12-21).
 - **Three different bets.** One recommended, with a reason and honest evidence ("a guess" when it is one). Sergey can always answer with his own idea.
 - **The button means the recommended bet.** A reply means something else; the agent that picks the issue up reads the reply ([needs-you.md](needs-you.md)).
 - **A new week supersedes the old request.** An unanswered direction request is closed when the next one opens.

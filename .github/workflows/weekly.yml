@@ -7,7 +7,7 @@ name: weekly
 
 on:
   schedule:
-    - cron: '0 15 * * 1'   # Mondays 15:00 UTC, with the daily digest
+    - cron: '0 15 * * 5'   # Fridays 15:00 UTC (07:00 Pacific), with the daily digest
   workflow_dispatch:
 
 concurrency: { group: weekly, cancel-in-progress: false }
@@ -20,7 +20,8 @@ permissions:
 env:
   REPOS: 'pogodin/dim-forge pogodin/gym-tracker'
   PUBLIC_PRODUCT_REPOS: 'pogodin/gym-tracker'   # checked out read-only so the writer can read specs and plans
-  WEEKLY_MODEL: claude-sonnet-5-5               # judgment about direction: a mid-size model, once a week
+  WEEKLY_MODEL: claude-fable-5-2                # direction needs analysis and creativity: the strongest model, once a week
+  WEEKLY_FALLBACK_MODEL: claude-sonnet-5-5      # used only if the strongest model is unavailable or fails
 
 jobs:
   weekly:
@@ -43,7 +44,7 @@ jobs:
 
       - name: Write the review and the bets
         id: ai
-        continue-on-error: true   # a failed writer falls back to a plain metrics review
+        continue-on-error: true   # on failure the fallback model tries next
         uses: anthropics/claude-code-action@v1
         with:
           github_token: ${{ github.token }}
@@ -56,10 +57,26 @@ jobs:
             --allowedTools "Read,Glob,Grep"
             --json-schema '{"type":"object","required":["review_en","review_ru","bets","recommended"],"properties":{"review_en":{"type":"array","maxItems":8,"items":{"type":"string"}},"review_ru":{"type":"array","maxItems":8,"items":{"type":"string"}},"kaizen":{"type":"array","maxItems":3,"items":{"type":"object","required":["title","why"],"properties":{"title":{"type":"string"},"why":{"type":"string"}}}},"bets":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"object","required":["title","what","why","evidence","effort","risk"],"properties":{"title":{"type":"string"},"what":{"type":"string"},"why":{"type":"string"},"evidence":{"type":"string"},"effort":{"enum":["S","M","L"]},"risk":{"type":"string"}}}},"recommended":{"type":"integer","minimum":0,"maximum":2},"recommendation_reason":{"type":"string"}}}'
 
+      - name: Write the review and the bets (fallback model)
+        id: ai_fallback
+        if: steps.ai.outcome == 'failure' || !steps.ai.outputs.structured_output
+        continue-on-error: true   # if this fails too, a plain metrics review is published
+        uses: anthropics/claude-code-action@v1
+        with:
+          github_token: ${{ github.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: Read facts.json and write this week's review and bets. Follow the instructions in your system prompt exactly.
+          claude_args: |
+            --model ${{ env.WEEKLY_FALLBACK_MODEL }}
+            --append-system-prompt-file factory/weekly/writer-prompt.md
+            --allowedTools "Read,Glob,Grep"
+            --json-schema '{"type":"object","required":["review_en","review_ru","bets","recommended"],"properties":{"review_en":{"type":"array","maxItems":8,"items":{"type":"string"}},"review_ru":{"type":"array","maxItems":8,"items":{"type":"string"}},"kaizen":{"type":"array","maxItems":3,"items":{"type":"object","required":["title","why"],"properties":{"title":{"type":"string"},"why":{"type":"string"}}}},"bets":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"object","required":["title","what","why","evidence","effort","risk"],"properties":{"title":{"type":"string"},"what":{"type":"string"},"why":{"type":"string"},"evidence":{"type":"string"},"effort":{"enum":["S","M","L"]},"risk":{"type":"string"}}}},"recommended":{"type":"integer","minimum":0,"maximum":2},"recommendation_reason":{"type":"string"}}}'
+
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           FACTS: facts.json
-          RESULT: ${{ steps.ai.outputs.structured_output }}
+          RESULT: ${{ steps.ai.outputs.structured_output || steps.ai_fallback.outputs.structured_output }}
         run: bash factory/weekly/publish.sh

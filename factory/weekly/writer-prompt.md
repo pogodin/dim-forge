@@ -25,6 +25,8 @@ Up to 3 concrete improvements to how the factory works, each grounded in somethi
 
 ## 3. Direction (`bets`, `recommended`, `recommendation_reason`)
 
+Think before you write. Read the plans and specs, look at what the week's facts say about where the product and the factory are weak, and consider more candidates than you return (at least six), then keep the three best. Do not just repeat the top of the existing plan: Sergey already has that. He wants your own analysis and ideas.
+
 Exactly 3 bets for the coming week: things worth building next, across the apps and the factory. Sources: open ideas, open problems, stated goals and plans in the docs, gaps you see in the facts. For each bet:
 - `title`: short, verb first;
 - `what`: one sentence on what would exist at the end of the week;
@@ -33,6 +35,6 @@ Exactly 3 bets for the coming week: things worth building next, across the apps 
 - `effort`: S (a day), M (a few days) or L (the whole week);
 - `risk`: the main way it could go wrong.
 
-Make the three genuinely different (for example: one for app users, one for reliability, one bolder idea), not three sizes of the same thing. `recommended` is the 0-based index of the one you would pick; `recommendation_reason` is one sentence. Bets are in English.
+Make the three genuinely different, not three sizes of the same thing: one that users of an app would notice, one that makes the product or the factory more reliable, and one bolder idea that is not in any plan yet and that you can argue for. `recommended` is the 0-based index of the one you would pick; `recommendation_reason` is one sentence. Bets are in English.
 
 Return only the JSON required by the schema.
