@@ -54,3 +54,7 @@ h2 + .decision { border-top: 0; padding-top: 4px; }
 .status { font-weight: 600; color: #374151; }
 .status.ok { color: #166534; }
 @media (max-width: 600px) { .decision dl > div { flex-direction: column; gap: 2px; } .decision dt { width: auto; } }
+.map { border-top: 1px solid #eef0f3; padding: 12px 0; }
+.map > summary { cursor: pointer; font-size: 15px; font-weight: 600; }
+.chart { overflow-x: auto; padding: 16px 0 4px; }
+.chart svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
