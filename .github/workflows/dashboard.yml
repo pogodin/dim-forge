@@ -1,10 +1,10 @@
 name: dashboard
 on:
   pull_request:
-    paths: ['dashboard/**', 'factory/status.json', '.github/workflows/dashboard.yml']
+    paths: ['dashboard/**', 'factory/status.json', 'docs/design/**', '.github/workflows/dashboard.yml']
   push:
     branches: [main]
-    paths: ['dashboard/**', 'factory/status.json']
+    paths: ['dashboard/**', 'factory/status.json', 'docs/design/**']
 jobs:
   check:
     runs-on: ubuntu-latest
