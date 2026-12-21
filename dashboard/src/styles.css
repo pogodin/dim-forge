@@ -76,6 +76,7 @@ h2 + .decision { border-top: 0; padding-top: 4px; }
 .chart { overflow-x: auto; padding: 16px 0 4px; }
 .chart svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
 .digest { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.55; display: flex; flex-direction: column; gap: 6px; }
+.decision .row-recommendation dd { font-weight: 600; }
 
 /* Check questions of a "Важно, прочитать" item */
 .questions { margin: 12px 0; display: grid; gap: 10px; }

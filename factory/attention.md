@@ -27,7 +27,7 @@ One message carries one label. If a status update contains a decision, split it:
 - Routine progress does not need a chat message at all: it belongs in the daily digest.
 
 **Нужно решение**
-- The card format is unchanged: Было / Стало / Зачем / Trade-offs / Альтернативы, alternatives as a numbered list, a recommended option.
+- Card format (Sergey, 2026-12-21): Проблема / Решение / Плюсы / Trade-offs (what we give up by choosing this option, not pros and cons) / Альтернативы (numbered, each with a short Плюс / Минус / Чем жертвуем) / optional Было / Станет / Совет ревьюера. Problem first, never the change first.
 
 **Важно, прочитать**
 - Rare: at most one a day across the whole factory. If two compete, the less urgent one waits a day or is downgraded.
