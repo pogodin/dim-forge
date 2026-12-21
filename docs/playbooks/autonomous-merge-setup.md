@@ -36,7 +36,7 @@ Decision: [0004](../decisions/0004-autonomous-merge.md) · Policy: [review-polic
    - **Restrict events: on**, allow `pull_request_target` only.
    Diagnosis trick: a `pull_request` copy of the same file started fine, which isolated the event type as the cause.
 4. **A failed reviewer step must still report.** Without `if: always()` on the verdict step, the PR status stays "AI review in progress" forever and the author agent waits.
-5. **Merges by `GITHUB_TOKEN` don't fire `push` workflows** (e.g. dashboard deploy). `act.sh` dispatches the listed workflows after merging; or set `FACTORY_MERGE_TOKEN` (a personal token) so merges trigger them normally.
+5. **Merging with `GITHUB_TOKEN` has two limits.** It can't merge a PR that changes `.github/workflows/*` ("refusing to allow a GitHub App to create or update workflow ... without `workflows` permission", seen on gym-tracker#26), and its merges don't fire `push` workflows (e.g. dashboard deploy, APK build). Fix: set `FACTORY_MERGE_TOKEN`, a fine-grained personal token with Contents, Pull requests, Issues, Actions and **Workflows** read/write. Treat it as required, not optional.
 6. **One GitHub account for agents and Sergey.** GitHub can't tell who added a label, and Sergey can't "Approve" PRs his own account opened. Approvals are therefore signed by the dashboard (HMAC with `DECISION_SIGNING_KEY`, which agents don't have) and verified by the workflow. A separate bot account would remove this workaround.
 7. **Agents can't set or read secrets** and can't see some repo settings. Put every secret in one list ([factory-secrets.md](../../ops/factory-secrets.md)) and ask once, with a diagram of what each key is for, before asking.
 8. **Tokens: grant with headroom.** Sergey prefers one fine-grained token with the permissions we'll soon need (Contents, Issues, Pull requests, Actions) over recreating narrow tokens.
@@ -46,8 +46,10 @@ Decision: [0004](../decisions/0004-autonomous-merge.md) · Policy: [review-polic
 
 1. Copy `.github/workflows/ai-review.yml` and `.github/ai-review/act.sh` from dim-forge unchanged; write a repo-specific `.github/ai-review/reviewer-prompt.md`; set `POST_MERGE_DISPATCH`.
 2. Labels: `factory/scripts/sync-labels.sh owner/repo`.
-3. Secrets: `CLAUDE_CODE_OAUTH_TOKEN` (or `ANTHROPIC_API_KEY`), `DECISION_SIGNING_KEY` (same value everywhere), optional `FACTORY_MERGE_TOKEN`.
+3. Secrets: `CLAUDE_CODE_OAUTH_TOKEN` (or `ANTHROPIC_API_KEY`), `DECISION_SIGNING_KEY` (same value everywhere), `FACTORY_MERGE_TOKEN` (with Workflows permission).
 4. Public repo: the Actions policy from pitfall 3.
 5. Repo settings: squash-only merges, "Automatically delete head branches".
 6. Merge the setup PR by hand, then open a docs-only PR and watch it auto-merge.
 7. Add the repo to `REPOS` in the dashboard functions if its decisions should show there.
+
+10. **A PR that waits for Sergey can go stale.** If `main` moves while an escalated PR waits, the merge after approval fails on a conflict. The author must merge `main` in, and the push resets the approval, so Sergey approves twice (seen on dim-forge#21). Keep escalated PRs small and fast, and avoid parallel edits to the same files.

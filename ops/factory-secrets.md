@@ -8,13 +8,13 @@ Where: GitHub → repo → Settings → Secrets and variables → Actions → Ne
 |---|---|---|---|
 | `CLAUDE_CODE_OAUTH_TOKEN` | dim-forge, gym-tracker | Lets the AI reviewer run on the Claude subscription | Run `claude setup-token` in a terminal, copy the token |
 | `DECISION_SIGNING_KEY` | dim-forge, gym-tracker | Signs dashboard approvals so agents can't fake them. Same value in both repos | Any long random string, e.g. `openssl rand -hex 32` |
-| `DASHBOARD_GITHUB_TOKEN` | dim-forge | Lets the dashboard comment and label PRs | GitHub → Settings → Developer settings → Fine-grained tokens → repos dim-forge + gym-tracker. Grant with headroom so it never needs recreating: Contents, Issues, Pull requests, Actions = Read and write. The same token can then also be `FACTORY_MERGE_TOKEN` |
+| `DASHBOARD_GITHUB_TOKEN` | dim-forge | Lets the dashboard comment and label PRs | GitHub → Settings → Developer settings → Fine-grained tokens → repos dim-forge + gym-tracker. Grant with headroom so it never needs recreating: Contents, Issues, Pull requests, Actions, **Workflows** = Read and write. The same token is also `FACTORY_MERGE_TOKEN` |
 | `DASHBOARD_ALLOWED_EMAIL` | dim-forge | Optional extra check of who presses the buttons | Your Access login email |
 | `CLOUDFLARE_API_TOKEN` | dim-forge | Already set (dashboard deploy) | — |
 
 Status 2026-12-21: `CLAUDE_CODE_OAUTH_TOKEN` set in both repos; gym-tracker also has `ANTHROPIC_API_KEY`. Dashboard secrets not set yet.
 
-Optional: `FACTORY_MERGE_TOKEN` in both repos (the same fine-grained token as above) makes merges trigger push workflows directly instead of the workflow dispatching them.
+**Required:** `FACTORY_MERGE_TOKEN` in both repos (the same fine-grained token as above, including **Workflows: Read and write**). Without it the reviewer merges with `GITHUB_TOKEN`, which GitHub refuses for any PR that changes `.github/workflows/*` ("refusing to allow a GitHub App to create or update workflow ... without `workflows` permission"), and merges don't trigger push workflows.
 
 After adding the dashboard secrets, run the `deploy-dashboard` workflow once (Actions → deploy-dashboard → Run workflow) so Cloudflare gets them.
 
