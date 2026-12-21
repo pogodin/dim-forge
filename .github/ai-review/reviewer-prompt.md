@@ -59,6 +59,9 @@ the dashboard in Russian, so give every text twice: an English field and a `_ru`
      Not a pros-and-cons list: the gains are already in problem and solution. One loss per line.
   6. alternatives: see below.
   7. recommendation: approve or reject, and the one main reason.
+  If the description says this PR is one half of a change split across repositories ("paired with
+  owner/repo#N"), start the title with "Part 1 of 2" or "Part 2 of 2" and say in solution what the other
+  half does, so Sergey sees one decision and not a duplicate.
 - alternatives / alternatives_ru: always a numbered Markdown list with one item per alternative, even
   when there is only one ("1. ..."). Put each item on its own line. If one alternative has several
   points, list them as bullets indented under that item ("   - ..."). Never run several alternatives
