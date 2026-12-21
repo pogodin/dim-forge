@@ -1,6 +1,6 @@
 # Decision 0005: Factory operating model
 
-Status: **proposed** (2026-12-21). Awaiting Sergey.
+Status: **accepted** (Sergey approved all five choices on the dashboard, dim-forge#15, 2026-12-21).
 Design: [factory operating model](../design/factory-operating-model.md) (with diagrams).
 Related: [0004 autonomous merge](0004-autonomous-merge.md), [core concepts](../charter/core-concepts.md), [pipeline](../../factory/pipeline.md).
 
@@ -8,7 +8,7 @@ Related: [0004 autonomous merge](0004-autonomous-merge.md), [core concepts](../c
 
 After two days the factory has a working build line: spec gate, builders, CI, an AI reviewer that merges on consensus, and a dashboard with decision cards. Sergey asked how the factory should be organised as a whole: its parts, how it works, reliability, creativity, direction, finding problems, scenarios and specs, minimum human work with full awareness, and diagrams for both the app and the factory.
 
-The design document answers in full. This record lists the five choices in it that change direction. Accepting this record accepts all five; Sergey can also accept some and send others back.
+The design document answers in full. This record lists the five choices in it that change direction. Sergey accepted all five.
 
 ## D1. Two lines with separate sessions
 
