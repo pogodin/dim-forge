@@ -35,10 +35,12 @@ npm run dev        # http://localhost:5173
 
 ## Decisions section ("Нужно ваше решение")
 
-Live, not from `status.json`: the page calls `GET /api/decisions`, a Cloudflare Pages Function (`functions/api/`, logic in `server/decisions.ts`) that lists open PRs labeled `needs-decision` in both factory repos and reads the decision card the AI reviewer left (Было / Стало / Зачем / Trade-offs / Альтернативы).
+Live, not from `status.json`: the page calls `GET /api/decisions`, a Cloudflare Pages Function (`functions/api/`, logic in `server/decisions.ts`) that lists open PRs labeled `needs-decision` in both factory repos and reads the decision card the AI reviewer left. `src/cardRows.ts` lays the card out in reading order: Проблема, Решение, Было / Станет (only when given), Trade-offs (what we give up by choosing this option), Альтернативы (always a numbered list, `src/alternatives.ts`), Совет ревьюера. Older cards show their «Зачем» as the problem.
 
-- **Одобрить** → `POST /api/decide`: posts a comment with an HMAC signature of `repo#pr@sha` and adds `decision:approved`. The ai-review workflow checks the signature and merges once CI is green. Agents don't have the key, so they can't fake an approval.
-- **Вернуть** → comment with Sergey's reason + `status:sent-back`; the author agent revises.
+Every card has a comment box, always visible, and two buttons. Unsent text is kept in `localStorage` (`src/draft.ts`), so refreshes and new commits never wipe it; cards are keyed by PR, not commit.
+
+- **Одобрить** → `POST /api/decide`: posts a comment with an HMAC signature of `repo#pr@sha` and adds `decision:approved`. Any text in the box goes into the same comment as Sergey's note (it does not block the merge). The ai-review workflow checks the signature and merges once CI is green. Agents don't have the key, so they can't fake an approval. A second press posts nothing new.
+- **Отклонить** (text required) → comment with Sergey's reason + `status:sent-back`; the author agent revises.
 - If the agent pushed after the card was shown, the button refuses and asks to reload.
 
 The GitHub token lives only in Cloudflare (Pages secrets, set by `deploy-dashboard.yml` from GitHub secrets). Access protects `/api` like the rest of the site; the function also refuses requests without the Access identity header. Setup: [factory secrets](../ops/factory-secrets.md).

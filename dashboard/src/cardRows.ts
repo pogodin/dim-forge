@@ -22,7 +22,7 @@ export function cardRows(d: Decision): CardRow[] {
     { key: 'solution', label: 'Решение', text: ru(d, 'solution') },
     { key: 'before', label: 'Было', text: before },
     { key: 'after', label: 'Станет', text: after },
-    { key: 'tradeoffs', label: 'Плюсы и минусы', text: ru(d, 'tradeoffs') },
+    { key: 'tradeoffs', label: 'Trade-offs: чем жертвуем', text: ru(d, 'tradeoffs') },
     { key: 'alternatives', label: 'Альтернативы', text: ru(d, 'alternatives'), list: true },
     { key: 'recommendation', label: 'Совет ревьюера', text: ru(d, 'recommendation') },
   ];

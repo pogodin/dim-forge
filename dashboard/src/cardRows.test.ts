@@ -4,7 +4,7 @@ import { cardRows } from './cardRows';
 describe('cardRows', () => {
   it('puts problem and solution first and skips empty fields', () => {
     const rows = cardRows({ problem_ru: 'П', solution_ru: 'Р', tradeoffs_ru: 'T', alternatives_ru: '1. A', recommendation_ru: 'Одобрить', before_ru: '' });
-    expect(rows.map((r) => r.label)).toEqual(['Проблема', 'Решение', 'Плюсы и минусы', 'Альтернативы', 'Совет ревьюера']);
+    expect(rows.map((r) => r.label)).toEqual(['Проблема', 'Решение', 'Trade-offs: чем жертвуем', 'Альтернативы', 'Совет ревьюера']);
     expect(rows.find((r) => r.key === 'alternatives')?.list).toBe(true);
   });
   it('old cards: "why" becomes the problem and leads', () => {
