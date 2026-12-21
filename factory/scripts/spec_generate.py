@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Generates the diagrams and tables that are derived from factory data files.
+"""Link 1 of spec sync (factory/spec-sync.md): generates the diagrams and tables derived from factory data files.
 
 A generated block lives between two marker lines in a Markdown file:
 
-    <!-- generated:NAME:start (do not edit; run factory/scripts/gen_diagrams.py) -->
+    <!-- generated:NAME:start (do not edit; run factory/scripts/spec_generate.py) -->
     ...
     <!-- generated:NAME:end -->
 
 Usage:
-    gen_diagrams.py           rewrite the blocks in place
-    gen_diagrams.py --check   exit 1 if any block is out of date (used in CI)
+    spec_generate.py           rewrite the blocks in place
+    spec_generate.py --check   exit 1 if any block is out of date (used in CI)
 
 Because the blocks are produced from the data files, they cannot drift from them.
 """
@@ -88,7 +88,7 @@ def main() -> int:
             if not check:
                 path.write_text(updated)
     if check and stale:
-        print("Out of date: " + ", ".join(stale) + ". Run: python3 factory/scripts/gen_diagrams.py")
+        print("Out of date: " + ", ".join(stale) + ". Run: python3 factory/scripts/spec_generate.py")
         return 1
     print(("Up to date." if not stale else "Updated: " + ", ".join(stale)))
     return 0

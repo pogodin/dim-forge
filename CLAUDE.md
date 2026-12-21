@@ -10,6 +10,11 @@
 - Changes to `.github/`, `factory/review-policy.md`, `factory/pipeline.yaml`, `factory/gates.md` always go to Sergey. Don't touch them in a PR that should merge on its own.
 - Write honest, specific PR descriptions: the reviewer and Sergey's decision card are built from them.
 
+## Spec and code stay in step
+- A document section or diagram with `<!-- spec: covers=... -->` before it describes those files ([factory/spec-sync.md](factory/spec-sync.md)). If your PR changes them, update that section in the same PR, or add a line `No spec impact: <reason>` to the PR description. CI (`spec-sync`) fails otherwise.
+- Blocks marked `generated:` are never edited by hand: run `python3 factory/scripts/spec_generate.py`.
+- New code that explains itself nowhere gets a spec item: add a section or diagram with a `covers` marker.
+
 ## Records
 - Decisions: `docs/decisions/NNNN-*.md`. Setup stories with pitfalls: `docs/playbooks/`.
 - Update `factory/status.json` in the same PR when project status changes.

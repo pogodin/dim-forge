@@ -1,3 +1,4 @@
+<!-- spec: covers=dashboard/src/**,dashboard/server/**,dashboard/functions/** -->
 # Dashboard
 
 Project status page for Sergey: https://dim-forge-dashboard.pages.dev (behind Cloudflare Access).

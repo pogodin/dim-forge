@@ -1,8 +1,9 @@
+<!-- spec: covers=factory/pipeline.yaml -->
 # Pipeline
 
 Machine-readable version: [pipeline.yaml](pipeline.yaml). Background: [charter, section 3](../docs/charter/project-charter.md).
 
-<!-- generated:pipeline-diagram:start (do not edit; run factory/scripts/gen_diagrams.py) -->
+<!-- generated:pipeline-diagram:start (do not edit; run factory/scripts/spec_generate.py) -->
 ```mermaid
 flowchart LR
   spec["1 Requirements & spec<br/>interviewer, spec-writer"]

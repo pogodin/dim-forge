@@ -1,3 +1,4 @@
+<!-- spec: covers=factory/autonomy.yaml -->
 # Autonomy ladder: who decides what
 
 Registry: [autonomy.yaml](autonomy.yaml). Decision: [0005, D2](../docs/decisions/0005-factory-operating-model.md). Design and diagram: [operating model, section 6.2](../docs/design/factory-operating-model.md#62-autonomy-ladder).
@@ -25,7 +26,7 @@ Every decision the factory makes has a **type**, and every type has a **level**:
 
 Generated from `autonomy.yaml`:
 
-<!-- generated:autonomy-table:start (do not edit; run factory/scripts/gen_diagrams.py) -->
+<!-- generated:autonomy-table:start (do not edit; run factory/scripts/spec_generate.py) -->
 - **L0**: Sergey decides (card, work waits)
 - **L1**: Agent decides, Sergey can veto
 - **L2**: Agent decides, reported in the digest

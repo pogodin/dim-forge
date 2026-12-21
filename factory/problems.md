@@ -4,7 +4,6 @@ Part of the [factory operating model](../docs/design/factory-operating-model.md)
 
 A **problem** is anything that went wrong or looks wrong: a crash, a failed robot-user run, a user complaint, a wrong number on the dashboard, a check that should have caught something and did not. Problems are never fixed silently. Each one is an issue, so the factory can learn from it.
 
-<!-- diagram: covers=factory/labels.yaml -->
 ```mermaid
 flowchart LR
   F["Found<br/>agent, CI, user, Sergey"] --> I["Issue labelled<br/>problem"]

@@ -1,3 +1,4 @@
+<!-- spec: covers=ops/cloudflare/**,.github/workflows/setup-access.yml,.github/workflows/deploy-dashboard.yml -->
 # Cloudflare setup
 
 Hosting per [decision 0003](../../docs/decisions/0003-hosting-platform-proposed.md). Account ID: `339083714f495cd22be859989f67bc22` (not a secret).
