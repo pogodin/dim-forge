@@ -19,4 +19,6 @@ jobs:
       - name: Generated diagrams are up to date
         run: python3 factory/scripts/gen_diagrams.py --check
       - name: Hand-written diagrams still covered
-        run: python3 factory/scripts/diagram_guard.py "origin/${{ github.base_ref }}"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 factory/scripts/diagram_guard.py "origin/$BASE_REF"
