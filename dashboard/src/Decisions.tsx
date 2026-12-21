@@ -111,7 +111,7 @@ export default function Decisions() {
       {load.state === 'error' && <p className="muted">Не удалось загрузить решения ({load.msg}).</p>}
       {load.state === 'ok' && shown.length === 0 && <p className="muted">Решений не ждёт. Всё остальное мержится само.</p>}
       {shown.map((d) => (
-        <Card key={`${d.repo}#${d.pr}@${d.sha}`} d={d} returned={d.repo + '#' + d.pr in gone} onChanged={(action) => { if (action === 'send-back') setGone((g) => ({ ...g, [`${d.repo}#${d.pr}`]: d })); void refresh(); }} />
+        <Card key={`${d.repo}#${d.pr}@${d.sha}`} d={d} returned={gone[`${d.repo}#${d.pr}`]?.sha === d.sha} onChanged={(action) => { if (action === 'send-back') setGone((g) => ({ ...g, [`${d.repo}#${d.pr}`]: d })); void refresh(); }} />
       ))}
     </section>
   );

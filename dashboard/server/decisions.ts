@@ -133,7 +133,11 @@ export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Pr
   if (input.action === 'approve') {
     // Pressing twice (or two tabs) must not post a second approval.
     const comments = await gh<Comment[]>(`${issue}/comments?per_page=100`);
-    if (approvedAt(comments, input.sha)) return;
+    if (approvedAt(comments, input.sha)) {
+      // Already approved; make sure the label is there too (adding it again is harmless).
+      await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });
+      return;
+    }
     const sig = await sign(env.DECISION_SIGNING_KEY, input.repo, input.pr, input.sha);
     await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Сергей одобрил** через дашборд. PR смержится сам, когда пройдут проверки.${FOOTER}` } });
     await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });
