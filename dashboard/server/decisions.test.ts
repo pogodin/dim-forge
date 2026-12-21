@@ -66,8 +66,8 @@ describe('listPending', () => {
     expect(r[0]).toMatchObject({ repo: 'pogodin/dim-forge', pr: 7, sha: 's1', decision: { title_ru: 'новое' }, approved: false });
   });
   it('marks a PR approved only when the approval names its current commit', async () => {
-    const mk = (sha: string) => fakeGitHub({
-      'repos/pogodin/dim-forge/issues?': [{ number: 7, title: 'PR', html_url: 'u', pull_request: {} }],
+    const mk = (sha: string, labels = [{ name: 'decision:approved' }]) => fakeGitHub({
+      'repos/pogodin/dim-forge/issues?': [{ number: 7, title: 'PR', html_url: 'u', pull_request: {}, labels }],
       'repos/pogodin/gym-tracker/issues?': [],
       'repos/pogodin/dim-forge/pulls/7': { head: { sha }, state: 'open' },
       'repos/pogodin/dim-forge/issues/7/comments': [
@@ -77,6 +77,18 @@ describe('listPending', () => {
     }).f;
     expect((await listPending(env, mk('s1')))[0].approved).toBe(true);
     expect((await listPending(env, mk('s2')))[0].approved).toBe(false);
+  });
+  it('shows the buttons again when the merge failed and the workflow removed the label', async () => {
+    const f = fakeGitHub({
+      'repos/pogodin/dim-forge/issues?': [{ number: 7, title: 'PR', html_url: 'u', pull_request: {}, labels: [{ name: 'needs-decision' }] }],
+      'repos/pogodin/gym-tracker/issues?': [],
+      'repos/pogodin/dim-forge/pulls/7': { head: { sha: 's1' }, state: 'open' },
+      'repos/pogodin/dim-forge/issues/7/comments': [
+        { body: escalation({ title_ru: 'x' }), created_at: '2026-12-20T01:00:00Z' },
+        { body: '<!-- decision:approved sha=s1 sig=abc -->', created_at: '2026-12-20T02:00:00Z' },
+      ],
+    }).f;
+    expect((await listPending(env, f))[0].approved).toBe(false);
   });
 });
 
