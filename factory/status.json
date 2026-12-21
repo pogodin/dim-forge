@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21T05:45:00Z",
+  "updated": "2026-12-21T07:50:00Z",
   "title": "Gym Tracker: первая версия на ваших телефонах",
   "goal": "Цель: доказать, что фабрика агентов доводит приложение до рабочей версии за неделю.",
   "eta": "23 дек",
@@ -143,6 +143,13 @@
       "detail": "Вы решаете только архитектуру, интерфейс и правила.",
       "link": "https://github.com/pogodin/dim-forge/blob/main/docs/decisions/0004-autonomous-merge.md",
       "date": "20 дек"
+    },
+    {
+      "status": "proposed",
+      "title": "Как устроена фабрика: части, циклы, спецификации, диаграммы",
+      "detail": "Две линии (фабрика и приложение), лестница автономии, критик спецификаций, дайджест, диаграммы как код.",
+      "date": "21 дек",
+      "link": "https://github.com/pogodin/dim-forge/blob/main/docs/decisions/0005-factory-operating-model.md"
     }
   ],
   "techLink": "https://github.com/pogodin/dim-forge"

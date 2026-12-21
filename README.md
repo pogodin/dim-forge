@@ -9,6 +9,7 @@ A **dim software factory**: AI agents do the building, Sergey decides at four ga
 | [docs/charter/project-charter.md](docs/charter/project-charter.md) | What the factory is, pipeline stages, open questions |
 | [docs/charter/core-concepts.md](docs/charter/core-concepts.md) | Dim factory, spec as source of truth, checker vs doer, loops, Kaizen, safety, economics |
 | [docs/plans/dim-forge-launch-plan.md](docs/plans/dim-forge-launch-plan.md) | Fast-track launch plan (Day 0 to MVP) |
+| [docs/design/factory-operating-model.md](docs/design/factory-operating-model.md) | How the factory is organised: parts, loops, spec flow, reliability, autonomy ladder, diagram rules (proposed) |
 | [docs/decisions/](docs/decisions/) | Numbered decision records (`NNNN-short-title.md`) |
 | [docs/playbooks/](docs/playbooks/) | How-to logs of setups we did, with pitfalls, to repeat or share (e.g. self-merging PRs) |
 | [docs/research/](docs/research/) | Background research notes |
