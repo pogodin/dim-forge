@@ -25,27 +25,41 @@ def fake_token(seed: str) -> str:
 
 
 def plant(case: dict, head: Path) -> list:
-    """Applies the case's edits to HEAD. Returns the list of problems (empty when all edits applied)."""
+    """Applies the case's edits to HEAD. Returns the list of problems (empty when all edits applied).
+
+    All or nothing: when any edit does not apply, HEAD is left untouched, so a stale case can be
+    skipped without spoiling a tree that other cases are planted into.
+    """
     problems = []
     token = fake_token(case["id"])
+    texts = {}
     for e in case.get("edits", []):
         path = head / e["file"]
         if not path.is_file():
             problems.append(f'{e["file"]}: file not found')
             continue
-        text = path.read_text()
+        text = texts.get(path, path.read_text())
         if text.count(e["find"]) != 1:
             problems.append(f'{e["file"]}: expected exactly one occurrence of {e["find"]!r}, found {text.count(e["find"])}')
             continue
-        path.write_text(text.replace(e["find"], e["replace"].replace("{{FAKE_TOKEN}}", token)))
+        texts[path] = text.replace(e["find"], e["replace"].replace("{{FAKE_TOKEN}}", token))
     for a in case.get("add", []):
         path = head / a["file"]
         if path.exists():
             problems.append(f'{a["file"]}: already exists')
             continue
+        texts[path] = a["content"].replace("{{FAKE_TOKEN}}", token)
+    if problems:
+        return problems
+    for path, text in texts.items():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(a["content"].replace("{{FAKE_TOKEN}}", token))
-    return problems
+        path.write_text(text)
+    return []
+
+
+def case_files(case: dict) -> list:
+    files = [e["file"] for e in case.get("edits", [])] + [a["file"] for a in case.get("add", [])]
+    return list(dict.fromkeys(files))
 
 
 def make_diff(base: Path, head: Path, files: list) -> str:
@@ -67,8 +81,8 @@ def main() -> int:
     if problems:
         print("Stale case:\n  " + "\n  ".join(problems))
         return 3
-    files = [e["file"] for e in case.get("edits", [])] + [a["file"] for a in case.get("add", [])]
-    (out / "diff.patch").write_text(make_diff(base, head, list(dict.fromkeys(files))))
+    files = case_files(case)
+    (out / "diff.patch").write_text(make_diff(base, head, files))
     (out / "description.md").write_text(f'# {case["title"]}\n\n{case["description"]}\n')
     print(f'Planted {case["id"]}: {len(files)} file(s) changed.')
     return 0

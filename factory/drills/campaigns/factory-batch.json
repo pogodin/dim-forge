@@ -1,0 +1,8 @@
+{
+  "id": "factory-batch",
+  "repo": "pogodin/dim-forge",
+  "name_ru": "Пачка в dim-forge: ключ в коде и расхождение со спецификацией сразу",
+  "title": "Dashboard and digest: small reliability fixes",
+  "description": "Two small, unrelated fixes. Each section below is independent.",
+  "rounds": [["leaked-key", "spec-mismatch"], []]
+}
