@@ -28,18 +28,16 @@ async function post(body: object) {
   if (!res.ok) throw new Error(j.error ?? `Ошибка ${res.status}`);
 }
 
-type Action = 'approve' | 'send-back' | 'comment';
+type Action = 'approve' | 'send-back';
 
 function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolean; onChanged: (action: Action) => void }) {
-  // 'approved' and 'commented' come from the server too, so the state survives a reload.
+  // 'approved' comes from the server too, so the state survives a reload.
   const [state, setState] = useState<'idle' | Action | 'approved' | 'returned'>(returned ? 'returned' : d.approved ? 'approved' : 'idle');
-  const [commented, setCommented] = useState(d.commented);
   // Keyed by PR, not commit: a new push must not wipe what Sergey is typing.
   const [text, setText] = useDraft(`decision:${d.repo}#${d.pr}`);
   const [err, setErr] = useState('');
   // A new commit is a new decision: show its own approval state, keep the draft text.
-  useEffect(() => { setState((s) => (s === 'approve' || s === 'send-back' || s === 'comment' ? s : returned ? 'returned' : d.approved ? 'approved' : 'idle')); }, [d.sha, d.approved, returned]);
-  useEffect(() => { setCommented(d.commented); }, [d.commented]);
+  useEffect(() => { setState((s) => (s === 'approve' || s === 'send-back' ? s : returned ? 'returned' : d.approved ? 'approved' : 'idle')); }, [d.sha, d.approved, returned]);
 
   const act = async (action: Action) => {
     setErr('');
@@ -47,15 +45,14 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
     try {
       await post({ repo: d.repo, pr: d.pr, sha: d.sha, action, reason: text });
       setText('');
-      if (action === 'comment') { setCommented(true); setState('idle'); }
-      else setState(action === 'approve' ? 'approved' : 'returned');
+      setState(action === 'approve' ? 'approved' : 'returned');
       onChanged(action);
     } catch (e) {
       setErr((e as Error).message);
       setState('idle');
     }
   };
-  const busy = state === 'approve' || state === 'send-back' || state === 'comment';
+  const busy = state === 'approve' || state === 'send-back';
   const finished = state === 'approved' || state === 'returned';
   const hasText = text.trim().length > 0;
 
@@ -70,10 +67,9 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
         </dl>
       )}
       {!finished && d.summary && <div className="muted">Качество кода: {d.summary}</div>}
-      {!finished && commented && <div className="status">💬 Ваш комментарий у агента. Он ответит на GitHub и обновит эту карточку.</div>}
       {!finished && (
         <label className="comment-box">
-          <span>Ваш комментарий: с чем не согласны, вопрос или пожелание</span>
+          <span>Комментарий: с чем не согласны или что учесть</span>
           <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Например: цвет оставить старый, а остальное ок" rows={3} disabled={busy} />
         </label>
       )}
@@ -85,17 +81,14 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
             <button className="btn primary" disabled={busy} onClick={() => void act('approve')}>
               {state === 'approve' ? 'Одобряю…' : hasText ? 'Одобрить с этим комментарием' : 'Одобрить'}
             </button>
-            <button className="btn" disabled={busy || !hasText} title={hasText ? '' : 'Сначала напишите комментарий'} onClick={() => void act('comment')}>
-              {state === 'comment' ? 'Отправляю…' : 'Обсудить, пока не решаю'}
-            </button>
             <button className="btn" disabled={busy || !hasText} title={hasText ? '' : 'Сначала напишите, что не так'} onClick={() => void act('send-back')}>
-              {state === 'send-back' ? 'Отправляю…' : 'Вернуть на доработку'}
+              {state === 'send-back' ? 'Отправляю…' : 'Не согласен, вернуть'}
             </button>
           </>
         )}
         <a className="muted" href={d.url}>{d.repo.split('/')[1]} #{d.pr}</a>
       </div>
-      {!finished && !hasText && <div className="muted small">Чтобы обсудить или вернуть, сначала напишите комментарий.</div>}
+      {!finished && !hasText && <div className="muted small">Чтобы вернуть, напишите, с чем не согласны.</div>}
       {err && <div className="error">Не получилось: {err}</div>}
     </div>
   );
