@@ -86,10 +86,12 @@ describe('decide', () => {
     expect((calls[2].body as { body: string }).body).toContain(`<!-- decision:approved sha=s1 sig=${sig} -->`);
     expect(calls[3]).toMatchObject({ method: 'POST', body: { labels: ['decision:approved'] } });
   });
-  it('a second press on the same commit posts nothing', async () => {
+  it('a second press on the same commit posts no new comment, only re-ensures the label', async () => {
     const { f, calls } = fakeGitHub({ ...open, 'repos/pogodin/gym-tracker/issues/5/comments': [{ body: '<!-- decision:approved sha=s1 sig=x -->' }] });
     await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve' }, f);
-    expect(calls.filter((c) => c.method !== 'GET')).toEqual([]);
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([
+      { method: 'POST', path: 'repos/pogodin/gym-tracker/issues/5/labels', body: { labels: ['decision:approved'] } },
+    ]);
   });
   it('refuses when the PR moved on since the card was shown', async () => {
     const { f } = fakeGitHub(open);
