@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { PendingDecision } from '../server/decisions';
+import Markdown from './Markdown';
+import { asNumberedList } from './alternatives';
 
 const ROWS: [keyof PendingDecision['decision'], string][] = [
   ['before_ru', 'Было'],
@@ -59,7 +61,7 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
       {!finished && (
         <dl>
           {ROWS.filter(([k]) => ru(d, k)).map(([k, label]) => (
-            <div key={k}><dt>{label}</dt><dd>{ru(d, k)}</dd></div>
+            <div key={k}><dt>{label}</dt><dd>{k === 'alternatives_ru' ? <Markdown text={asNumberedList(ru(d, k) ?? '')} /> : ru(d, k)}</dd></div>
           ))}
         </dl>
       )}
