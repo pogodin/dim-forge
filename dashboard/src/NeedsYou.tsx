@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
-import type { Need } from '../server/needs';
+import type { Need, Question } from '../server/needs';
 import Markdown from './Markdown';
 import { useDraft } from './draft';
 import type { Status } from './status';
 
 type Item = {
   key: string; when: string; now: boolean; title: string; detail?: string; body?: string; time?: string; url?: string;
-  doneLabel?: string; replied?: boolean; ref?: { repo: string; number: number };
+  doneLabel?: string; replied?: boolean; ref?: { repo: string; number: number }; mustRead?: boolean; questions?: Question[];
 };
 type Load = { state: 'loading' } | { state: 'live'; items: Item[] } | { state: 'fallback'; msg: string };
 
 const fromNeed = (n: Need): Item => ({
   key: `${n.repo}#${n.number}`, when: n.when ?? 'Когда сможете', now: n.now, title: n.title, detail: n.detail, body: n.body,
-  time: n.time, url: n.url, doneLabel: n.doneLabel, replied: n.replied,
+  time: n.time, url: n.url, doneLabel: n.doneLabel, replied: n.replied, mustRead: n.mustRead, questions: n.questions,
   ref: n.isPr ? undefined : { repo: n.repo, number: n.number },
 });
 const fromStatic = (n: Status['needsYou'][number], i: number): Item => ({ key: `s${i}`, when: n.when, now: !!n.now, title: n.title, detail: n.detail, time: n.time });
@@ -20,6 +20,30 @@ const fromStatic = (n: Status['needsYou'][number], i: number): Item => ({ key: `
 async function send(ref: { repo: string; number: number }, action: 'done' | 'reply', text = '') {
   const r = await fetch('/api/needs', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Dim-Forge': '1' }, body: JSON.stringify({ ...ref, action, text }) });
   if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? `Ошибка ${r.status}`);
+}
+
+/** Check questions of a "Важно, прочитать" item. A wrong pick shows the explanation and tells the agent its text was unclear. */
+function Questions({ questions, picks, onPick }: { questions: Question[]; picks: (number | undefined)[]; onPick: (qi: number, oi: number) => void }) {
+  return (
+    <div className="questions">
+      <div className="muted">Проверьте себя. Кнопка «прочитал» откроется после верных ответов.</div>
+      {questions.map((q, qi) => {
+        const pick = picks[qi];
+        return (
+          <fieldset key={qi} className="question">
+            <legend>{q.q}</legend>
+            {q.options.map((o, oi) => (
+              <label key={oi} className={pick === oi ? (oi === q.answer ? 'opt right' : 'opt wrong') : 'opt'}>
+                <input type="radio" name={`q${qi}`} checked={pick === oi} onChange={() => onPick(qi, oi)} /> {o}
+              </label>
+            ))}
+            {pick !== undefined && pick !== q.answer && <div className="error">Не совсем. {q.why ?? 'Перечитайте текст выше.'} Агент узнает, что объяснил неясно.</div>}
+            {pick === q.answer && <div className="status">Верно.</div>}
+          </fieldset>
+        );
+      })}
+    </div>
+  );
 }
 
 function Row({ it, index, open, onToggle, onChanged }: { it: Item; index: number; open: boolean; onToggle: () => void; onChanged: () => void }) {
@@ -38,7 +62,20 @@ function Row({ it, index, open, onToggle, onChanged }: { it: Item; index: number
       setErr((e as Error).message); setState('idle');
     }
   };
-  const expandable = !!it.body && it.body !== it.detail;
+  const questions = it.questions ?? [];
+  const [picks, setPicks] = useState<(number | undefined)[]>([]);
+  const [reported, setReported] = useState(false);
+  const pick = (qi: number, oi: number) => {
+    setPicks((p) => { const n = [...p]; n[qi] = oi; return n; });
+    const q = questions[qi];
+    if (oi !== q.answer && it.ref && !reported) { // tell the agent once: a wrong answer means the text was unclear
+      setReported(true);
+      void send(it.ref, 'reply', `Check question answered wrongly.\nQuestion: ${q.q}\nChosen: ${q.options[oi]}\nPlease make the text clearer.`).catch(() => setReported(false));
+    }
+  };
+  const understood = questions.every((q, i) => picks[i] === q.answer);
+  const doneText = it.doneLabel ?? (it.mustRead ? 'Прочитал и понял' : 'Сделано');
+  const expandable = (!!it.body && it.body !== it.detail) || questions.length > 0;
 
   if (state === 'done') {
     return <div className="li"><span className="tag ok">Готово</span><div className="grow"><strong>{it.title}</strong><div className="muted">Отмечено. Агент увидит это и продолжит.</div></div></div>;
@@ -46,7 +83,7 @@ function Row({ it, index, open, onToggle, onChanged }: { it: Item; index: number
   return (
     <div className="need">
       <div className="li need-head" onClick={expandable ? onToggle : undefined} role={expandable ? 'button' : undefined}>
-        <span className={it.now ? 'tag now' : index < 3 ? 'tag soon' : 'tag grey'}>{it.when}</span>
+        <span className={it.now || it.mustRead ? 'tag now' : index < 3 ? 'tag soon' : 'tag grey'}>{it.mustRead ? 'Важно, прочитать' : it.when}</span>
         <div className="grow">
           <strong>{it.title}</strong>
           {!open && it.detail && <div className="muted">{it.detail}</div>}
@@ -58,6 +95,7 @@ function Row({ it, index, open, onToggle, onChanged }: { it: Item; index: number
       {open && (
         <div className="need-body">
           {it.body && <Markdown text={it.body} />}
+          {questions.length > 0 && <Questions questions={questions} picks={picks} onPick={pick} />}
           {it.ref && (
             <>
               {replying && (
@@ -65,7 +103,7 @@ function Row({ it, index, open, onToggle, onChanged }: { it: Item; index: number
                   placeholder="Что не так, что поменять, или ваш вопрос. Агент ответит и доработает." />
               )}
               <div className="actions">
-                {!replying && <button className="btn primary" disabled={state === 'busy'} onClick={() => void act('done')}>{state === 'busy' ? 'Отправляю…' : it.doneLabel ?? 'Сделано'}</button>}
+                {!replying && <button className="btn primary" disabled={state === 'busy' || !understood} onClick={() => void act('done')}>{state === 'busy' ? 'Отправляю…' : doneText}</button>}
                 {!replying && <button className="btn" disabled={state === 'busy'} onClick={() => setReplying(true)}>Ответить / нужны правки</button>}
                 {replying && <button className="btn primary" disabled={state === 'busy' || !text.trim()} onClick={() => void act('reply')}>{state === 'busy' ? 'Отправляю…' : 'Отправить агенту'}</button>}
                 {replying && <button className="btn" disabled={state === 'busy'} onClick={() => setReplying(false)}>Отмена</button>}

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Env } from './decisions';
-import { actOnNeed, listNeeds, parseBody } from './needs';
+import { actOnNeed, extractQuestions, listNeeds, parseBody } from './needs';
 
 const env: Env = { GITHUB_TOKEN: 't', DECISION_SIGNING_KEY: 'k', REPOS: 'a/x,a/y' };
 const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 });
@@ -17,6 +17,41 @@ describe('parseBody', () => {
   it('summary skips images and list markers', () => expect(parseBody('![a](u)\n1. Откройте ссылку').detail).toBe('Откройте ссылку'));
 });
 
+describe('extractQuestions', () => {
+  const block = 'Text.\n\nQ: What happens to old data?\n- [ ] It is deleted\n- [x] It stays\nWhy: Nothing is removed.\n\nQ: Second?\n* [X] Yes\n* [ ] No\nTail';
+  it('takes questions out of the text with the right option and the explanation', () => {
+    expect(extractQuestions(block)).toEqual({
+      rest: 'Text.\n\n\nTail',
+      questions: [
+        { q: 'What happens to old data?', options: ['It is deleted', 'It stays'], answer: 1, why: 'Nothing is removed.' },
+        { q: 'Second?', options: ['Yes', 'No'], answer: 0 },
+      ],
+    });
+  });
+  it('leaves a block with no ticked option, two ticked, or one option as plain text', () => {
+    for (const bad of ['Q: a?\n- [ ] x\n- [ ] y', 'Q: a?\n- [x] x\n- [x] y', 'Q: a?\n- [x] x', 'Q: just a line']) {
+      expect(extractQuestions(bad)).toEqual({ rest: bad, questions: [] });
+    }
+  });
+  it('parseBody exposes questions and keeps them out of the body and the summary', () => {
+    const r = parseBody('Done: Read\n\nQ: a?\n- [x] x\n- [ ] y\n\nRead this.');
+    expect(r.questions).toHaveLength(1);
+    expect(r.body).toBe('Read this.');
+    expect(r.detail).toBe('Read this.');
+  });
+});
+
+describe('listNeeds must-read', () => {
+  it('flags must-read items and lists them before ordinary ones', async () => {
+    const f = vi.fn(async (url: string) => url.includes('a/x')
+      ? json([{ number: 1, title: 'plain', html_url: 'u', body: '', created_at: '2026-01-01', labels: [] }, { number: 2, title: 'read me', html_url: 'u', body: 'Q: a?\n- [x] x\n- [ ] y', created_at: '2026-01-05', labels: [{ name: 'must-read' }] }])
+      : json([]));
+    const r = await listNeeds(env, f as unknown as typeof fetch);
+    expect(r.map((n) => [n.title, n.mustRead])).toEqual([['read me', true], ['plain', false]]);
+    expect(r[0].questions?.[0].answer).toBe(0);
+  });
+});
+
 describe('listNeeds', () => {
   it('merges repos, skips PRs already in decisions, flags replied ones, puts "now" first then oldest', async () => {
     const f = vi.fn(async (url: string) => url.includes('a/x')
@@ -26,6 +61,7 @@ describe('listNeeds', () => {
     expect(r.map((n) => n.title)).toEqual(['urgent', 'old', 'pr']);
     expect(r.find((n) => n.title === 'pr')?.isPr).toBe(true);
     expect(r.find((n) => n.title === 'old')?.replied).toBe(true);
+    expect(r.every((n) => n.mustRead === false)).toBe(true);
     expect(f.mock.calls[0][0]).toContain('labels=status%3Aneeds-sergey&state=open');
   });
 });
