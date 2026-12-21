@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Collects the facts for the daily digest as JSON on stdout. Read-only.
+# Usage: REPOS="owner/a owner/b" [HOURS=24] collect.sh
+set -euo pipefail
+: "${REPOS:?}"
+since=$(date -u -d "${HOURS:-24} hours ago" +%Y-%m-%dT%H:%M:%SZ)
+
+search() { # query -> [{repo, number, title, summary}]
+  gh api -X GET search/issues -f q="$1" -f per_page=50 --jq '[.items[] | {
+    repo: (.repository_url | sub(".*/repos/"; "")), number, title,
+    summary: ((.body // "") | gsub("<!--[^>]*-->"; "") | gsub("\\s+"; " ") | .[0:400])}]'
+}
+
+out='{}'
+for repo in $REPOS; do
+  merged=$(search "repo:$repo is:pr is:merged merged:>=$since")
+  decisions=$(search "repo:$repo is:pr is:open label:needs-decision")
+  needs=$(search "repo:$repo is:issue is:open label:status:needs-sergey")
+  problems_new=$(search "repo:$repo is:issue label:problem created:>=$since")
+  problems_closed=$(search "repo:$repo is:issue label:problem closed:>=$since")
+  out=$(jq --argjson m "$merged" --argjson d "$decisions" --argjson n "$needs" --argjson pn "$problems_new" --argjson pc "$problems_closed" '
+    .merged += $m | .waiting_for_decision += $d | .waiting_for_sergey += $n | .problems_found += $pn | .problems_fixed += $pc' <<<"$out")
+done
+jq --arg since "$since" '{since: $since, merged: (.merged // []), waiting_for_decision: (.waiting_for_decision // []),
+  waiting_for_sergey: (.waiting_for_sergey // []), problems_found: (.problems_found // []), problems_fixed: (.problems_fixed // [])}' <<<"$out"

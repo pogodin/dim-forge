@@ -19,3 +19,4 @@
 - { name: "problem:spec-gap",   color: "e99695", description: "Triage: the spec did not say" }
 - { name: "problem:factory-gap",color: "e99695", description: "Triage: the process let it through; needs a new check" }
 - { name: "idea",               color: "a2eeef", description: "Idea bank: one line what, one line why (factory/ideas.md)" }
+- { name: "digest",             color: "d4c5f9", description: "Daily digest for Sergey; the newest one is shown on the dashboard (factory/digest.md)" }
