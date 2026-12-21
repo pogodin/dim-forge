@@ -28,6 +28,11 @@ describe('latestDigest', () => {
     expect(d).toEqual({ title: 'new', url: 'u2', date: '2026-12-21T15:00:00Z', lines: ['b', 'c'] });
     expect(f.mock.calls[0][0]).toContain('labels=digest&state=all');
   });
+  it('asks for the weekly label when told to', async () => {
+    const f = vi.fn(async () => json([]));
+    await latestDigest(env, f as unknown as typeof fetch, 'weekly');
+    expect((f.mock.calls as unknown as [string][])[0][0]).toContain('labels=weekly&state=all');
+  });
   it('returns null when there is no digest or it has no lines', async () => {
     expect(await latestDigest(env, (async () => json([])) as unknown as typeof fetch)).toBeNull();
     expect(await latestDigest(env, (async () => json([{ title: 't', html_url: 'u', body: 'пусто', created_at: '2026-12-21' }])) as unknown as typeof fetch)).toBeNull();

@@ -427,7 +427,7 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 4. ~~`factory/autonomy.yaml` with current levels~~ (done: [autonomy.md](../../factory/autonomy.md)); the L1 "veto by default" card type (not yet).
 5. ~~`problem` and `idea` labels and triage; the incident loop documented.~~ Done: [problems.md](../../factory/problems.md), [ideas.md](../../factory/ideas.md).
 6. Robot user on the Android build, daily.
-7. Weekly loop: drift audit, sampled audit, kaizen review, direction card.
+7. Weekly loop: ~~kaizen review, direction card~~ (done: [weekly.md](../../factory/weekly.md)); drift audit and sampled audit (not yet).
 8. ~~Spec sync: generated blocks and spec-to-code links checked in CI, diagrams included.~~ Done for the factory: [spec-sync.md](../../factory/spec-sync.md). Product repos adopt the same contract.
 9. Fire drills and mutation testing.
 10. GitHub App identity for agents; then branch protection.

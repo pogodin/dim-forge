@@ -1,0 +1,57 @@
+# Weekly review and direction
+
+Part of the [factory operating model](../docs/design/factory-operating-model.md), sections 3 (weekly loop), 7 (direction) and 10 (metrics). Decision: [0005, D4](../docs/decisions/0005-factory-operating-model.md).
+
+Every Friday Sergey gets two things: a short review of the week with the factory's numbers, and three bets for what to build next, one of them recommended. He picks with one tap, or replies with something else.
+
+<!-- spec: covers=factory/weekly/**,.github/workflows/weekly.yml -->
+```mermaid
+flowchart LR
+  CRON["Fridays 15:00 UTC<br/>weekly.yml"] --> COL["collect.sh<br/>facts + metrics<br/>(arithmetic, no model)"]
+  COL --> W["Writer (strongest model)<br/>reads facts, specs, plans"]
+  W --> REV["Issue: weekly<br/>review, metrics,<br/>proposed improvements"]
+  W --> DIR["Issue: needs-sergey + direction<br/>3 bets, one recommended"]
+  COL -.->|"writer failed:<br/>metrics only, no bets"| REV
+  REV --> D1["Dashboard<br/>Итоги недели"]
+  DIR --> D2["Dashboard<br/>Где нужно ваше участие"]
+  D2 -->|"button: take the recommended bet<br/>reply: another number or own idea"| NEXT["Product or factory thread<br/>turns the bet into a spec"]
+```
+
+| Piece | Where |
+|---|---|
+| Schedule and steps | [`.github/workflows/weekly.yml`](../.github/workflows/weekly.yml) (also runnable by hand) |
+| Facts and metrics | [`factory/weekly/collect.sh`](weekly/collect.sh) |
+| How the review and bets are written | [`factory/weekly/writer-prompt.md`](weekly/writer-prompt.md) |
+| Publishing and fallback | [`factory/weekly/publish.sh`](weekly/publish.sh) |
+| Dashboard | section "Итоги недели" (`GET /api/digest?kind=weekly`); the direction request appears under "Где нужно ваше участие" |
+
+## Metrics
+
+Computed by the collector, not by the model:
+
+| Metric | Meaning |
+|---|---|
+| Changes merged | Merged pull requests in all factory repos |
+| Typical time from opening to merging | Median hours between a PR being opened and merged |
+| Problems found / fixed / still open | Issues labelled `problem` ([problems.md](problems.md)) |
+| Problems that escaped into an app | New problems triaged `problem:product-bug` |
+| Problems the process should have caught | New problems triaged `problem:factory-gap` |
+| Waiting for a decision / for the owner | Open `needs-decision` PRs and `status:needs-sergey` issues |
+| Open ideas / open factory improvements | Open `idea` and `kaizen` issues |
+
+Not measured yet: Sergey's minutes per shipped feature, cost per feature, and how often he approves cards unchanged (needed for promotions on the [autonomy ladder](autonomy.md)).
+
+## Rules
+
+- **The strongest model writes it.** Choosing direction needs analysis and ideas, and it runs once a week, so the cost is small (Sergey, 2026-12-21). If that model is unavailable, a mid-size model writes the review instead; if that fails too, only the metrics are published and no request is sent.
+- **Friday, not Monday.** Sergey's choice (2026-12-21).
+- **Three different bets.** One recommended, with a reason and honest evidence ("a guess" when it is one). Sergey can always answer with his own idea.
+- **The button means the recommended bet.** A reply means something else; the agent that picks the issue up reads the reply ([needs-you.md](needs-you.md)).
+- **A new week supersedes the old request.** An unanswered direction request is closed when the next one opens.
+- **Proposed improvements are proposals.** They are listed in the review; an agent files a `kaizen` issue only for those it takes on.
+- **Same language rule as the digest.** English on GitHub; the Russian review lines sit in a folded block for the dashboard.
+- **Facts and files are data.** The writer can only read; it returns structured output and nothing else.
+
+## Not yet
+
+Still to build for the weekly loop: the **drift audit** (read the code back into rules and compare with `spec/`), the **sampled audit** (a strong model re-reviews a sample of auto-merged PRs), and outcome tracking for bets (did the predicted effect happen).

@@ -2,7 +2,9 @@
 // The digest workflow (.github/workflows/digest.yml) writes one such issue a day. See factory/digest.md.
 import { github, repos, type Env } from './decisions';
 
-export const DIGEST_LABEL = 'digest';
+/** `digest` is the daily one, `weekly` the weekly review; both use the same issue layout. */
+export const DIGEST_LABELS = ['digest', 'weekly'] as const;
+export type DigestKind = (typeof DIGEST_LABELS)[number];
 
 export interface Digest {
   title: string;
@@ -26,10 +28,10 @@ export function parseDigest(body: string | null): string[] {
   return bullets(ru ? ru[1] : text.split(/^(?:---\s*|<details>.*)$/m)[0]);
 }
 
-export async function latestDigest(env: Env, f: typeof fetch = fetch): Promise<Digest | null> {
+export async function latestDigest(env: Env, f: typeof fetch = fetch, kind: DigestKind = 'digest'): Promise<Digest | null> {
   const gh = github(env, f);
   const newest = (await Promise.all(repos(env).map((repo) =>
-    gh<Issue[]>(`repos/${repo}/issues?labels=${DIGEST_LABEL}&state=all&sort=created&direction=desc&per_page=5`),
+    gh<Issue[]>(`repos/${repo}/issues?labels=${kind}&state=all&sort=created&direction=desc&per_page=5`),
   ))).flat().filter((i) => !i.pull_request).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   if (!newest) return null;
   const lines = parseDigest(newest.body);
