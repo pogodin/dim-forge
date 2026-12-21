@@ -48,7 +48,7 @@ Live: `GET /api/digest` returns the newest issue labelled `digest` (written dail
 
 ## Map section ("Карта")
 
-Draws the factory's diagrams from [`docs/design/factory-operating-model.md`](../docs/design/factory-operating-model.md), read at build time. A Mermaid block appears on the dashboard only if the line before its code fence is `<!-- map: Russian title -->`; the title is what Sergey sees. Logic: `src/diagrams.ts`, view: `src/Map.tsx`. Mermaid loads lazily, when a diagram is first opened. A change under `docs/design/` rebuilds and redeploys the dashboard.
+Draws the factory's diagrams from [`docs/design/factory-operating-model.md`](../docs/design/factory-operating-model.md), read at build time. A Mermaid block appears on the dashboard only if the line before its code fence is `<!-- map: id -->`. Docs stay in English; the Russian title Sergey sees for each id is in `TITLES` in `src/diagrams.ts` (a test fails if one is missing). Logic: `src/diagrams.ts`, view: `src/Map.tsx`. Mermaid loads lazily, when a diagram is first opened. A change under `docs/design/` rebuilds and redeploys the dashboard.
 
 ## Checks
 
