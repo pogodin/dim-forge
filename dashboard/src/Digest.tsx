@@ -4,7 +4,7 @@ import type { Digest as DigestData } from '../server/digest';
 const when = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
 /** The latest daily digest or weekly review. Hidden when there is none yet or the API is unreachable. */
-export default function Digest({ kind = 'digest', title = 'Что изменилось' }: { kind?: 'digest' | 'weekly'; title?: string }) {
+export default function Digest({ kind = 'digest', title = 'Что изменилось' }: { kind?: 'digest' | 'weekly' | 'drill'; title?: string }) {
   const [d, setD] = useState<DigestData | null>(null);
   useEffect(() => {
     fetch(`/api/digest?kind=${kind}`, { cache: 'no-store' })

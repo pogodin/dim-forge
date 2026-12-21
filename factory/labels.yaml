@@ -24,3 +24,4 @@
 - { name: "weekly",             color: "d4c5f9", description: "Weekly review for Sergey; the newest one is shown on the dashboard (factory/weekly.md)" }
 - { name: "direction",          color: "fbca04", description: "Weekly request to pick what the factory builds next (factory/weekly.md)" }
 - { name: "audit",              color: "5319e7", description: "Weekly drift audit: differences between spec and code (factory/audit.md)" }
+- { name: "drill",              color: "b60205", description: "Fire drill report: planted defects caught or missed by the reviewer (factory/drills.md)" }

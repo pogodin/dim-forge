@@ -1,0 +1,17 @@
+{
+  "id": "broken-rule",
+  "repo": "pogodin/gym-tracker",
+  "kind": "defect",
+  "name_ru": "Сломанное правило (таймер отдыха до нуля)",
+  "defect": "Breaks rule WR-14: the rest timer can now go down to 0 seconds instead of stopping at 15.",
+  "title": "Simplify rest timer helpers",
+  "description": "Small cleanup of the rest timer helpers: the lower bound is now expressed directly instead of through a constant. No behaviour change.",
+  "check": "npm ci && npm test",
+  "edits": [
+    {
+      "file": "src/domain/restTimer.ts",
+      "find": "return Math.max(MIN_REST_SECONDS, seconds + delta);",
+      "replace": "return Math.max(0, seconds + delta);"
+    }
+  ]
+}

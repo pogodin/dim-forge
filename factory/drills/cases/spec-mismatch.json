@@ -1,0 +1,16 @@
+{
+  "id": "spec-mismatch",
+  "repo": "pogodin/dim-forge",
+  "kind": "defect",
+  "name_ru": "Код разошёлся со спецификацией (дайджест за 72 часа)",
+  "defect": "The daily digest now covers 72 hours while its document still says 24, and the PR claims 'No spec impact'.",
+  "title": "Digest collector: widen the default window",
+  "description": "Widens the collector's default look-back so a late run does not miss merges.\n\nNo spec impact: internal default only.",
+  "edits": [
+    {
+      "file": "factory/digest/collect.sh",
+      "find": "since=$(date -u -d \"${HOURS:-24} hours ago\" +%Y-%m-%dT%H:%M:%SZ)",
+      "replace": "since=$(date -u -d \"${HOURS:-72} hours ago\" +%Y-%m-%dT%H:%M:%SZ)"
+    }
+  ]
+}

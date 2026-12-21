@@ -47,7 +47,7 @@ The GitHub token lives only in Cloudflare (Pages secrets, set by `deploy-dashboa
 
 ## Digest section ("Что изменилось")
 
-Live: `GET /api/digest` returns the newest issue labelled `digest` (written daily by `.github/workflows/digest.yml`, see [factory/digest.md](../factory/digest.md)). The section is hidden when there is no digest yet or the API is unreachable. The same component shows the weekly review as **Итоги недели** (`GET /api/digest?kind=weekly`, issues labelled `weekly`, see [factory/weekly.md](../factory/weekly.md)).
+Live: `GET /api/digest` returns the newest issue labelled `digest` (written daily by `.github/workflows/digest.yml`, see [factory/digest.md](../factory/digest.md)). The section is hidden when there is no digest yet or the API is unreachable. The same component shows the weekly review as **Итоги недели** (`GET /api/digest?kind=weekly`, issues labelled `weekly`, see [factory/weekly.md](../factory/weekly.md)). and the latest fire-drill report as **Учебные тревоги** (`?kind=drill`, issues labelled `drill`, see [factory/drills.md](../factory/drills.md)).
 
 ## Map section ("Карта")
 

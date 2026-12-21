@@ -2,8 +2,8 @@
 // The digest workflow (.github/workflows/digest.yml) writes one such issue a day. See factory/digest.md.
 import { github, repos, type Env } from './decisions';
 
-/** `digest` is the daily one, `weekly` the weekly review; both use the same issue layout. */
-export const DIGEST_LABELS = ['digest', 'weekly'] as const;
+/** `digest` is the daily one, `weekly` the weekly review, `drill` the fire-drill report; all use the same issue layout. */
+export const DIGEST_LABELS = ['digest', 'weekly', 'drill'] as const;
 export type DigestKind = (typeof DIGEST_LABELS)[number];
 
 export interface Digest {
