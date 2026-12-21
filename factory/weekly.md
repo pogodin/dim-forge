@@ -54,4 +54,4 @@ Not measured yet: Sergey's minutes per shipped feature, cost per feature, and ho
 
 ## Not yet
 
-Still to build for the weekly loop: the **drift audit** (read the code back into rules and compare with `spec/`), the **sampled audit** (a strong model re-reviews a sample of auto-merged PRs), and outcome tracking for bets (did the predicted effect happen).
+The drift audit is built: [audit.md](audit.md). Still to build for the weekly loop: the **sampled audit** (a strong model re-reviews a sample of auto-merged PRs), and outcome tracking for bets (did the predicted effect happen).

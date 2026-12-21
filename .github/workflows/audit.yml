@@ -1,0 +1,105 @@
+name: audit
+# Weekly drift audit: link 4 of spec sync (factory/spec-sync.md). How it works: factory/audit.md.
+# For each product repo: a model that cannot see the spec reads the code and writes down the rules
+# it finds; a second pass compares those rules with the spec. Differences are published as an issue.
+
+on:
+  schedule:
+    - cron: '0 14 * * 5'   # Fridays 14:00 UTC, one hour before the weekly review
+  workflow_dispatch:
+
+concurrency: { group: audit, cancel-in-progress: false }
+
+permissions:
+  contents: read
+  issues: write
+  id-token: write          # required by claude-code-action
+
+env:
+  PRODUCT_REPO: pogodin/gym-tracker   # public; one product for now
+  SPEC_PATHS: 'spec docs README.md CLAUDE.md scripts/spec-trace.waivers.json'   # hidden from the reader
+  AUDIT_MODEL: claude-fable-5-2       # reading code back into rules needs the strongest model; once a week
+  AUDIT_FALLBACK_MODEL: claude-sonnet-5-5
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the product (read-only, never executed) and hide its spec
+        run: |
+          git clone --quiet --depth 1 "https://github.com/$PRODUCT_REPO.git" product
+          echo "PRODUCT_SHA=$(git -C product rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          rm -rf product/.git
+          mkdir -p "$RUNNER_TEMP/holdout"
+          for p in $SPEC_PATHS; do
+            [ -e "product/$p" ] && mkdir -p "$RUNNER_TEMP/holdout/$(dirname "$p")" && mv "product/$p" "$RUNNER_TEMP/holdout/$p"
+          done
+          ls product
+
+      - name: Read the code back into rules (spec hidden)
+        id: read
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          github_token: ${{ github.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: Read the code under product/ and write down the rules it implements. Follow the instructions in your system prompt exactly.
+          claude_args: |
+            --model ${{ env.AUDIT_MODEL }}
+            --append-system-prompt-file factory/audit/reader-prompt.md
+            --allowedTools "Read,Glob,Grep"
+            --json-schema '{"type":"object","required":["rules"],"properties":{"rules":{"type":"array","maxItems":80,"items":{"type":"object","required":["area","rule","where"],"properties":{"area":{"type":"string"},"rule":{"type":"string"},"where":{"type":"string"}}}}}}'
+
+      - name: Read the code back into rules (fallback model)
+        id: read_fallback
+        if: steps.read.outcome == 'failure' || !steps.read.outputs.structured_output
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          github_token: ${{ github.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: Read the code under product/ and write down the rules it implements. Follow the instructions in your system prompt exactly.
+          claude_args: |
+            --model ${{ env.AUDIT_FALLBACK_MODEL }}
+            --append-system-prompt-file factory/audit/reader-prompt.md
+            --allowedTools "Read,Glob,Grep"
+            --json-schema '{"type":"object","required":["rules"],"properties":{"rules":{"type":"array","maxItems":80,"items":{"type":"object","required":["area","rule","where"],"properties":{"area":{"type":"string"},"rule":{"type":"string"},"where":{"type":"string"}}}}}}'
+
+      - name: Put the spec back next to the rules read from code
+        id: rules
+        env:
+          RULES: ${{ steps.read.outputs.structured_output || steps.read_fallback.outputs.structured_output }}
+        run: |
+          printf '%s' "${RULES:-{\}}" | jq . > code-rules.json || echo '{}' > code-rules.json
+          echo "count=$(jq '(.rules // []) | length' code-rules.json)" | tee -a "$GITHUB_OUTPUT"
+          for p in $SPEC_PATHS; do
+            [ -e "$RUNNER_TEMP/holdout/$p" ] && mv "$RUNNER_TEMP/holdout/$p" "product/$p"
+          done
+
+      - name: Compare with the spec
+        id: compare
+        if: steps.rules.outputs.count > 0
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          github_token: ${{ github.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: Compare code-rules.json with the spec under product/spec. Follow the instructions in your system prompt exactly.
+          claude_args: |
+            --model ${{ env.AUDIT_MODEL }}
+            --append-system-prompt-file factory/audit/compare-prompt.md
+            --allowedTools "Read,Glob,Grep"
+            --json-schema '{"type":"object","required":["differences","summary_en","summary_ru"],"properties":{"summary_en":{"type":"string"},"summary_ru":{"type":"string"},"differences":{"type":"array","maxItems":30,"items":{"type":"object","required":["kind","severity","what","spec","code"],"properties":{"kind":{"enum":["missing-in-spec","missing-in-code","contradiction"]},"severity":{"enum":["high","medium","low"]},"what":{"type":"string"},"spec":{"type":"string"},"code":{"type":"string"}}}}}}'
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RESULT: ${{ steps.compare.outputs.structured_output }}
+        run: bash factory/audit/publish.sh
