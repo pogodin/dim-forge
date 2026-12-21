@@ -260,6 +260,21 @@ Specific measures beyond what exists:
 
 Every card keeps the agreed format: Было / Стало / Зачем / Trade-offs / Альтернативы, plus a picture when the change is structural or visual.
 
+Every message to Sergey opens with one of three labels, so he knows what is expected before he reads it. Full rules: [attention.md](../../factory/attention.md).
+
+<!-- map: attention -->
+```mermaid
+flowchart LR
+  MSG["An agent has<br/>something to tell Sergey"] --> Q1{"Decision or action<br/>needed from him?"}
+  Q1 -->|"yes"| ACT["НУЖНО РЕШЕНИЕ<br/>decision card, work waits;<br/>architecture comes with a<br/>before/after diagram"]
+  Q1 -->|"no"| Q2{"Harm if he skips or<br/>misreads it? (data, money,<br/>security, how he works)"}
+  Q2 -->|"no"| FYI["К СВЕДЕНИЮ<br/>one message or a digest line;<br/>nobody waits for him"]
+  Q2 -->|"yes"| CRIT["ВАЖНО, ПРОЧИТАТЬ<br/>text + 1-2 check questions;<br/>at most one a day"]
+  CRIT -->|"right answer"| OK["Closed"]
+  CRIT -->|"wrong answer"| FIX["Show the explanation;<br/>the agent rewrites it clearer"]
+  CRIT -->|"no answer"| REM["Repeated in the<br/>daily digest"]
+```
+
 ### 6.2 Autonomy ladder
 
 Today a decision either goes to Sergey or it does not. The ladder adds two steps in between and makes "the lights go off loop by loop" an explicit, reversible mechanism.
@@ -416,6 +431,7 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 8. ~~Spec sync: generated blocks and spec-to-code links checked in CI, diagrams included.~~ Done for the factory: [spec-sync.md](../../factory/spec-sync.md). Product repos adopt the same contract.
 9. Fire drills and mutation testing.
 10. GitHub App identity for agents; then branch protection.
+11. Three labels for every message to Sergey: ~~the convention~~ (done: [attention.md](../../factory/attention.md)); dashboard list and digest reminder for must-read items (not yet).
 
 ## 14. Alternatives considered
 

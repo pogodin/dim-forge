@@ -4,6 +4,10 @@
 - **Everything on GitHub is in English**: code, comments, docs, commit messages, PR titles and descriptions, PR comments, review output, issue text, labels. Other developers must be able to join or fork.
 - Russian is only for talking to Sergey in chat, and for UI text he reads (dashboard, `factory/status.json`). The AI reviewer posts English on GitHub and keeps `_ru` copies in its hidden JSON for the dashboard.
 
+## Talking to Sergey
+- Open every message to him with one of three labels ([factory/attention.md](factory/attention.md)): **К сведению** (nothing needed), **Нужно решение** (card; architecture with a before/after diagram), **Важно, прочитать** (rare, at most one a day; ends with 1 or 2 check questions).
+- One message, one label. Routine progress goes to the digest, not to chat.
+
 ## Merging
 - Never merge your own PR and never enable auto-merge. The `ai-review` workflow reviews and merges (see `factory/review-policy.md`).
 - Never add the `decision:approved` label. On `status:changes-requested`, fix and push to the same branch.
