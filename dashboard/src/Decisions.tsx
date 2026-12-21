@@ -75,20 +75,20 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
       )}
       <div className="actions">
         {state === 'approved' && <span className="status ok">✓ Вы одобрили. Смержится само, когда пройдут проверки</span>}
-        {state === 'returned' && <span className="status">↩ Вернули агенту на доработку</span>}
+        {state === 'returned' && <span className="status">Отклонено. Агент доработает и пришлёт снова</span>}
         {!finished && (
           <>
             <button className="btn primary" disabled={busy} onClick={() => void act('approve')}>
-              {state === 'approve' ? 'Одобряю…' : hasText ? 'Одобрить с этим комментарием' : 'Одобрить'}
+              {state === 'approve' ? 'Одобряю…' : 'Одобрить'}
             </button>
-            <button className="btn" disabled={busy || !hasText} title={hasText ? '' : 'Сначала напишите, что не так'} onClick={() => void act('send-back')}>
-              {state === 'send-back' ? 'Отправляю…' : 'Не согласен, вернуть'}
+            <button className="btn" disabled={busy || !hasText} title={hasText ? '' : 'Сначала напишите, с чем не согласны'} onClick={() => void act('send-back')}>
+              {state === 'send-back' ? 'Отправляю…' : 'Отклонить'}
             </button>
           </>
         )}
         <a className="muted" href={d.url}>{d.repo.split('/')[1]} #{d.pr}</a>
       </div>
-      {!finished && !hasText && <div className="muted small">Чтобы вернуть, напишите, с чем не согласны.</div>}
+      {!finished && !hasText && <div className="muted small">Чтобы отклонить, напишите, с чем не согласны.</div>}
       {err && <div className="error">Не получилось: {err}</div>}
     </div>
   );
