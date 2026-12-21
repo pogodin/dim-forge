@@ -1,7 +1,8 @@
 name: digest
 # Daily digest for Sergey (decision 0005, D4). How it works: factory/digest.md.
 # Collects what happened in the factory repos over the last 24 hours, asks a small model to put it
-# in at most 5 plain-Russian lines, and publishes it as an issue labelled `digest` in this repo.
+# in at most 5 plain lines (English for GitHub, Russian for the owner's dashboard), and publishes it
+# as an issue labelled `digest` in this repo.
 # The dashboard shows the newest one under "Что изменилось".
 
 on:
@@ -46,7 +47,7 @@ jobs:
             --model ${{ env.DIGEST_MODEL }}
             --append-system-prompt-file factory/digest/writer-prompt.md
             --allowedTools "Read"
-            --json-schema '{"type":"object","required":["lines_ru"],"properties":{"lines_ru":{"type":"array","maxItems":5,"items":{"type":"string"}}}}'
+            --json-schema '{"type":"object","required":["lines_en","lines_ru"],"properties":{"lines_en":{"type":"array","maxItems":5,"items":{"type":"string"}},"lines_ru":{"type":"array","maxItems":5,"items":{"type":"string"}}}}'
 
       - name: Publish
         env:

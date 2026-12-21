@@ -6,6 +6,13 @@ const env: Env = { GITHUB_TOKEN: 't', DECISION_SIGNING_KEY: 'k', REPOS: 'a/x,a/y
 const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 });
 
 describe('parseDigest', () => {
+  it('prefers the Russian dashboard block', () => {
+    const body = '- English one\n- English two\n\n<details><summary>Dashboard text (ru)</summary>\n\n- Первое\n- Второе\n</details>\n\n<details><summary>Facts</summary>\n\n- not a line\n</details>\n\n---\n_footer_';
+    expect(parseDigest(body)).toEqual(['Первое', 'Второе']);
+  });
+  it('without that block takes the top bullets only', () => {
+    expect(parseDigest('- One\n\n<details><summary>Facts</summary>\n\n- not a line\n</details>')).toEqual(['One']);
+  });
   it('takes the bullets and ignores the footer', () => {
     expect(parseDigest('- Первое\n* Второе \n\nтекст\n\n---\n- не строка дайджеста')).toEqual(['Первое', 'Второе']);
   });

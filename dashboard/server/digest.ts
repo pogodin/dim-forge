@@ -13,10 +13,17 @@ export interface Digest {
 
 interface Issue { title: string; html_url: string; body: string | null; created_at: string; pull_request?: unknown }
 
-/** The digest is the bullet list at the top of the issue body; everything from the first `---` on is footer. */
+const bullets = (text: string) =>
+  text.split(/\r?\n/).map((l) => /^\s*[-*]\s+(.+?)\s*$/.exec(l)?.[1]).filter((l): l is string => !!l);
+
+/**
+ * The issue is written in English (GitHub text is English); the lines for the dashboard are the
+ * bullets inside the folded "Dashboard text (ru)" block. Without that block, the top bullets are used.
+ */
 export function parseDigest(body: string | null): string[] {
-  const main = (body ?? '').split(/^---\s*$/m)[0];
-  return main.split(/\r?\n/).map((l) => /^\s*[-*]\s+(.+?)\s*$/.exec(l)?.[1]).filter((l): l is string => !!l);
+  const text = body ?? '';
+  const ru = /<details><summary>Dashboard text \(ru\)<\/summary>([\s\S]*?)<\/details>/.exec(text);
+  return bullets(ru ? ru[1] : text.split(/^(?:---\s*|<details>.*)$/m)[0]);
 }
 
 export async function latestDigest(env: Env, f: typeof fetch = fetch): Promise<Digest | null> {
