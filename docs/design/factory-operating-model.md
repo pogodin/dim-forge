@@ -1,6 +1,6 @@
 # Factory operating model
 
-Status: **proposed** (2026-12-21). Decision record: [0005](../decisions/0005-factory-operating-model.md).
+Status: **accepted** (2026-12-21); rollout in progress, see section 13. Decision record: [0005](../decisions/0005-factory-operating-model.md).
 Scope: the factory itself (dim-forge). Product-specific design lives in each product repo.
 Builds on: [core concepts](../charter/core-concepts.md), [pipeline](../../factory/pipeline.md), [gates](../../factory/gates.md), [review policy](../../factory/review-policy.md), [decision 0004](../decisions/0004-autonomous-merge.md).
 
@@ -380,7 +380,7 @@ The link between a hand-written diagram and the code is a comment on the line be
 
 Each step is a small PR. Order is by how much risk or human time it removes.
 
-1. Accept or amend this model (decision 0005).
+1. ~~Accept or amend this model (decision 0005).~~ Done 2026-12-21.
 2. `spec-lint` and traceability check in the product CI; spec critic role added to the spec stage.
 3. Daily digest; Map section on the dashboard rendering these diagrams.
 4. `factory/autonomy.yaml` with current levels; the L1 "veto by default" card type.
