@@ -10,6 +10,10 @@ describe('parseDecisionComment', () => {
     const r = parseDecisionComment(escalation({ title_ru: 'Добавить очередь', tradeoffs_ru: 'Дороже' }));
     expect(r).toEqual({ decision: { title_ru: 'Добавить очередь', tradeoffs_ru: 'Дороже' }, summary: 'Чисто.' });
   });
+  it('prefers summary_ru from the hidden JSON (GitHub text is English)', () => {
+    const body = `<!-- ai-review:decision ${b64({ title: 'Add a queue', title_ru: 'Добавить очередь', summary: 'Clean.', summary_ru: 'Чисто.' })} -->\n**Code quality:** Clean.\n`;
+    expect(parseDecisionComment(body)?.summary).toBe('Чисто.');
+  });
   it('ignores other comments', () => expect(parseDecisionComment('hello')).toBeNull());
 });
 

@@ -12,6 +12,15 @@ export interface Env {
 
 export interface Decision {
   kind?: string;
+  // English fields are what GitHub shows; *_ru copies are what Sergey reads on the dashboard.
+  title?: string;
+  before?: string;
+  after?: string;
+  why?: string;
+  tradeoffs?: string;
+  alternatives?: string;
+  summary?: string;
+  summary_ru?: string;
   title_ru?: string;
   before_ru?: string;
   after_ru?: string;
@@ -53,7 +62,8 @@ export function parseDecisionComment(body: string): { decision: Decision; summar
   try {
     const bytes = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
     const decision = JSON.parse(new TextDecoder().decode(bytes)) as Decision;
-    const summary = /\*\*Качество кода:\*\* (.+)/.exec(body)?.[1]?.trim();
+    const summary = decision.summary_ru ?? decision.summary
+      ?? /\*\*(?:Code quality|Качество кода):\*\* (.+)/.exec(body)?.[1]?.trim();
     return { decision, summary };
   } catch {
     return null;
@@ -139,12 +149,12 @@ export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Pr
       return;
     }
     const sig = await sign(env.DECISION_SIGNING_KEY, input.repo, input.pr, input.sha);
-    await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Сергей одобрил** через дашборд. PR смержится сам, когда пройдут проверки.${FOOTER}` } });
+    await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Approved by Sergey** on the dashboard. The PR merges automatically once checks pass.${FOOTER}` } });
     await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });
   } else {
     const reason = (input.reason ?? '').trim();
     if (!reason) throw new Error('reason required');
-    await gh(`${issue}/comments`, { method: 'POST', body: { body: `↩️ **Сергей вернул на доработку:**\n\n${reason.slice(0, 4000)}${FOOTER}` } });
+    await gh(`${issue}/comments`, { method: 'POST', body: { body: `↩️ **Sent back by Sergey:**\n\n${reason.slice(0, 4000)}${FOOTER}` } });
     await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['status:sent-back'] } });
     await f(`https://api.github.com/${issue}/labels/needs-decision`, { method: 'DELETE', headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, 'User-Agent': 'dim-forge-dashboard' } });
   }
