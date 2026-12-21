@@ -240,7 +240,7 @@ flowchart LR
 
 Specific measures beyond what exists:
 
-- **Fire drills.** Regularly open a PR with a planted defect (a broken rule, a leaked token, a weakened test). If the reviewer approves it, that is a factory incident. This measures the checker instead of assuming it works.
+- **Fire drills.** Regularly show the reviewer a change with a planted defect (a broken rule, a leaked token, a weakened test), in a copy that cannot merge ([drills.md](../../factory/drills.md)). If the reviewer approves it, that is a factory incident. This measures the checker instead of assuming it works.
 - **Test the tests.** Mutation testing on domain rules: change the code on purpose and confirm a test fails. Run weekly, not per PR.
 - **Sampled audit.** Weekly, a strong model re-reviews a sample of auto-merged PRs. The disagreement rate is a factory metric.
 - **Two AIs can be wrong together.** They share training and blind spots. Defences: deterministic checks first, a different model and prompt for the reviewer, holdout scenarios, the robot user, fire drills.
@@ -429,7 +429,7 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 6. Robot user on the Android build, daily.
 7. Weekly loop: ~~kaizen review, direction card~~ (done: [weekly.md](../../factory/weekly.md)); ~~drift audit~~ (done: [audit.md](../../factory/audit.md)); sampled audit of merged PRs (not yet).
 8. ~~Spec sync: generated blocks and spec-to-code links checked in CI, diagrams included.~~ Done for the factory: [spec-sync.md](../../factory/spec-sync.md). Product repos adopt the same contract.
-9. Fire drills and mutation testing.
+9. ~~Fire drills~~ (done: [drills.md](../../factory/drills.md)); mutation testing (not yet).
 10. GitHub App identity for agents; then branch protection.
 11. Three labels for every message to Sergey: ~~the convention, the dashboard view with check questions and the digest reminder for must-read items.~~ Done: [attention.md](../../factory/attention.md).
 

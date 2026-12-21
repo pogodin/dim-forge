@@ -50,6 +50,7 @@ export default function App() {
       <Digest />
 
       <Digest kind="weekly" title="Итоги недели" />
+      <Digest kind="drill" title="Учебные тревоги: ловит ли ревьюер дефекты" />
 
       <section className="card">
         <h2>План и где мы сейчас</h2>

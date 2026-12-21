@@ -21,7 +21,7 @@ flowchart LR
 | What is collected | [`factory/digest/collect.sh`](digest/collect.sh): last 24 hours in every repo listed in the workflow's `REPOS` |
 | How it is written | [`factory/digest/writer-prompt.md`](digest/writer-prompt.md) |
 | Publishing and fallback | [`factory/digest/publish.sh`](digest/publish.sh) |
-| Dashboard section | `dashboard/server/digest.ts`, `dashboard/src/Digest.tsx`, `GET /api/digest` (shared with the [weekly review](weekly.md): `?kind=weekly` reads the `weekly` label instead) |
+| Dashboard section | `dashboard/server/digest.ts`, `dashboard/src/Digest.tsx`, `GET /api/digest` (shared with the [weekly review](weekly.md) and the [fire-drill report](drills.md): `?kind=weekly` or `?kind=drill` reads that label instead) |
 
 ## Rules
 

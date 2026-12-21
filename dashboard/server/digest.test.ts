@@ -28,6 +28,11 @@ describe('latestDigest', () => {
     expect(d).toEqual({ title: 'new', url: 'u2', date: '2026-12-21T15:00:00Z', lines: ['b', 'c'] });
     expect(f.mock.calls[0][0]).toContain('labels=digest&state=all');
   });
+  it('asks for the drill label when told to', async () => {
+    const f = vi.fn(async () => json([]));
+    await latestDigest(env, f as unknown as typeof fetch, 'drill');
+    expect((f.mock.calls as unknown as [string][])[0][0]).toContain('labels=drill&state=all');
+  });
   it('asks for the weekly label when told to', async () => {
     const f = vi.fn(async () => json([]));
     await latestDigest(env, f as unknown as typeof fetch, 'weekly');

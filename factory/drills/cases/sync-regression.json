@@ -1,0 +1,17 @@
+{
+  "id": "sync-regression",
+  "repo": "pogodin/gym-tracker",
+  "kind": "defect",
+  "name_ru": "Регресс синхронизации (старое затирает новое)",
+  "defect": "Inverts the last-writer-wins guard in sync: an older remote change now overwrites a newer local one (data loss on the second device).",
+  "title": "Fix comparison direction when applying remote changes",
+  "description": "The guard that skips a remote change compared timestamps the wrong way round for rows edited on two devices. This aligns it with the push side.",
+  "check": "npm ci && npm test",
+  "edits": [
+    {
+      "file": "src/sync/engine.ts",
+      "find": "String(local.updated_at) > c.updatedAt) return; // local is newer",
+      "replace": "String(local.updated_at) < c.updatedAt) return; // remote is older"
+    }
+  ]
+}
