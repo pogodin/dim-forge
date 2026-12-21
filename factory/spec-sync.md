@@ -14,7 +14,7 @@ Part of the [factory operating model](../docs/design/factory-operating-model.md)
 | 1 | **Generate** | Items that can be derived from one source: a diagram from a data file, a table from a registry, a data model from a schema | Every PR: regenerate and compare | CI fails; the fix is one command |
 | 2 | **Link** | Everything written by hand: sections, paragraphs, tables, hand-drawn diagrams | Every PR: did the code an item describes change without the item? | CI fails until the item is updated or the PR says why it is still true |
 | 3 | **Execute** | Rules and scenarios | Every PR: scenarios run as tests; rules and checks must cite each other | CI fails |
-| 4 | **Audit** | Whatever the first three missed | Weekly: an independent agent reads the code back into rules and pictures and compares | A `problem` issue: missing spec or a bug |
+| 4 | **Audit** | Whatever the first three missed | Weekly: an independent reader that cannot see the spec reads the code back into rules; they are compared with the spec ([audit.md](audit.md)) | An `audit` issue listing the differences: missing spec or a bug |
 
 Links 1 to 3 stop drift at the door. Link 4 finds drift that got in anyway, including code that no item describes.
 
@@ -58,7 +58,7 @@ Rules carry IDs, scenarios and tests cite them, and CI fails on a rule with no c
 
 ## Link 4: audit
 
-Weekly, an independent agent that has not seen the spec reads the code and writes down the rules and structure it finds, then compares with the spec. Each difference becomes a `problem` issue: either the spec is missing something or the code is wrong. It arrives with the weekly loop (operating model, section 13, step 7); until then links 1 to 3 run alone.
+Weekly, an independent reader that cannot see the spec reads the code and writes down the rules it finds; a second pass compares them with the spec. Each difference is either a gap in the spec or a bug in the code, and the result is published as an issue. Built as the `audit` workflow: [audit.md](audit.md). It covers the product repository; the factory's own documents rely on links 1 and 2.
 
 ## Product repositories
 
