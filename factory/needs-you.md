@@ -1,23 +1,45 @@
 # Asking Sergey for something ("Где нужно ваше участие")
 
-The dashboard section **Где нужно ваше участие** is live: it lists every open issue (and PR) labelled `status:needs-sergey` in the factory repos. Nothing else feeds it. `factory/status.json` → `needsYou` is only a fallback shown when the live list can't load, so don't rely on it.
+The dashboard section **Где нужно ваше участие** lists every open issue (and PR) labelled `status:needs-sergey` in the factory repos. Each item opens **on the dashboard itself**: the full issue text, links, screenshots and the buttons. Sergey should be able to act without opening GitHub or any thread. `factory/status.json` → `needsYou` is only a fallback shown when the live list can't load.
 
-## When an agent needs Sergey (a setting, a secret, a review on his phone, a sign-up)
+## The bar: self-contained, under a minute to understand
+
+Sergey said (2026-12-21): short issues with no links and no screenshots are unusable. Every request must answer, on its own:
+1. **What exactly to do**, as numbered steps, each with a direct link (the exact settings page, the download, the file). Never "see the build thread".
+2. **Why**, in one sentence.
+3. **What it looks like**: screenshots for anything visual (UI to review, a settings screen to click). Put images inline.
+4. **What "done" means** and what to do if something is wrong.
+
+**Write everything on GitHub in English** (Sergey's standing rule, 2026-12-21: the repos are public and others may join or fork). Plain words, no jargon. Only the dashboard's own UI is Russian.
+
+## Format
 
 Open an issue in the repo the work belongs to, labelled `status:needs-sergey`:
 
 ```
-Title: what Sergey must do, in Russian, verb first ("Разрешить все actions в gym-tracker")
-Body:
-Now: yes            # optional: it blocks work right now
-When: 22 дек        # optional: from when / by when; default "Когда сможете"
-Time: 10 мин        # optional: how long it takes him
-One plain line in Russian: why and where (link). This line is shown on the dashboard.
-Steps, links, screenshots below.
+Title: what Sergey must do, verb first ("Review the app interface and approve it")
+
+When: Dec 22              # optional: from when / by when; default "Когда сможете"
+Now: yes                  # optional: it blocks work right now
+Time: 10 min              # optional: how long it takes him
+Done: I approve the interface   # optional: text of the main button; default «Сделано»
+
+One or two sentences: what and why. This is the summary shown when collapsed.
+
+### 1. First step or part
+Steps with direct links. Screenshots inline:
+![Caption shown under the image](https://github.com/pogodin/dim-forge/blob/main/review/<product>/<date>/<file>.png)
 ```
 
-## Keeping it current
+The meta lines must be at the very top. Images from `pogodin/dim-forge` or `pogodin/gym-tracker` (blob or raw URLs) are served through the dashboard, so the private repo works too. Put review screenshots in dim-forge `review/<product>/<YYYY-MM-DD>/` (merge them before linking to `main`). Phone screenshots: 390×844 viewport, two or three side by side read well.
 
-- **Close the issue** as soon as the thing is done (or no longer needed). Sergey can also press **Сделано** on the dashboard, which comments and closes it.
-- Re-check your open `status:needs-sergey` issues whenever you report progress; never leave one open for something already done.
-- PRs with the label are shown without the button; a PR that also has `needs-decision` appears only under **Нужно ваше решение**.
+## Buttons and what the agent must do
+
+| Sergey presses | What happens | Agent's job |
+|---|---|---|
+| Main button (`Done:` text or «Сделано») | Comment "Sergey marked this done", issue closed | Treat it as his approval of what the issue asked; continue |
+| «Ответить / нужны правки» (Reply) + text | His text posted as a comment, label `status:sergey-replied` added, issue stays open | Read the comment, do the work or answer, update the issue body (new screenshots, new steps), then **remove** `status:sergey-replied`. The item shows "ваш ответ у агента" until then |
+
+Watch your open `status:needs-sergey` issues: re-check them whenever you report progress, close the ones already done, and never leave a reply unanswered.
+
+PRs with the label are shown without buttons; a PR that also has `needs-decision` appears only under **Нужно ваше решение**.

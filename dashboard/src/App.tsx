@@ -1,5 +1,6 @@
 import raw from '../../factory/status.json';
 import Decisions from './Decisions';
+import Digest from './Digest';
 import FactoryMap from './Map';
 import NeedsYou from './NeedsYou';
 import { formatUpdated, progress, validate, type Status } from './status';
@@ -45,6 +46,8 @@ export default function App() {
       <Decisions />
 
       <NeedsYou fallback={s.needsYou} />
+
+      <Digest />
 
       <section className="card">
         <h2>План и где мы сейчас</h2>

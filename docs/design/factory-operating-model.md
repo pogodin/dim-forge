@@ -10,7 +10,7 @@ What exists today is a **build line**: spec gate, builders, CI, an AI reviewer t
 
 The factory has **eight parts**. Each has one job, one place in the repos, and one owner role.
 
-<!-- map: Из чего состоит фабрика -->
+<!-- map: parts -->
 ```mermaid
 flowchart LR
   DASH(["Sergey<br/>dashboard"])
@@ -51,7 +51,7 @@ Parts 3 and 4 exist and work. Parts 2, 5 and 8 exist partly. Parts 1, 6 and 7 ar
 
 Sergey asked whether the factory and the app need separate sessions. **Yes.** They are different projects with different customers: the app serves its users; the factory serves the apps.
 
-<!-- map: Две линии: кто что делает -->
+<!-- map: lines -->
 ```mermaid
 flowchart LR
   subgraph FL["Factory line (dim-forge)"]
@@ -88,7 +88,7 @@ Rules that make this work:
 
 The pipeline in `factory/pipeline.md` describes one pass. The factory actually runs as four loops at different speeds.
 
-<!-- map: Четыре цикла работы -->
+<!-- map: loops -->
 ```mermaid
 flowchart TB
   subgraph L3["Weekly loop"]
@@ -126,7 +126,7 @@ Yes: the spec is the source of truth and code is derived. This section defines h
 
 ### 4.1 Spec lifecycle
 
-<!-- map: Путь спецификации: от идеи до правила -->
+<!-- map: spec-lifecycle -->
 ```mermaid
 flowchart TB
   IDEA["Idea or bet<br/>voice note, issue, signal"] --> INT["Interviewer<br/>asks only what it cannot infer,<br/>one batch of questions"]
@@ -189,7 +189,7 @@ Today every change to `spec/` goes to Sergey. The *Clarify* lane is a proposed r
 
 No single check is trusted. Each layer catches what the one before it misses, and the factory tests its own checkers.
 
-<!-- map: Слои надёжности -->
+<!-- map: reliability -->
 ```mermaid
 flowchart LR
   CH["Change"] --> S1["1 Deterministic CI<br/>types, lint, unit,<br/>spec-lint, scenarios"]
@@ -227,7 +227,7 @@ Every card keeps the agreed format: Было / Стало / Зачем / Trade-o
 
 Today a decision either goes to Sergey or it does not. The ladder adds two steps in between and makes "the lights go off loop by loop" an explicit, reversible mechanism.
 
-<!-- map: Лестница автономии: кто что решает -->
+<!-- map: autonomy -->
 ```mermaid
 flowchart TB
   D["A decision is needed"] --> Q1{"Can it be undone<br/>cheaply?"}
@@ -253,7 +253,7 @@ Work that needs an L0 card waits; everything else continues. Agents pick the nex
 
 ## 7. Direction: deciding what to build
 
-<!-- map: Как выбираем, куда развиваться -->
+<!-- map: direction -->
 ```mermaid
 flowchart LR
   subgraph IN["Inputs"]
@@ -327,7 +327,7 @@ Sergey wants to see and understand both the app and the factory. The risk with d
 2. **Generate what can be generated.** A diagram derived from a file cannot drift from it: the pipeline diagram from `pipeline.yaml`, the data model from the schema, the screen map from the router.
 3. **Guard what cannot.** Hand-written diagrams declare which paths they describe. CI flags a PR that changes those paths without touching the diagram; the reviewer must confirm "still true" or ask for an update.
 4. **One screen each.** A diagram answers one question and fits one screen. More detail means another diagram, not a bigger one.
-5. **Shown where Sergey looks.** The **Карта** section on the dashboard renders every diagram in this file that has a `<!-- map: Russian title -->` comment on the line before it; the weekly digest shows which changed.
+5. **Shown where Sergey looks.** The **Карта** section on the dashboard renders every diagram in this file that has a `<!-- map: id -->` comment on the line before it (the Russian title for each id lives in the dashboard code); the weekly digest shows which changed.
 
 ### 11.2 The standard set
 
@@ -348,7 +348,7 @@ Sergey wants to see and understand both the app and the factory. The risk with d
 
 ### 11.3 How a diagram stays true
 
-<!-- map: Как диаграммы остаются правдивыми -->
+<!-- map: diagram-upkeep -->
 ```mermaid
 flowchart LR
   PR["PR changes code"] --> G{"Touches paths a<br/>diagram covers?"}
@@ -390,7 +390,7 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 
 1. ~~Accept or amend this model (decision 0005).~~ Done 2026-12-21.
 2. `spec-lint` and traceability check in the product CI; spec critic role added to the spec stage.
-3. Daily digest; ~~Map section on the dashboard rendering these diagrams~~ (Map done).
+3. ~~Daily digest; Map section on the dashboard rendering these diagrams.~~ Done: [digest.md](../../factory/digest.md), dashboard sections "Что изменилось" and "Карта".
 4. `factory/autonomy.yaml` with current levels; the L1 "veto by default" card type.
 5. ~~`problem` and `idea` labels and triage; the incident loop documented.~~ Done: [problems.md](../../factory/problems.md), [ideas.md](../../factory/ideas.md).
 6. Robot user on the Android build, daily.

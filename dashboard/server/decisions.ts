@@ -149,7 +149,7 @@ export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Pr
       return;
     }
     const sig = await sign(env.DECISION_SIGNING_KEY, input.repo, input.pr, input.sha);
-    await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Approved by Sergey** on the dashboard. The PR merges automatically once checks pass.${FOOTER}` } });
+    await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Approved by Sergey** on the dashboard. The PR merges by itself once checks pass.${FOOTER}` } });
     await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });
   } else {
     const reason = (input.reason ?? '').trim();

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import doc from '../../docs/design/factory-operating-model.md?raw';
-import { extractDiagrams, type Diagram } from './diagrams';
+import { extractDiagrams, TITLES, type Diagram } from './diagrams';
 
 const DOC_URL = 'https://github.com/pogodin/dim-forge/blob/main/docs/design/factory-operating-model.md';
 const diagrams = extractDiagrams(doc);
@@ -39,8 +39,8 @@ export default function Map() {
       <h2>Карта: как устроена фабрика</h2>
       <p className="muted">Диаграммы берутся из документа в репозитории и меняются вместе с ним. Нажмите на название, чтобы раскрыть.</p>
       {diagrams.map((d, i) => (
-        <details className="map" key={i} open={open.has(i)} onToggle={(e) => toggle(i, e.currentTarget.open)}>
-          <summary>{d.title}</summary>
+        <details className="map" key={d.id} open={open.has(i)} onToggle={(e) => toggle(i, e.currentTarget.open)}>
+          <summary>{TITLES[d.id] ?? d.id}</summary>
           {open.has(i) && <Chart diagram={d} id={`map-${i}`} />}
         </details>
       ))}
