@@ -21,6 +21,8 @@ A **dim software factory**: AI agents do the building, Sergey decides at four ga
 | [factory/problems.md](factory/problems.md) | How problems are reported (`problem` issues), sorted and closed with a lesson |
 | [factory/ideas.md](factory/ideas.md) | Idea bank: `idea` issues feeding the weekly direction card |
 | [factory/digest.md](factory/digest.md) | Daily digest: five plain lines a day, published as a `digest` issue and shown on the dashboard |
+| [factory/scripts/gen_diagrams.py](factory/scripts/gen_diagrams.py) | Regenerates diagrams and tables derived from data files (pipeline diagram, autonomy table); CI fails if they are stale |
+| [factory/scripts/diagram_guard.py](factory/scripts/diagram_guard.py) | Warns in CI when files a hand-written diagram covers change without the diagram |
 | [factory/labels.yaml](factory/labels.yaml) | GitHub labels used by the factory (synced by `factory/scripts/sync-labels.sh`) |
 | [dashboard/](dashboard/) | Factory dashboard (React + TypeScript): project status page for Sergey, built from `factory/status.json` |
 | [factory/status.json](factory/status.json) | Project status shown on the dashboard (agents keep it current) |

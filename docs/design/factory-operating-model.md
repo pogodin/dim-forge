@@ -227,6 +227,7 @@ Every card keeps the agreed format: Было / Стало / Зачем / Trade-o
 
 Today a decision either goes to Sergey or it does not. The ladder adds two steps in between and makes "the lights go off loop by loop" an explicit, reversible mechanism.
 
+<!-- diagram: covers=factory/autonomy.yaml -->
 <!-- map: autonomy -->
 ```mermaid
 flowchart TB
@@ -338,7 +339,7 @@ Sergey wants to see and understand both the app and the factory. The risk with d
 | | Loops | How does work move? | hand, guarded |
 | | Pipeline | Which stage are we in? | generated from `pipeline.yaml` |
 | | Spec lifecycle | How does an idea become a rule? | hand, guarded |
-| | Autonomy ladder | Who decides what? | generated from `autonomy.yaml` |
+| | Autonomy ladder | Who decides what? | hand, guarded; the table of types is generated from `autonomy.yaml` |
 | Each app (product `docs/architecture/`) | System context | What does it talk to? | hand, guarded |
 | | Containers | What runs where? | hand, guarded |
 | | Data model | What is stored? | generated from schema |
@@ -395,7 +396,7 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 5. ~~`problem` and `idea` labels and triage; the incident loop documented.~~ Done: [problems.md](../../factory/problems.md), [ideas.md](../../factory/ideas.md).
 6. Robot user on the Android build, daily.
 7. Weekly loop: drift audit, sampled audit, kaizen review, direction card.
-8. Diagram guard in CI and the generated diagrams.
+8. ~~Diagram guard in CI and the generated diagrams.~~ Done for the factory: `factory/scripts/gen_diagrams.py`, `diagram_guard.py`, workflow `diagrams.yml`. Product repos adopt them with their own diagram set.
 9. Fire drills and mutation testing.
 10. GitHub App identity for agents; then branch protection.
 

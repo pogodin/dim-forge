@@ -4,6 +4,7 @@ Part of the [factory operating model](../docs/design/factory-operating-model.md)
 
 Once a day Sergey gets at most five plain lines: what changed in the app, what changed in the factory, what broke, what waits for him, what is next. It needs no action from him. It is the "push, no action" channel next to decision cards (push, action) and the dashboard (pull).
 
+<!-- diagram: covers=factory/digest/**,.github/workflows/digest.yml -->
 ```mermaid
 flowchart LR
   CRON["Every day 15:00 UTC<br/>digest.yml"] --> COL["collect.sh<br/>merged PRs, waiting cards,<br/>needs-you, problems"]

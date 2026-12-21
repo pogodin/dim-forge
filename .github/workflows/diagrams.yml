@@ -1,0 +1,22 @@
+name: diagrams
+# Keeps diagrams true (decision 0005, D5; docs/design/factory-operating-model.md section 11).
+#  - Generated blocks (pipeline diagram, autonomy table) must match their data files: fails if not.
+#  - Hand-written diagrams that declare what they cover get a warning when the covered files
+#    change without the diagram: never fails, the author and reviewer decide.
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: pip install --quiet pyyaml
+      - name: Tests for the diagram scripts
+        run: python3 -m unittest discover -s factory/scripts -p 'test_*.py'
+      - name: Generated diagrams are up to date
+        run: python3 factory/scripts/gen_diagrams.py --check
+      - name: Hand-written diagrams still covered
+        run: python3 factory/scripts/diagram_guard.py "origin/${{ github.base_ref }}"
