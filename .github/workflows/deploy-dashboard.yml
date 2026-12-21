@@ -4,7 +4,7 @@ name: deploy-dashboard
 on:
   push:
     branches: [main]
-    paths: ['dashboard/**', 'factory/status.json', '.github/workflows/deploy-dashboard.yml']
+    paths: ['dashboard/**', 'factory/status.json', 'docs/design/**', '.github/workflows/deploy-dashboard.yml']
   workflow_dispatch:
 concurrency: { group: deploy-dashboard, cancel-in-progress: false }
 env:

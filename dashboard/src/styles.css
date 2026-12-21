@@ -69,3 +69,7 @@ h2 + .decision { border-top: 0; padding-top: 4px; }
 .md p:has(> .shot) { display: flex; flex-wrap: wrap; gap: 12px; }
 .shot { display: inline-flex; flex-direction: column; gap: 4px; width: 200px; max-width: 46%; color: #374151; text-decoration: none; font-size: 13px; }
 .shot img { width: 100%; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; }
+.map { border-top: 1px solid #eef0f3; padding: 12px 0; }
+.map > summary { cursor: pointer; font-size: 15px; font-weight: 600; }
+.chart { overflow-x: auto; padding: 16px 0 4px; }
+.chart svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }

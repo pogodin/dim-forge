@@ -1,5 +1,6 @@
 import raw from '../../factory/status.json';
 import Decisions from './Decisions';
+import FactoryMap from './Map';
 import NeedsYou from './NeedsYou';
 import { formatUpdated, progress, validate, type Status } from './status';
 
@@ -96,6 +97,8 @@ export default function App() {
           </div>
         ))}
       </section>
+
+      <FactoryMap />
 
       {s.techLink && <div className="foot"><a href={s.techLink}>Технические детали (для разработчика)</a></div>}
     </main>

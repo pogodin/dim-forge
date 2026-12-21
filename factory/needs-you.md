@@ -10,19 +10,19 @@ Sergey said (2026-12-21): short issues with no links and no screenshots are unus
 3. **What it looks like**: screenshots for anything visual (UI to review, a settings screen to click). Put images inline.
 4. **What "done" means** and what to do if something is wrong.
 
-Plain Russian, no jargon; app UI text may stay in English.
+**Write everything on GitHub in English** (Sergey's standing rule, 2026-12-21: the repos are public and others may join or fork). Plain words, no jargon. Only the dashboard's own UI is Russian.
 
 ## Format
 
 Open an issue in the repo the work belongs to, labelled `status:needs-sergey`:
 
 ```
-Title: what Sergey must do, verb first ("Посмотреть интерфейс приложения и одобрить")
+Title: what Sergey must do, verb first ("Review the app interface and approve it")
 
-When: 22 дек              # optional: from when / by when; default "Когда сможете"
+When: Dec 22              # optional: from when / by when; default "Когда сможете"
 Now: yes                  # optional: it blocks work right now
-Time: 10 мин              # optional: how long it takes him
-Done: Интерфейс одобряю   # optional: text of the main button; default "Сделано"
+Time: 10 min              # optional: how long it takes him
+Done: I approve the interface   # optional: text of the main button; default «Сделано»
 
 One or two sentences: what and why. This is the summary shown when collapsed.
 
@@ -37,8 +37,8 @@ The meta lines must be at the very top. Images from `pogodin/dim-forge` or `pogo
 
 | Sergey presses | What happens | Agent's job |
 |---|---|---|
-| Main button (`Done:` text or «Сделано») | Comment "Сергей отметил: сделано", issue closed | Treat it as his approval of what the issue asked; continue |
-| «Ответить / нужны правки» + text | His text posted as a comment, label `status:sergey-replied` added, issue stays open | Read the comment, do the work or answer, update the issue body (new screenshots, new steps), then **remove** `status:sergey-replied`. The item shows "ваш ответ у агента" until then |
+| Main button (`Done:` text or «Сделано») | Comment "Sergey marked this done", issue closed | Treat it as his approval of what the issue asked; continue |
+| «Ответить / нужны правки» (Reply) + text | His text posted as a comment, label `status:sergey-replied` added, issue stays open | Read the comment, do the work or answer, update the issue body (new screenshots, new steps), then **remove** `status:sergey-replied`. The item shows "ваш ответ у агента" until then |
 
 Watch your open `status:needs-sergey` issues: re-check them whenever you report progress, close the ones already done, and never leave a reply unanswered.
 
