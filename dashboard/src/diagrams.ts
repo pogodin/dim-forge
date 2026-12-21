@@ -20,5 +20,5 @@ export const TITLES: Record<string, string> = {
   reliability: 'Слои надёжности',
   autonomy: 'Лестница автономии: кто что решает',
   direction: 'Как выбираем, куда развиваться',
-  'diagram-upkeep': 'Как диаграммы остаются правдивыми',
+  'spec-sync': 'Как спецификация и код остаются в синхроне',
 };

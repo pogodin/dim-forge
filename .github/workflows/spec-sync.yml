@@ -1,0 +1,26 @@
+name: spec-sync
+# Keeps the whole spec (documents, tables, diagrams) in step with the code: factory/spec-sync.md.
+#  - Generated blocks must match their data files.
+#  - A spec item that declares the files it covers must change when they change, unless the
+#    PR description says `No spec impact: <reason>`. Links to files that are gone fail too.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]  # edited: the PR description is an input
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: pip install --quiet pyyaml
+      - name: Tests for the spec sync scripts
+        run: python3 -m unittest discover -s factory/scripts -p 'test_*.py'
+      - name: Generated blocks are up to date
+        run: python3 factory/scripts/spec_generate.py --check
+      - name: Spec items follow the code they describe
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 factory/scripts/spec_sync.py "origin/$BASE_REF"

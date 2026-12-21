@@ -178,11 +178,48 @@ A share of scenarios is **holdout**: builders see only pass or fail, never the c
 
 Today every change to `spec/` goes to Sergey. The *Clarify* lane is a proposed relaxation (decision D3 in 0005).
 
-### 4.5 Keeping the spec alive
+### 4.5 Keeping the spec and the code in step
+
+The spec is everything that says what the system is or does: rules, scenarios, screen descriptions, architecture notes, diagrams, process documents. Diagrams are one kind of spec item, not a separate thing. Every item is tied to the code by at least one of four links, described in full in [spec-sync.md](../../factory/spec-sync.md):
+
+1. **Generate.** What can be derived from a single source is generated from it and CI fails when the committed copy differs.
+2. **Link.** Every other item declares which code it describes. A PR that changes that code must update the item or state `No spec impact: <reason>`; CI fails otherwise and the reviewer checks the reason. A link to code that no longer exists fails CI too.
+3. **Execute.** Scenarios run as tests; a rule with no check, or a check citing no rule, fails CI.
+4. **Audit.** Weekly, an independent agent reads the code back into rules and pictures and compares them with the spec. Differences are either missing spec or bugs.
+
+<!-- map: spec-sync -->
+```mermaid
+flowchart LR
+  subgraph SPEC["Spec says"]
+    direction TB
+    GEN["Generated diagrams<br/>and tables"]
+    HAND["Sections, tables,<br/>hand-drawn diagrams"]
+    RULES["Rules and scenarios"]
+    ALL["The whole spec"]
+  end
+  subgraph LINKS["Link, checked by a machine"]
+    direction TB
+    L1(["1 Generate<br/>every PR: CI fails<br/>if the copy differs"])
+    L2(["2 Link<br/>every PR: files changed?<br/>update the item or say why not"])
+    L3(["3 Execute<br/>every PR: each rule has a test,<br/>each test cites a rule"])
+    L4(["4 Audit<br/>weekly: read the code back,<br/>compare, open problems"])
+  end
+  subgraph CODE["Code does"]
+    direction TB
+    DATA["Data files, schema"]
+    SRC["Source files<br/>the item covers"]
+    TESTS["Tests"]
+    WHOLE["The whole code base"]
+  end
+  GEN --- L1 --- DATA
+  HAND --- L2 --- SRC
+  RULES --- L3 --- TESTS
+  ALL --- L4 --- WHOLE
+```
+
+Two habits complete it:
 
 - **Spec first.** A builder who finds the spec wrong stops and opens a spec issue; it never codes around the spec.
-- **Traceability is mechanical.** CI fails when a rule has no scenario, a scenario cites a missing rule, or a domain test cites no rule.
-- **Drift audit.** Weekly, an independent agent reads the code and writes down the rules it sees, then compares with `spec/`. Differences are either missing spec or bugs.
 - **Pruning.** Rules removed from the product are deleted from the spec in the same PR. The spec describes what is true now; history lives in git and decision records.
 
 ## 5. Reliability
@@ -227,6 +264,7 @@ Every card keeps the agreed format: Было / Стало / Зачем / Trade-o
 
 Today a decision either goes to Sergey or it does not. The ladder adds two steps in between and makes "the lights go off loop by loop" an explicit, reversible mechanism.
 
+<!-- spec: covers=factory/autonomy.yaml -->
 <!-- map: autonomy -->
 ```mermaid
 flowchart TB
@@ -325,7 +363,7 @@ Sergey wants to see and understand both the app and the factory. The risk with d
 
 1. **Diagrams are code.** Written as [Mermaid](https://mermaid.js.org/) text inside Markdown, in the repo, next to what they describe. GitHub renders them; changes show up in PR diffs; agents can read and edit them.
 2. **Generate what can be generated.** A diagram derived from a file cannot drift from it: the pipeline diagram from `pipeline.yaml`, the data model from the schema, the screen map from the router.
-3. **Guard what cannot.** Hand-written diagrams declare which paths they describe. CI flags a PR that changes those paths without touching the diagram; the reviewer must confirm "still true" or ask for an update.
+3. **Link what cannot.** A hand-written diagram is a spec item like any other (section 4.5): it declares which paths it describes, and CI fails a PR that changes those paths without updating the diagram or stating `No spec impact: <reason>`.
 4. **One screen each.** A diagram answers one question and fits one screen. More detail means another diagram, not a bigger one.
 5. **Shown where Sergey looks.** The **Карта** section on the dashboard renders every diagram in this file that has a `<!-- map: id -->` comment on the line before it (the Russian title for each id lives in the dashboard code); the weekly digest shows which changed.
 
@@ -333,42 +371,22 @@ Sergey wants to see and understand both the app and the factory. The risk with d
 
 | Set | Diagram | Question it answers | Source |
 |---|---|---|---|
-| Factory (dim-forge `docs/design/`) | Parts map | What is the factory made of? | hand, guarded |
-| | Lines and sessions | Who does what? | hand, guarded |
-| | Loops | How does work move? | hand, guarded |
+| Factory (dim-forge `docs/design/`) | Parts map | What is the factory made of? | hand, linked |
+| | Lines and sessions | Who does what? | hand, linked |
+| | Loops | How does work move? | hand, linked |
 | | Pipeline | Which stage are we in? | generated from `pipeline.yaml` |
-| | Spec lifecycle | How does an idea become a rule? | hand, guarded |
-| | Autonomy ladder | Who decides what? | generated from `autonomy.yaml` |
-| Each app (product `docs/architecture/`) | System context | What does it talk to? | hand, guarded |
-| | Containers | What runs where? | hand, guarded |
+| | Spec lifecycle | How does an idea become a rule? | hand, linked |
+| | Autonomy ladder | Who decides what? | hand, linked; the table of types is generated from `autonomy.yaml` |
+| Each app (product `docs/architecture/`) | System context | What does it talk to? | hand, linked |
+| | Containers | What runs where? | hand, linked |
 | | Data model | What is stored? | generated from schema |
-| | Key flows | What happens when the user does X? | hand, guarded, one per critical flow |
+| | Key flows | What happens when the user does X? | hand, linked, one per critical flow |
 | | Screen map | How do screens connect? | generated from router |
 | Each decision | Before / after pair | What does this decision change? | hand, frozen with the record |
 
 ### 11.3 How a diagram stays true
 
-<!-- map: diagram-upkeep -->
-```mermaid
-flowchart LR
-  PR["PR changes code"] --> G{"Touches paths a<br/>diagram covers?"}
-  G -->|"no"| OK["Nothing to do"]
-  G -->|"yes, generated"| REGEN["CI regenerates,<br/>fails if the committed<br/>copy differs"]
-  G -->|"yes, hand-written"| UPD{"Diagram updated<br/>in the same PR?"}
-  UPD -->|"yes"| REV["Reviewer checks it<br/>matches the change"]
-  UPD -->|"no"| CONF["Reviewer must state<br/>'diagram still true'<br/>or request update"]
-  REV --> M["Merge"]
-  CONF --> M
-  REGEN --> M
-  M --> W["Weekly drift audit<br/>redraws from code, compares"]
-  W -->|"mismatch"| ISS["problem issue"]
-```
-
-The link between a hand-written diagram and the code is a comment on the line before it:
-
-```
-<!-- diagram: covers=src/sync/**,server/** -->
-```
+The same way every other spec item does: the four links of section 4.5. The picture of that mechanism, **Spec sync**, lives in [spec-sync.md](../../factory/spec-sync.md).
 
 ## 12. Edge cases considered
 
@@ -395,7 +413,7 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 5. ~~`problem` and `idea` labels and triage; the incident loop documented.~~ Done: [problems.md](../../factory/problems.md), [ideas.md](../../factory/ideas.md).
 6. Robot user on the Android build, daily.
 7. Weekly loop: drift audit, sampled audit, kaizen review, direction card.
-8. Diagram guard in CI and the generated diagrams.
+8. ~~Spec sync: generated blocks and spec-to-code links checked in CI, diagrams included.~~ Done for the factory: [spec-sync.md](../../factory/spec-sync.md). Product repos adopt the same contract.
 9. Fire drills and mutation testing.
 10. GitHub App identity for agents; then branch protection.
 
