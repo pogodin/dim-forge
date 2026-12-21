@@ -12,6 +12,15 @@ export interface Env {
 
 export interface Decision {
   kind?: string;
+  // English fields are what GitHub shows; *_ru copies are what Sergey reads on the dashboard.
+  title?: string;
+  before?: string;
+  after?: string;
+  why?: string;
+  tradeoffs?: string;
+  alternatives?: string;
+  summary?: string;
+  summary_ru?: string;
   title_ru?: string;
   before_ru?: string;
   after_ru?: string;
@@ -53,7 +62,8 @@ export function parseDecisionComment(body: string): { decision: Decision; summar
   try {
     const bytes = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
     const decision = JSON.parse(new TextDecoder().decode(bytes)) as Decision;
-    const summary = /\*\*Качество кода:\*\* (.+)/.exec(body)?.[1]?.trim();
+    const summary = decision.summary_ru ?? decision.summary
+      ?? /\*\*(?:Code quality|Качество кода):\*\* (.+)/.exec(body)?.[1]?.trim();
     return { decision, summary };
   } catch {
     return null;

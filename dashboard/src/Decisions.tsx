@@ -9,6 +9,10 @@ const ROWS: [keyof PendingDecision['decision'], string][] = [
   ['alternatives_ru', 'Альтернативы'],
 ];
 
+/** Russian text for Sergey, falling back to the English field GitHub shows. */
+const ru = (d: PendingDecision, k: string) =>
+  (d.decision as Record<string, string | undefined>)[k] || (d.decision as Record<string, string | undefined>)[k.replace(/_ru$/, '')];
+
 type Load = { state: 'loading' } | { state: 'error'; msg: string } | { state: 'ok'; items: PendingDecision[] };
 
 async function post(body: object) {
@@ -46,11 +50,11 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
 
   return (
     <div className={finished ? 'decision done' : 'decision'}>
-      <strong>{d.decision.title_ru || d.prTitle}</strong>
+      <strong>{d.decision.title_ru || d.decision.title || d.prTitle}</strong>
       {!finished && (
         <dl>
-          {ROWS.filter(([k]) => d.decision[k]).map(([k, label]) => (
-            <div key={k}><dt>{label}</dt><dd>{d.decision[k]}</dd></div>
+          {ROWS.filter(([k]) => ru(d, k)).map(([k, label]) => (
+            <div key={k}><dt>{label}</dt><dd>{ru(d, k)}</dd></div>
           ))}
         </dl>
       )}

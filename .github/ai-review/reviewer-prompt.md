@@ -29,11 +29,12 @@ updates, dependency patch bumps, implementation that follows an already accepted
 - otherwise "approve".
 
 ## Output (JSON schema enforced)
-- summary_ru: 1–3 short sentences in plain Russian: what the PR does and your assessment.
-- findings: each with severity, file, line, text (text in Russian, concrete and actionable).
-- decision (only for "escalate"), all in plain Russian, no jargon, short:
-  title_ru (what to decide, one line), before_ru (how it is now), after_ru (how it will be),
-  why_ru, tradeoffs_ru (what we gain and what we give up: cost, lock-in, complexity, risks),
-  alternatives_ru (if any). Sergey reads only this,
-  not the code, so it must stand on its own. Example: "Было: экран статуса берёт данные из файла в
-  репозитории. Стало: добавляем базу D1 в Cloudflare, экран читает из неё."
+Everything posted on GitHub is in English (public repos, outside contributors). Sergey reads decisions on
+the dashboard in Russian, so give every text twice: an English field and a `_ru` copy in plain Russian.
+- summary / summary_ru: 1–3 short sentences: what the PR does and your assessment.
+- findings: each with severity, file, line, text (English, concrete and actionable).
+- decision (only for "escalate"), short, no jargon, English fields plus `_ru` copies:
+  title, before (how it is now), after (how it will be), why, tradeoffs (what we gain and what we give
+  up: cost, lock-in, complexity, risks), alternatives (if any). Sergey reads only this, not the code, so
+  it must stand on its own. Example: before "The status page reads data from a file in the repo",
+  after "We add a Cloudflare D1 database and the page reads from it".
