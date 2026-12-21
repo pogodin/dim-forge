@@ -390,9 +390,9 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 
 1. ~~Accept or amend this model (decision 0005).~~ Done 2026-12-21.
 2. `spec-lint` and traceability check in the product CI; spec critic role added to the spec stage.
-3. Daily digest; Map section on the dashboard rendering these diagrams.
+3. Daily digest; ~~Map section on the dashboard rendering these diagrams~~ (Map done).
 4. `factory/autonomy.yaml` with current levels; the L1 "veto by default" card type.
-5. `problem` and `idea` labels and the triage agent; the incident loop documented as a playbook.
+5. ~~`problem` and `idea` labels and triage; the incident loop documented.~~ Done: [problems.md](../../factory/problems.md), [ideas.md](../../factory/ideas.md).
 6. Robot user on the Android build, daily.
 7. Weekly loop: drift audit, sampled audit, kaizen review, direction card.
 8. Diagram guard in CI and the generated diagrams.
