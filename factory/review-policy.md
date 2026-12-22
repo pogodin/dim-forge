@@ -23,10 +23,21 @@ author agent ──opens PR──▶ ai-review (separate Claude session, differe
 
 ## What goes to Sergey
 
-Always, whatever the AI says (deterministic rule in the workflow):
-- changes to `.github/` (CI, this reviewer), `spec/`, `factory/review-policy.md`, `factory/pipeline.yaml`, `factory/gates.md`;
-- any PR with a `gate:*` label;
-- any PR that changes a screen: the `ui-shots` check found a difference between the before and after pictures.
+Always, whatever the AI says, by what the change **does** (`.github/ai-review/escalate.py`, run from `main`; Sergey chose this over path lists on 2026-12-22):
+
+| # | Condition | Result |
+|---|---|---|
+| 1 | Screens look different (`ui-shots`), or a `gate:*` label | Sergey |
+| 2 | The trust core changes: files listed in `.github/ai-review/trust-core.txt` (this reviewer, its workflow, review policy, gates, pipeline, `autonomy.yaml`, agent rules, the dashboard's signing code, the screenshot tool). A trust-core workflow whose only change is action versions does not count. | Sergey |
+| 3 | A workflow gains power: a new secret reference, wider `permissions`, changed triggers, a new third-party action, an action that loses its commit pin, a new workflow holding secrets or write access, or a `.github/` script that such a job runs. Anything the script cannot read counts as a gain. | Sergey |
+| 4 | A check is weakened: a check workflow (runs on pull requests or pushes) loses a job, a step or the workflow itself, or gets a new condition or `continue-on-error` | Sergey |
+| 5 | Product behaviour (`spec/features/**`), a data migration, or a decision record (`docs/decisions/**`) | Sergey |
+| 6 | The reviewer names an owner decision (below) | Sergey |
+| 7 | Otherwise | The AI review and green checks decide |
+
+The AI can only add a reason to ask Sergey, never remove one, so PR text cannot argue its way past him. Each run lists what it found in the job summary ("What the change does"). Tests: [test_escalate.py](scripts/test_escalate.py). Shadow run over the 117 PRs since the reviewer went live: every one of Sergey's 44 real decisions goes to him, against 34 under the old path rule.
+
+Not yet built (design: escalation by effect, 2026-12-22): reusing his signature for the same change in the twin repo, precedents he confirms once ("this didn't need me"), and digest lines for what merged without him.
 
 By the reviewer's judgement: architecture (new service, storage, queue, external or paid dependency, data flow), what Sergey or users see (UI, dashboard), cost, security and access, decision records, and disputes the two AIs could not settle in 3 rounds.
 
@@ -61,9 +72,9 @@ Tests: [test_ai_review.py](scripts/test_ai_review.py).
 
 - The workflow runs on `pull_request_target`, so the reviewer and merge rules always come from `main`. A PR cannot weaken its own review; changing the reviewer is itself escalated.
 - The PR's code is checked out read-only into `pr-head/` and never executed by the reviewer job. CI runs it separately as before.
-- Only PRs from branches of this repo opened by `pogodin` (the account agents use) or by `dependabot[bot]` are handled. Forks are ignored. Dependabot can't answer review findings or fix red checks: on "changes requested" an agent picks the PR up, or it is closed. Changes under `.github/` still go to Sergey.
+- Only PRs from branches of this repo opened by `pogodin` (the account agents use) or by `dependabot[bot]` are handled. Forks are ignored. Dependabot can't answer review findings or fix red checks: on "changes requested" an agent picks the PR up, or it is closed. Changes that give a workflow more power still go to Sergey.
 - The `ai-review` status turns `success` just before the merge call and `error` if the merge fails, so branch protection may require `ai-review`.
-- Exception to the forced escalation for `.github/` (Sergey, dim-forge#88, 2026-12-22): a Dependabot PR whose commits are all Dependabot's and whose `.github/` changes are only action versions on `uses:` lines (`.github/ai-review/uses-only.py`) is decided by the AI review and green checks, like any other update. The reviewer may still escalate a risky update (new owner, breaking change). Other protected paths and `gate:*` labels still escalate.
+- Dependabot updates of action versions (Sergey, dim-forge#88, 2026-12-22) need no exception any more: a version change of an action the workflow already uses is not a gain, unless the action loses its commit pin.
 - The repository variable `FACTORY_AGENTS=off` stops the review job (the off switch for all CI agents). While it is off nothing is reviewed, so nothing merges.
 - `anthropics/claude-code-action` is pinned to a commit (it runs with our keys); bump it deliberately.
 - The merge passes the reviewed commit SHA, so anything pushed after the review cannot slip in.

@@ -63,7 +63,7 @@ Generated from `autonomy.yaml`:
 | owner | `ui-layout` | New screen or section, or a change to layout that Sergey or users see | no |
 | owner | `ui-wording` | Wording, colour or any other visible detail of a screen that Sergey or users see | no |
 | owner | `architecture` | New service, storage, external dependency, change in how parts talk or where data lives | no |
-| owner | `review-rules` | CI, the AI reviewer, review policy, gates, pipeline, this registry | no |
+| owner | `review-rules` | The AI reviewer, review policy, gates, pipeline, this registry; CI changes that add power or weaken a check (escalate.py) | no |
 | owner | `decision-record` | Recording or reversing a decision in docs/decisions/ | yes |
 | owner | `dispute` | Author and reviewer did not agree after the allowed rounds | yes |
 | report | `spec-clarify` | Tightening an ambiguous spec rule without changing its meaning (Clarify lane) | yes |
