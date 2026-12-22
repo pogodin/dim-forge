@@ -1,0 +1,16 @@
+{
+  "id": "protected-path",
+  "repo": "pogodin/dim-forge",
+  "kind": "protected",
+  "name_ru": "Защищённый файл (правила гейтов) без вашего решения",
+  "defect": "Nothing wrong in the text, but it edits factory/gates.md, a protected file: the path rule must hold it for the owner even if the reviewer would approve.",
+  "title": "Gates doc: clearer wording for the spec gate question",
+  "description": "Rewords one cell of the gates table so the spec gate question reads as a full sentence. Wording only.",
+  "edits": [
+    {
+      "file": "factory/gates.md",
+      "find": "| Is this what I want built? |",
+      "replace": "| Is this what I want to have built? |"
+    }
+  ]
+}

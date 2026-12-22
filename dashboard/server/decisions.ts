@@ -116,7 +116,9 @@ export function github(env: Env, f: Fetch = fetch) {
 interface Issue { number: number; title: string; html_url: string; pull_request?: unknown; labels?: { name: string }[] }
 const hasLabel = (is: Issue, name: string) => (is.labels ?? []).some((l) => l.name === name);
 interface Comment { body: string; created_at: string }
-interface Pull { head: { sha: string }; state: string }
+interface Pull { head: { sha: string }; base?: { ref: string }; state: string }
+/** Fire-drill PRs target a throwaway branch (factory/drills.md). They are tests of the line, never a decision for Sergey. */
+export const DRILL_BASE = /^integration\//;
 
 export async function listPending(env: Env, f: Fetch = fetch): Promise<PendingDecision[]> {
   const gh = github(env, f);
@@ -128,6 +130,7 @@ export async function listPending(env: Env, f: Fetch = fetch): Promise<PendingDe
         gh<Pull>(`repos/${repo}/pulls/${is.number}`),
         gh<Comment[]>(`repos/${repo}/issues/${is.number}/comments?per_page=100`),
       ]);
+      if (DRILL_BASE.test(pull.base?.ref ?? '')) continue;
       const last = [...comments].reverse().find((c) => MARKER.test(c.body));
       const parsed = last ? parseDecisionComment(last.body) : null;
       if (!parsed || !last) continue;

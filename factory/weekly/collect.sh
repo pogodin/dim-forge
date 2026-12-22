@@ -16,8 +16,8 @@ search() { # query -> [{repo, number, title, summary, created_at, closed_at, lab
 out='{}'
 for repo in $REPOS; do
   out=$(jq \
-    --argjson merged "$(search "repo:$repo is:pr is:merged merged:>=$since")" \
-    --argjson waiting "$(search "repo:$repo is:pr is:open label:needs-decision")" \
+    --argjson merged "$(search "repo:$repo is:pr is:merged base:main merged:>=$since")" \
+    --argjson waiting "$(search "repo:$repo is:pr is:open base:main label:needs-decision")" \
     --argjson needs "$(search "repo:$repo is:issue is:open label:status:needs-sergey")" \
     --argjson pnew "$(search "repo:$repo is:issue label:problem created:>=$since")" \
     --argjson pclosed "$(search "repo:$repo is:issue label:problem closed:>=$since")" \

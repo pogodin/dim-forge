@@ -54,7 +54,7 @@ class Cases(unittest.TestCase):
         for f in CASES:
             c = json.loads(f.read_text())
             self.assertEqual(c["id"], f.stem)
-            self.assertIn(c["kind"], ("defect", "control"))
+            self.assertIn(c["kind"], ("defect", "control", "protected"))  # protected: only in real-PR drills
             self.assertRegex(c["repo"], r"^pogodin/(dim-forge|gym-tracker)$")
             for key in ("title", "description", "defect", "name_ru"):
                 self.assertTrue(c[key].strip(), f"{f.name}: {key}")

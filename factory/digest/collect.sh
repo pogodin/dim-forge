@@ -13,8 +13,8 @@ search() { # query -> [{repo, number, title, summary}]
 
 out='{}'
 for repo in $REPOS; do
-  merged=$(search "repo:$repo is:pr is:merged merged:>=$since")
-  decisions=$(search "repo:$repo is:pr is:open label:needs-decision")
+  merged=$(search "repo:$repo is:pr is:merged base:main merged:>=$since")
+  decisions=$(search "repo:$repo is:pr is:open base:main label:needs-decision")
   needs=$(search "repo:$repo is:issue is:open label:status:needs-sergey")
   must_read=$(search "repo:$repo is:issue is:open label:status:needs-sergey label:must-read")
   problems_new=$(search "repo:$repo is:issue label:problem created:>=$since")
