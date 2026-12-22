@@ -1,0 +1,149 @@
+{
+ "proposals": [
+  {
+   "title": "Show during the workout how each exercise compares with last time",
+   "kind": "add",
+   "what": "As sets are ticked off, the exercise shows its total against the last workout, for example +4%.",
+   "why": "People look at their phone between sets anyway. This answers the one question they have there: am I doing better than last time?",
+   "reach": 3,
+   "need": 3,
+   "fit": 1,
+   "why_score": "A well-supported request; one person says it is the only thing keeping them on Strong (s1). One forum, so not a 4.",
+   "effort": "S",
+   "how": "The numbers already exist: previousSets() in src/data/repos/workouts.ts feeds the Previous column. A new block in src/ui/layout/blocks.ts, one pure function in src/domain, a new WR rule. No change to stored data or sync. Marking personal bests is a separate item, already in spec/backlog-v2.md.",
+   "cost": "One more number on a dense screen. A lighter week shows as a minus, which can discourage; the block must be easy to hide.",
+   "measure": "Share of workouts where the user beats last time in at least one exercise, and how many people hide the block.",
+   "signals": [
+    "s1",
+    "s2"
+   ]
+  },
+  {
+   "title": "Notes that stay with an exercise",
+   "kind": "add",
+   "what": "A short note pinned to an exercise, such as seat 7, pad 3, shown every time that exercise comes up.",
+   "why": "Machine settings are forgotten between workouts, and retyping them each time is what people complain about.",
+   "reach": 3,
+   "need": 3,
+   "fit": 1,
+   "why_score": "Hevy itself calls it one of the most common requests it ever had (s5).",
+   "effort": "S",
+   "how": "One new text column on the exercise table: a local migration only, because the server stores rows generically; sync and export pick it up. A note line in ExerciseCard as a hideable block, a new WR rule.",
+   "cost": "A stored field to carry forever, and private text that goes to the cloud with sync.",
+   "measure": "Share of active users with at least one pinned note after two weeks.",
+   "signals": [
+    "s4",
+    "s5",
+    "s6"
+   ]
+  },
+  {
+   "title": "Suggest the next weight",
+   "kind": "add",
+   "what": "After a workout where every set was done, the app offers a slightly higher weight next time, for example +5 lb. The user can ignore it or turn it off.",
+   "why": "Adding weight step by step is the point of keeping a log. Today the user has to work it out.",
+   "reach": 3,
+   "need": 2,
+   "fit": 1,
+   "why_score": "Asked for repeatedly, and the market leader plans it for 2027 (s7).",
+   "effort": "M",
+   "how": "A pure rule in src/domain with a table of examples, an increment per exercise, a placeholder next to the Previous value. Already in spec/backlog-v2.md, so this moves it up rather than inventing it.",
+   "cost": "Bad advice is worse than none: the rule must stay simple and never change numbers by itself. Some people want only a log.",
+   "measure": "Share of suggestions accepted.",
+   "signals": [
+    "s7",
+    "s8",
+    "s9"
+   ]
+  },
+  {
+   "title": "Mark days off as injured or sick",
+   "kind": "add",
+   "what": "The calendar can mark a range of days as injured, sick or travelling, so a gap has a reason.",
+   "why": "An empty month after an injury looks like failure. People ask for this with unusual warmth.",
+   "reach": 1,
+   "need": 3,
+   "fit": 1,
+   "why_score": "The most upvoted request in this scan, but it matters to few people at a time (s10).",
+   "effort": "M",
+   "how": "A small new synced table, a mark in the journal-calendar block, a new HI rule.",
+   "cost": "A new kind of record to sync and export, used rarely.",
+   "measure": "Number of people who mark at least one range.",
+   "signals": [
+    "s10"
+   ]
+  },
+  {
+   "title": "Shorter rest after a warm-up set",
+   "kind": "change",
+   "what": "Ticking a warm-up set starts a short rest, or none, instead of the full three minutes.",
+   "why": "Warm-up sets are easy; today our timer treats them like the heavy ones.",
+   "reach": 2,
+   "need": 2,
+   "fit": 1,
+   "why_score": "Asked for repeatedly in one thread; it concerns barbell exercises only (s11).",
+   "effort": "S",
+   "how": "toggleDone() in src/ui/screens/ExerciseCard.tsx starts the same rest for every set. It would check isWarmup. Changes WR-13 and WR-14.",
+   "cost": "One more rule to explain; a second rest time per exercise would be clutter, so one fixed value.",
+   "measure": "How often the timer is skipped after warm-up sets.",
+   "signals": [
+    "s11"
+   ]
+  },
+  {
+   "title": "Bring history over from Strong and Hevy",
+   "kind": "add",
+   "what": "Import the file that Strong or Hevy exports, so a new user starts with their past workouts.",
+   "why": "Years of history hold people in their old app.",
+   "reach": 1,
+   "need": 2,
+   "fit": 1,
+   "why_score": "Only people who switch, and only once. Competitors offer it, but the direct demand found was small (s12).",
+   "effort": "M",
+   "how": "A second reader next to importLegacy() in src/data/repos/exportImport.ts, plus matching of exercise names. Extends AC-5. Better after the built-in exercise list exists.",
+   "cost": "Two foreign file formats that can change without notice.",
+   "measure": "Share of new users who import a file.",
+   "signals": [
+    "s12",
+    "s13",
+    "s14"
+   ]
+  },
+  {
+   "title": "Supersets",
+   "kind": "add",
+   "what": "Group two exercises that are done back to back, with rest only after the pair.",
+   "why": "Both big competitors have it for free, and our spec does not mention it at all.",
+   "reach": 2,
+   "need": 2,
+   "fit": 0,
+   "why_score": "Expected by experienced lifters, but nobody praised or missed it loudly in what was read (s15, s16).",
+   "effort": "L",
+   "how": "Touches the data model (a group on workout_exercise and in template versions), ordering, the rest timer and the workout screen. Its own architecture note.",
+   "cost": "The biggest change on this list to the most important screen.",
+   "measure": "Share of workouts with a superset.",
+   "signals": [
+    "s15",
+    "s16"
+   ]
+  },
+  {
+   "title": "Let people hide the assistant button",
+   "kind": "change",
+   "what": "The assistant button could be removed from the main screens and stay available in Profile.",
+   "why": "Some people do not want to see AI in a workout app, and today ours cannot be hidden.",
+   "reach": 1,
+   "need": 1,
+   "fit": 0,
+   "why_score": "A visible minority, and they speak about AI coaching, not about an assistant that changes the interface (s17).",
+   "effort": "S",
+   "how": "assistant-button is locked in src/ui/layout/blocks.ts by rule AI-9. The lock would move to an entry in Profile. AI-9 only says it can never be removed entirely, so the rule needs a clarification, not a reversal.",
+   "cost": "Our main difference becomes easier to miss.",
+   "measure": "How many people hide it.",
+   "signals": [
+    "s17",
+    "s18"
+   ]
+  }
+ ]
+}

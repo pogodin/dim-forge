@@ -10,9 +10,11 @@
 
 ## Talking to Sergey
 - Open every message to him with one of three labels ([factory/attention.md](factory/attention.md)): **К сведению** (nothing needed), **Нужно решение** (card; architecture with a before/after diagram), **Важно, прочитать** (rare, at most one a day; ends with 1 or 2 check questions).
+- An interface change is shown, not described: before and after screenshots side by side, plus one or two sentences naming exactly what changed ([factory/ui-shots.md](factory/ui-shots.md)). A new section or state goes into `dashboard/ui-shots.screens.mjs`.
 - One message, one label. Routine progress goes to the digest, not to chat.
 
 ## Merging
+- **Never push to `main`**: every change goes through a pull request. GitHub does not enforce this here, you do. Before the first commit read the skill [working-with-code](.claude/skills/working-with-code/SKILL.md).
 - Never merge your own PR and never enable auto-merge. The `ai-review` workflow reviews and merges (see `factory/review-policy.md`).
 - Never add the `decision:approved` label. On `status:changes-requested`, fix and push to the same branch.
 - Changes to `.github/`, `factory/review-policy.md`, `factory/pipeline.yaml`, `factory/gates.md` always go to Sergey. Don't touch them in a PR that should merge on its own.
@@ -26,3 +28,7 @@
 ## Records
 - Decisions: `docs/decisions/NNNN-*.md`. Setup stories with pitfalls: `docs/playbooks/`.
 - Update `factory/status.json` in the same PR when project status changes.
+
+## Factory memory
+- Learned something on a product that would help other products? Open a `lesson` issue ([factory/memory.md](factory/memory.md)). Never add it to the factory's rules yourself: Sergey decides which lessons and research conclusions become part of the factory.
+- `factory/memory/practices.yaml` holds only what he accepted, with the date of his decision.
