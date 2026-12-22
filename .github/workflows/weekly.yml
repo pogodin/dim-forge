@@ -25,6 +25,7 @@ env:
 
 jobs:
   weekly:
+    if: vars.FACTORY_AGENTS != 'off'   # one off switch for all agents: factory/memory.md
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -45,7 +46,7 @@ jobs:
       - name: Write the review and the bets
         id: ai
         continue-on-error: true   # on failure the fallback model tries next
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           github_token: ${{ github.token }}
           allowed_bots: 'github-actions[bot]'   # scheduled runs are started by this bot, not by a person
@@ -62,7 +63,7 @@ jobs:
         id: ai_fallback
         if: steps.ai.outcome == 'failure' || !steps.ai.outputs.structured_output
         continue-on-error: true   # if this fails too, a plain metrics review is published
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           github_token: ${{ github.token }}
           allowed_bots: 'github-actions[bot]'   # scheduled runs are started by this bot, not by a person
