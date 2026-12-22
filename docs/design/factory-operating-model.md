@@ -277,14 +277,14 @@ flowchart LR
 
 ### 6.2 Autonomy ladder
 
-Today a decision either goes to Sergey or it does not. The ladder adds two steps in between and makes "the lights go off loop by loop" an explicit, reversible mechanism.
+The factory helps Sergey as much as it can; it does not run on its own (his words, 2026-12-22). He is present, and everything with high impact goes through him: where the product goes, what it does, what it looks like, money, and the large technical choices. For those the factory does the homework (competitors, problems, ideas, each with a source and an expected effect) and he gives the resolution. The ladder exists for the rest: routine, reversible work that would only waste his attention.
 
 <!-- spec: covers=factory/autonomy.yaml -->
 <!-- map: autonomy -->
 ```mermaid
 flowchart TB
   D["A decision is needed"] --> Q1{"Can it be undone<br/>cheaply?"}
-  Q1 -->|"no"| L0["L0 Sergey decides<br/>card, work waits"]
+  Q1 -->|"no"| L0["L0 Sergey decides<br/>card, work waits.<br/>Direction, features, look,<br/>money, architecture:<br/>always here"]
   Q1 -->|"yes"| Q2{"Changes direction,<br/>cost, security or<br/>what users see?"}
   Q2 -->|"yes, large"| L0
   Q2 -->|"yes, small"| L1["L1 Agent decides, Sergey can veto<br/>card with a default, proceeds after 24 h"]
@@ -298,7 +298,8 @@ flowchart TB
 - Each **decision type** (for example "clarify a spec rule", "add a dependency", "change dashboard wording") has a level in `factory/autonomy.yaml`.
 - Promotion is itself a card: "this type was decided 10 times, you agreed every time; stop asking?"
 - An incident traced to a decision type demotes it one level automatically.
-- L0 is fixed for: money, security and access, store releases, irreversible data changes, and the factory's own review rules.
+- L0 is fixed for: direction, product behaviour, screens and layout, architecture, money, security and access, store releases, irreversible data changes, and the factory's own review rules. These are never proposed for promotion.
+- The L1 veto timer is not built and stays off until Sergey asks for it: nothing goes ahead because he was silent.
 
 ### 6.3 When Sergey is away
 
@@ -439,7 +440,8 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 |---|---|
 | One session for factory and app | Mixed context, mixed priorities; factory work is always displaced by product urgency. |
 | An orchestration framework (agent swarm platform) | Adds a system to maintain. GitHub (issues, PRs, Actions) already gives queue, trail and isolation. Revisit at 3+ products. |
-| Fully dark: no human cards at all | Cheap checks for direction and taste do not exist yet. The ladder moves there step by step. |
+| Fully dark: no human cards at all | Not a goal. Sergey decides direction, features, look, money and architecture; the factory prepares those decisions and carries them out. |
+| The factory starts and builds a product by itself | Not a goal (Sergey, 2026-12-22). A new product is started by him, together with the factory. |
 | Spec in a separate repo | Stronger isolation from builders, but spec and code change together; a protected folder plus CI guard gives the isolation at lower cost. |
 | Gherkin for all scenarios | Readable but verbose; data tables for rules and Maestro flows for journeys are already in use and run directly. |
 | Diagram tools with manual drawing (Figma, draw.io) | Prettier, but invisible in diffs and agents cannot keep them current. |

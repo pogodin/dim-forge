@@ -55,3 +55,13 @@ The design document answers in full. This record lists the five choices in it th
 - The rollout order is in the design document, section 13. Each step is a separate small PR.
 - `factory/pipeline.yaml`, `factory/gates.md` and `factory/review-policy.md` are **not** changed by this record. They change in the rollout PRs, each of which is escalated on its own.
 - Token use grows (critic, digests, audits, drills). Cheaper models take routine roles; the usage log shows whether the Pro plan still fits.
+
+## Amendment, 2026-12-22: the factory helps, it does not run on its own
+
+Sergey clarified what he wants from D2. The factory is not meant to work by itself, now or later, and not to start a product from nothing. He is present. Decisions with high impact on the product, money, functionality and what he likes go through him. The factory's job there is to think of ideas, look at competitors and bring proposals; he gives the resolution.
+
+- **Before:** direction, product behaviour, layout and architecture were at L0 "for now" and could be promoted after 10 clean decisions. The text spoke of the lights going off loop by loop.
+- **After:** those four types are fixed at L0 with money, security, releases, irreversible data and the review rules. Promotion applies only to routine, reversible types. The L1 veto timer stays off until he asks for it.
+- **Trade-offs:** more cards for him than the original ladder would have produced over time. That is the point: these are the decisions he wants.
+- **Not changed:** two-AI merge of routine work, the digest, the dashboard, the weekly direction card (it already asks him to choose).
+
