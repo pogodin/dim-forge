@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "pr": 90,
+  "sha": "6ba0f8630116f02dbe5e81df8da9ffde441e1977",
+  "unchanged": 7,
+  "screens": [
+    {
+      "name": "decision-pictures-phone",
+      "title": "Decision card with pictures, phone",
+      "share": 0.00034,
+      "regions": [
+        {
+          "x": 0.4724,
+          "y": 0.9102,
+          "w": 0.2928,
+          "h": 0.0147
+        }
+      ],
+      "before": {
+        "file": "decision-pictures-phone-before.png",
+        "width": 362,
+        "height": 1770
+      },
+      "after": {
+        "file": "decision-pictures-phone-after.png",
+        "width": 362,
+        "height": 1770
+      }
+    }
+  ]
+}
