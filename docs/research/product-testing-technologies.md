@@ -7,7 +7,7 @@ Last updated: 2026-12-22. Prices are list prices read on that day.
 
 - **Yes, for both.** An Android emulator runs the real APK. An iPhone simulator runs a special simulator build of the same code, not the file that goes to the App Store.
 - **Both are free for a public repository**: GitHub's standard machines, macOS included, are "free and unlimited on public repositories" ([GitHub](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)).
-- **Maestro**, which gym-tracker already uses, is still the best fit: one readable scenario format for both platforms, open source, and usable by AI agents. On Android it works today; on iPhone our scenarios do not pass yet (section 6).
+- **Maestro**, which gym-tracker already uses, is still the best fit: one readable scenario format for both platforms, open source, and usable by AI agents. On Android it works today; on iPhone our scenarios first need labels in place of ids (section 6).
 - **No paid Apple account is needed until the app must be on real iPhones.**
 
 ## 1. Where an app can run
@@ -67,7 +67,7 @@ Run on GitHub's free machines from a throwaway branch of gym-tracker, with a rea
 | The APK Sergey installed (`51353b8`), on a virtual Pixel 6 | **Bug caught** in all 3 runs: the banner says "Signed in", Profile still offers "Sign in" |
 | The APK with the fix (gym-tracker#46) | First version of the check: passed in 2 of 3 runs, the first one failed on a lost tap. Final version: passed in 2 of 2, each on the first attempt ([run](https://github.com/pogodin/gym-tracker/actions/runs/50954290438)) |
 | The same check inside the pull request that adds it (gym-tracker#51) | Passed, 6 minutes on the emulator |
-| iPhone simulator, no Apple account | The app built in 3 minutes from a freshly generated project, installed and started. All 9 scenarios then failed on their first step, because Maestro did not find elements by the ids that work on Android. The cause is not known yet |
+| iPhone simulator, no Apple account | The app built in 3 minutes from a freshly generated project, installed and started. All 9 scenarios failed on their first step: they look for elements by HTML id, and Maestro did not find those on iPhone. A short scenario that looks for the visible label instead passed: it opened the app, tapped "Start workout" and saw the next screen ([run](https://github.com/pogodin/gym-tracker/actions/runs/50955794747)). So the app works there, and the scenarios need labels in place of ids |
 
 The full set of scenarios on the test build takes 13 to 18 minutes because there are more of them.
 

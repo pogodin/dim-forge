@@ -86,7 +86,7 @@ An AI agent that explores the app on a virtual phone and files what it finds is 
 | Install on one's own iPhone from a Mac, for 7 days | not needed |
 | TestFlight, App Store, most real-phone clouds | needed |
 
-Before the nightly run can start: make Maestro find the app's elements on iPhone (in the trial it did not, see the research note), regenerate the iPhone project (it still uses the retired CocoaPods), and replace the Android-only `back` step in the scenarios. Accounts on iPhone also need an iOS app registered in Firebase.
+Before the nightly run can start: let the scenarios find elements by visible or spoken label, because the HTML ids they use on Android were not found on iPhone (research note, section 6); regenerate the iPhone project (it still uses the retired CocoaPods), and replace the Android-only `back` step in the scenarios. Accounts on iPhone also need an iOS app registered in Firebase.
 
 ## 8. Running it safely
 
