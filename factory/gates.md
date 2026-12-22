@@ -4,7 +4,7 @@ A gate is a pull request with a `gate:*` label. Sergey's decision is made on tha
 
 | Gate | Label | What the PR contains | What Sergey checks |
 |---|---|---|---|
-| Spec | `gate:spec` | Spec changes in `spec/`: features, rules, acceptance scenarios | Is this what I want built? |
+| Spec | `gate:spec` | Spec changes in `spec/`: features, rules, acceptance scenarios | Is this what I want to have built? |
 | Architecture | `gate:architecture` | Architecture note, decision records, risks | Is the approach sound and affordable? |
 | Acceptance | `gate:acceptance` | Build links, test report, what changed | Does it work on my phones? |
 | Release | `gate:release` | Release notes, store listing, rollback plan | Ship it? |
