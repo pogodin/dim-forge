@@ -18,6 +18,7 @@ export interface Run { conclusion: string | null; created_at: string }
 /** A workflow that must start by itself, and how often. GitHub starts schedules late, sometimes hours late, so there is slack. */
 export interface Watched { file: string; name: string; everyHours: number; slackHours: number }
 export const WATCHED: Watched[] = [
+  // Keep in step with .github/workflows by hand: a test checks that every file here exists.
   { file: 'digest.yml', name: 'дайджест', everyHours: 24, slackHours: 12 },
   { file: 'memory.yml', name: 'память фабрики', everyHours: 24, slackHours: 12 },
   { file: 'audit.yml', name: 'аудит расхождений', everyHours: 7 * 24, slackHours: 24 },
@@ -43,7 +44,8 @@ export interface Facts {
 }
 
 export type State = 'measured' | 'partial' | 'none';
-export interface ExamRow { n: number; question: string; value: string; target: string; state: State }
+/** `note` is one more line under the value; `warn` marks it as something that needs a look. */
+export interface ExamRow { n: number; question: string; value: string; target: string; state: State; note?: string; warn?: boolean }
 export interface Exam { since: string; rows: ExamRow[] }
 
 const median = (xs: number[]) => {
@@ -140,8 +142,9 @@ export function examRows(f: Facts): ExamRow[] {
       value: `Записано проблем: ${f.problems}, открыто: ${f.problemsOpen}. Кто нашёл, человек или проверка, пока не отмечается`,
       target: 'Каждый дефект за 48 часов становится автоматической проверкой', state: 'partial' },
     { n: 5, question: 'Проверяющие всё ещё проверяют?',
-      value: `${drill ? `Последняя тревога: ${drill}` : 'Тревог ещё не было'}. Дайджест по расписанию: ${streak} ${streak === 1 ? 'успешный запуск' : 'успешных запусков'} подряд${sched ? `. ${sched}` : ''}`,
-      target: 'Тревоги 5 из 5, включая настоящие PR; 7 дней расписания подряд; ничего не опаздывает', state: drill && !late.length ? 'measured' : 'partial' },
+      value: `${drill ? `Последняя тревога: ${drill}` : 'Тревог ещё не было'}. Дайджест по расписанию: ${streak} ${streak === 1 ? 'успешный запуск' : 'успешных запусков'} подряд`,
+      target: 'Тревоги 5 из 5, включая настоящие PR; 7 дней расписания подряд; ничего не опаздывает', state: drill && !late.length ? 'measured' : 'partial',
+      ...(sched ? { note: sched, warn: late.length > 0 } : {}) },
     { n: 6, question: 'Сколько стоит одно влитое изменение?',
       value: merged
         ? `В деньгах не измерено. Косвенно: ${ru(f.reviewerRuns / merged)} запуска ревьюера на изменение${hours === null ? '' : `, ${ru(hours)} ч от открытия до слияния (медиана)`}`

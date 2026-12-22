@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Env } from './decisions';
-import { collectFacts, drillSummary, examRows, ideaCounts, lateSchedules, scheduledStreak, scheduleLine, type Facts, type Pull } from './exam';
+import { WATCHED, collectFacts, drillSummary, examRows, ideaCounts, lateSchedules, scheduledStreak, scheduleLine, type Facts, type Pull } from './exam';
 
 const env: Env = { GITHUB_TOKEN: 't', DECISION_SIGNING_KEY: 'k', REPOS: 'a/factory,a/app' };
 const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 });
@@ -40,6 +40,17 @@ describe('exam numbers', () => {
     expect(lateSchedules({ 'digest.yml': '2026-12-21T20:00:00Z' }, now).late).toEqual([{ name: 'дайджест', hours: 37 }]);
     expect(lateSchedules({ 'audit.yml': '2026-12-14T08:00:00Z' }, now).late).toEqual([{ name: 'аудит расхождений', hours: 217 }]);
     expect(lateSchedules({}, now)).toEqual({ late: [], never: [] });   // nothing could be read: say nothing
+  });
+  it('watches only workflow files that exist', () => {
+    const files = Object.keys(import.meta.glob('../../.github/workflows/*.yml', { query: '?raw' })).map((f) => f.split('/').pop());
+    for (const w of WATCHED) expect(files, w.file).toContain(w.file);
+  });
+  it('puts the schedule sentence on its own line of row 5, as a warning when something is late', () => {
+    const row = (f: Facts) => examRows(f).find((r) => r.n === 5)!;
+    expect(row(facts)).toMatchObject({ warn: false, note: 'Ещё ни разу не запускалось по расписанию: учебная тревога' });
+    const late = row({ ...facts, lastStarts: { 'digest.yml': '2026-12-21T20:00:00Z' } });
+    expect(late).toMatchObject({ warn: true, state: 'partial', note: 'Опаздывает по расписанию: дайджест (последний запуск 37 ч назад)' });
+    expect(row({ ...facts, lastStarts: {} }).note).toBeUndefined();
   });
   it('says it in one sentence', () => {
     const now = '2026-12-23T09:00:00Z';

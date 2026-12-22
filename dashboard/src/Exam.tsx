@@ -21,6 +21,7 @@ export default function Exam() {
           <li key={r.n} value={r.n}>
             <div className="exam-q">{r.question}</div>
             <div>{r.value} <span className={`muted exam-${r.state}`}>· {MARK[r.state]}</span></div>
+            {r.note && <div className={r.warn ? 'exam-warn' : 'muted'}>{r.warn ? '⚠ ' : ''}{r.note}</div>}
             <div className="muted">Цель на месяц: {r.target}</div>
           </li>
         ))}
