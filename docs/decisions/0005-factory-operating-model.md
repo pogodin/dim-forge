@@ -61,7 +61,7 @@ The design document answers in full. This record lists the five choices in it th
 Sergey clarified what he wants from D2. The factory is not meant to work by itself, now or later, and not to start a product from nothing. He is present. Decisions with high impact on the product, money, functionality and what he likes go through him. The factory's job there is to think of ideas, look at competitors and bring proposals; he gives the resolution.
 
 - **Before:** direction, product behaviour, layout and architecture were at L0 "for now" and could be promoted after 10 clean decisions. The text spoke of the lights going off loop by loop.
-- **After:** those four types are fixed at L0 with money, security, releases, irreversible data and the review rules. Promotion applies only to routine, reversible types. The L1 veto timer stays off until he asks for it.
+- **After:** those four types are fixed at L0 with money, security, releases, irreversible data and the review rules. Promotion applies only to routine, reversible types. The planned rule "the agent goes ahead with a small reversible choice if Sergey does not object within 24 hours" stays unbuilt: silence is never consent. It is built only if he asks for it.
 - **Trade-offs:** more cards for him than the original ladder would have produced over time. That is the point: these are the decisions he wants.
 - **Not changed:** two-AI merge of routine work, the digest, the dashboard, the weekly direction card (it already asks him to choose).
 

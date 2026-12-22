@@ -299,7 +299,7 @@ flowchart TB
 - Promotion is itself a card: "this type was decided 10 times, you agreed every time; stop asking?"
 - An incident traced to a decision type demotes it one level automatically.
 - L0 is fixed for: direction, product behaviour, screens and layout, architecture, money, security and access, store releases, irreversible data changes, and the factory's own review rules. These are never proposed for promotion.
-- The L1 veto timer is not built and stays off until Sergey asks for it: nothing goes ahead because he was silent.
+- One planned rule was never built: for small, reversible choices (the wording of a label, a free library) the agent would show Sergey its choice and go ahead if he did not object within 24 hours. It stays unbuilt. Silence is never consent: nothing goes ahead because he did not answer. If he later wants such small things to proceed without waiting for him, he says so and the rule is built then.
 
 ### 6.3 When Sergey is away
 

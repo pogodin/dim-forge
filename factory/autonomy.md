@@ -68,7 +68,7 @@ Generated from `autonomy.yaml`:
 | L0 cards (reviewer escalates, dashboard button, signed approval) | Live ([review policy](review-policy.md)) |
 | L3 (reviewer approves, PR merges) | Live |
 | L2 (reported in the digest) | Merges like L3 today; becomes visible when the daily digest ships |
-| L1 (veto window) | **Not live, and not planned until Sergey asks for it**: nothing goes ahead because he was silent. `l1_active: false`, L1 types are handled as L0. |
+| L1 ("go ahead unless Sergey objects within 24 hours") | **Not built.** One planned rule was never built: for small, reversible choices (the wording of a label, a free library) the agent would show Sergey its choice and go ahead if he did not object within 24 hours. It stays unbuilt. Silence is never consent: nothing goes ahead because he did not answer. If he later wants such small things to proceed without waiting for him, he says so and the rule is built then. Until then `l1_active: false` and L1 types are handled as L0. |
 | Counting clean decisions for promotion | Not live. Planned with the weekly review. |
 
 The reviewer's escalation rules in `.github/ai-review/reviewer-prompt.md` remain the source of truth for what is escalated **today**. This registry states where each type should be and will drive the reviewer once L1 ships; that change will be its own escalated PR.
