@@ -67,3 +67,8 @@ practices:
     needs: interface
     check: declared
     decided: "2026-12-22, his answers on pogodin/dim-forge#102 and pogodin/gym-tracker#76"
+  - id: P-12
+    rule: "A pull request that starts to conflict with main is reported to the agent that wrote it, by a script"
+    needs: agents
+    check: declared
+    decided: "2026-12-22, docs/proposals/2026-12-22-git-rules.md, part 2"
