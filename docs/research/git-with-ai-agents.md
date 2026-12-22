@@ -1,6 +1,6 @@
 # Rebase or merge: how agents should bring a pull request up to date
 
-Research date: 2026-12-22. Asked by Sergey: when `main` moved and a pull request conflicts, should the agent rebase or merge, and who decides that? Proposed rules: [Git rules](../proposals/2026-12-22-git-rules.md).
+Research date: 2026-12-22. Asked by Sergey: when `main` moved and a pull request conflicts, should the agent rebase or merge, and who decides that? Accepted rules: [Git rules](../proposals/2026-12-22-git-rules.md).
 
 ## Short answer
 
@@ -25,9 +25,9 @@ Limits of these numbers: in the rebase replay every stop was resolved automatica
 
 `docs/spec-trace.md` is no longer committed (gym-tracker#73), so the largest source of conflicts is already gone.
 
-**What is missing today:**
+**What was missing on that day:**
 
-- No written rule says whether to rebase or merge, so each agent chooses.
+- No written rule said whether to rebase or merge, so each agent chose (fixed by the rules above).
 - Nobody is told when a pull request starts to conflict. It shows only when the merge fails after an approval, or when a check never starts: GitHub does not run `pull_request` workflows while there is a conflict [1].
 
 ## What others say
