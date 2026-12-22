@@ -25,5 +25,6 @@ jobs:
       - name: Spec items follow the code they describe
         env:
           BASE_REF: ${{ github.base_ref }}
-          PR_BODY: ${{ github.event.pull_request.body }}
+          # Dependabot cannot write the line itself. Its pull requests only change versions.
+          PR_BODY: "${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'No spec impact: version update by Dependabot' || github.event.pull_request.body }}"
         run: python3 factory/scripts/spec_sync.py "origin/$BASE_REF"
