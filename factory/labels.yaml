@@ -15,6 +15,7 @@
 - { name: "needs-decision",     color: "fbca04", description: "AI reviewer escalated: Sergey decides (before/after on the PR and dashboard)" }
 - { name: "decision:approved",  color: "0e8a16", description: "Sergey approved the escalated change; the PR merges automatically" }
 - { name: "status:changes-requested", color: "e99695", description: "AI reviewer asked the author agent for changes" }
+- { name: "status:conflict",    color: "e99695", description: "Conflicts with main: the author agent merges main in (factory/conflicts.md)" }
 - { name: "problem",            color: "b60205", description: "Something went wrong or looks wrong: bug, spec gap or factory gap (factory/problems.md)" }
 - { name: "problem:product-bug",color: "e99695", description: "Triage: code disagrees with the spec" }
 - { name: "problem:spec-gap",   color: "e99695", description: "Triage: the spec did not say" }

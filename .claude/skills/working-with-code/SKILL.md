@@ -26,7 +26,7 @@ You settle this yourself, never ask Sergey whether to rebase or merge. Reasons a
 | The branch's pull request has landed and you use the branch again | Start it afresh from `main`; move commits that did not land with `git rebase --onto`. The only case for `--force-with-lease` |
 | A Dependabot pull request | Leave it, Dependabot rebases its own branches |
 
-**Update an open pull request** when it conflicts, or when `main` changed something it relies on (a function, a spec rule, a check). Not only because it is behind: every push starts the review again.
+**Update an open pull request** when it conflicts, or when `main` changed something it relies on (a function, a spec rule, a check). If both change the interface, always update, even without a conflict: "before" and "after" must both be taken again on the new `main` (Sergey, 2026-12-22). Not only because it is behind: every push starts the review again.
 
 **Resolving a conflict:**
 - Read why the other side changed, in its pull request. Keep the intent of both. Never take one whole side of a file to make the conflict go away.
