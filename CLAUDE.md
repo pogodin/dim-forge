@@ -27,3 +27,7 @@
 ## Records
 - Decisions: `docs/decisions/NNNN-*.md`. Setup stories with pitfalls: `docs/playbooks/`.
 - Update `factory/status.json` in the same PR when project status changes.
+
+## Factory memory
+- Learned something on a product that would help other products? Open a `lesson` issue ([factory/memory.md](factory/memory.md)). Never add it to the factory's rules yourself: Sergey decides which lessons and research conclusions become part of the factory.
+- `factory/memory/practices.yaml` holds only what he accepted, with the date of his decision.

@@ -23,6 +23,7 @@ A **dim software factory**: AI agents do the building, Sergey decides at four ga
 | [factory/pipeline.md](factory/pipeline.md) | The same pipeline explained for humans |
 | [factory/gates.md](factory/gates.md) | The four gates: labels, what Sergey sees, how to approve or send back |
 | [factory/autonomy.md](factory/autonomy.md) | Autonomy ladder: which decisions go to Sergey (L0), get a veto window (L1), a digest line (L2) or nothing (L3); registry in `autonomy.yaml` |
+| [factory/memory.md](factory/memory.md) | Factory memory: lessons from products, Sergey's weekly choice of which become practices, and the daily check that products follow the accepted ones |
 | [factory/problems.md](factory/problems.md) | How problems are reported (`problem` issues), sorted and closed with a lesson |
 | [factory/ideas.md](factory/ideas.md) | Idea bank: `idea` issues feeding the weekly direction card |
 | [factory/scout.md](factory/scout.md) | Product scout: once a month reads competitors, reviews and forums and brings Sergey scored proposals to pick from |

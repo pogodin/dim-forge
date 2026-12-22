@@ -1,0 +1,27 @@
+# Practices Sergey accepted for every product of the factory. Nothing gets in here without his decision:
+# proposals wait in docs/proposals/ or as `lesson` issues (factory/memory.md).
+# Checked daily by factory/memory/check.py.
+#
+# needs:    applies only to products with this capability (factory/memory/products/<name>.yaml); empty = all.
+# check:    a function in check.py that finds the answer by itself, or
+#           declared = the product file names the place that implements it and the script sees that it is still there.
+# decided:  when Sergey accepted it, and where it was proposed.
+capabilities:
+  modules: Has code split into modules with limits between them
+  agents: AI agents work in its CI
+
+practices:
+  - id: P-1
+    rule: "Limits between code modules are enforced by a tool, not only by a document"
+    needs: modules
+    check: declared
+    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 5.3"
+  - id: P-2
+    rule: "Documents and diagrams are tied to the code they describe, and CI fails when they lag behind"
+    check: declared
+    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 5.3"
+  - id: P-3
+    rule: "Agents working in CI have a spending limit and an off switch"
+    needs: agents
+    check: agent_limits     # a time limit stands in for a spending limit; the switch is a repository variable
+    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 5.4"

@@ -1,0 +1,54 @@
+name: memory
+# Factory memory (factory/memory.md). No AI, and product code is only read.
+#  - Daily: compares every product with the practices Sergey accepted; one issue per product with what is missing.
+#  - Fridays: asks Sergey which lessons from products should become factory rules.
+on:
+  schedule:
+    - cron: '30 14 * * *'    # daily, before the digest
+    - cron: '45 14 * * 5'    # Fridays, before the weekly review
+  workflow_dispatch:
+    inputs:
+      job: { description: 'check or lessons', default: check, required: true }
+
+concurrency: { group: memory, cancel-in-progress: false }
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+
+jobs:
+  check:
+    if: github.event.schedule == '30 14 * * *' || inputs.job == 'check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: pip install --quiet pyyaml
+      - name: Compare every product with the accepted practices
+        run: |
+          for file in factory/memory/products/*.yaml; do
+            name=$(basename "$file" .yaml)
+            dir=.
+            if [ "$name" != "${REPO#*/}" ]; then
+              dir="$RUNNER_TEMP/$name"
+              git clone --quiet --depth 1 "https://github.com/$(sed -n 's/^repo: *//p' "$file").git" "$dir"
+            fi
+            python3 factory/memory/check.py "$name" "$dir" > "$RUNNER_TEMP/$name.json"
+          done
+          python3 factory/memory/publish.py check "$RUNNER_TEMP"/*.json
+
+  lessons:
+    if: github.event.schedule == '45 14 * * 5' || inputs.job == 'lessons'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - name: Ask Sergey about waiting lessons
+        run: |
+          python3 factory/memory/publish.py lessons $(sed -n 's/^repo: *//p' factory/memory/products/*.yaml)
