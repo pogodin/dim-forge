@@ -15,7 +15,31 @@ Only rules Sergey accepted, or that an accepted decision already contains. Add o
 2. **Never merge your own pull request**, enable auto-merge or add `decision:approved`. The `ai-review` workflow reviews and merges ([review policy](../../../factory/review-policy.md)).
 3. **Never weaken a check to get it green.** Do not skip, delete or loosen a test. Fix the cause, or say why the test is wrong.
 
-A deliberate conflict to test the conflict watcher.
+## Keeping up with `main` (2026-12-22)
+
+You settle this yourself, never ask Sergey whether to rebase or merge. Reasons and numbers: [research](../../../docs/research/git-with-ai-agents.md).
+
+| Situation | Do |
+|---|---|
+| Nothing pushed yet | `git fetch origin main && git rebase origin/main` |
+| Pushed, or the pull request is open | `git fetch origin main && git merge origin/main`. No rebase, no force push |
+| The branch's pull request has landed and you use the branch again | Start it afresh from `main`; move commits that did not land with `git rebase --onto`. The only case for `--force-with-lease` |
+| A Dependabot pull request | Leave it, Dependabot rebases its own branches |
+
+**Update an open pull request** when it conflicts, or when `main` changed something it relies on (a function, a spec rule, a check). If both change the interface, always update, even without a conflict: "before" and "after" must both be taken again on the new `main` (Sergey, 2026-12-22). Not only because it is behind: every push starts the review again.
+
+**Push refused?** The branch has a commit you don't have, for example a script merged `main` in to take the pictures again. Fetch your branch, merge it and push again. Never force.
+
+**Resolving a conflict:**
+- Read why the other side changed, in its pull request. Keep the intent of both. Never take one whole side of a file to make the conflict go away.
+- Generated files and lockfiles are not merged by hand: resolve their sources and run the generator or package manager again.
+- Two migrations with the same number: renumber the one that has not landed.
+- The merge commit holds only the resolution. Run the tests again after it.
+- If the two changes want opposite behaviour, stop and ask Sergey: that is a product decision.
+
+**Fewer conflicts:** keep pull requests small and short-lived, and look at the open ones for the same files before you start. Do not commit a generated file that CI can rebuild and check. Undo a mistake on `main` with a revert pull request, never by rewriting history.
+
+Test line, never merged.
 
 ## Before you open it
 

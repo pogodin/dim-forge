@@ -8,3 +8,4 @@ declared:   # practice: a file in the product, and text outside comments that mu
   P-8: { path: src/data/migrations.lock.test.ts, contains: "toEqual(LOCKED)" }
   P-9: { path: src/sync/versions.test.ts, contains: "two app versions on one account" }
   P-11: { path: .github/workflows/ai-review.yml, contains: "get-shots.sh ui-pictures" }
+  P-12: { path: .github/workflows/conflicts.yml, contains: ".github/conflicts/watch.py" }
