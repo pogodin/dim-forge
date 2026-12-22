@@ -39,13 +39,16 @@ Every day the check compares each product with the practices that apply to it:
 
 | Result | Meaning |
 |---|---|
-| ok | A script looked and it is there |
+| ok | A script looked and it is there. Three practices work this way: limits on agents, the lock on `main` (asked from GitHub) and pinned tools in CI |
 | declared | The product file names the place that implements it, and the text is still there. This does not prove that it works well |
 | missing | Listed in one issue per product, labelled `problem` and `problem:factory-gap`, updated in place and closed when nothing is missing |
 
-A new product starts with a file here. What the first check lists is its first work.
+A new product starts with a file here. What the first check lists is its first work. For the lock on `main`, Sergey imports [`protect-main-ruleset.json`](../ops/github/protect-main-ruleset.json) in the repository's settings; adjust the required checks to the product's CI first.
+
+The practices are summed up for daily work in the skill [working-with-code](../.claude/skills/working-with-code/SKILL.md). Before outside users come, a product also passes [before-first-users.md](before-first-users.md).
 
 ## Limits
 
+- Product repositories are cloned without a login, so a private product cannot be checked yet.
 - The check reports. It does not block a merge, and nothing starts an agent when an issue appears: it waits for the next working session.
 - Lessons are written by agents who notice them. The weekly drift audit and closed `problem` issues are good places to look, but no script finds lessons by itself.
