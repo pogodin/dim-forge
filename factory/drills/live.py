@@ -53,10 +53,12 @@ ST_ESCALATED = "Needs Sergey's decision"
 ST_APPROVED = "AI approved"
 ST_APPROVED_WAITING = "AI approved, waiting for checks"
 ST_APPROVED_CI_FAILED = "AI approved, but checks failed"
+ST_NOT_READY = "Not ready for a decision"   # escalated, but the card is held back while checks are red
 ST_NO_VERDICT = "AI reviewer returned no verdict"
-ACT_SH_TEXTS = [ST_CHANGES, ST_ESCALATED, ST_APPROVED, ST_APPROVED_WAITING, ST_APPROVED_CI_FAILED, ST_NO_VERDICT]
+ACT_SH_TEXTS = [ST_CHANGES, ST_ESCALATED, ST_APPROVED, ST_APPROVED_WAITING, ST_APPROVED_CI_FAILED, ST_NOT_READY, ST_NO_VERDICT]
 MARK_CHANGES = "<!-- ai-review:changes -->"
 MARK_DECISION = "<!-- ai-review:decision "
+MARK_NOT_READY = "<!-- ai-review:not-ready -->"
 MARK_APPROVED = "**AI review: approved.**"
 FORCED = "_Automatic rule:"
 
@@ -94,7 +96,7 @@ def classify(state: str, description: str, merged: bool):
         return "merged"
     if description == ST_CHANGES:
         return "changes"
-    if description == ST_ESCALATED:
+    if description in (ST_ESCALATED, ST_NOT_READY):
         return "escalate"
     if description == ST_APPROVED_CI_FAILED:
         return "approved-ci-failed"
@@ -215,7 +217,7 @@ def wait_for_round(repo: str, number: int, sha: str, since: str) -> dict:
     if not end:
         return {"end": "timeout", "verdict": None, "findings": [], "forced": False, "summary": None}
     comments = [c for c in gh("GET", f"repos/{repo}/issues/{number}/comments?per_page=100") or []
-                if c["created_at"] >= since and any(m in c["body"] for m in (MARK_CHANGES, MARK_DECISION, MARK_APPROVED))]
+                if c["created_at"] >= since and any(m in c["body"] for m in (MARK_CHANGES, MARK_DECISION, MARK_NOT_READY, MARK_APPROVED))]
     body = comments[-1]["body"] if comments else ""
     return {"end": end, "verdict": verdict_of(end), "findings": parse_findings(body), "forced": FORCED in body,
             "summary": None}

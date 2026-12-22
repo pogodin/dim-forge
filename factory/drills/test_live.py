@@ -34,7 +34,7 @@ class Guard(unittest.TestCase):
         act = (ROOT / ".github/ai-review/act.sh").read_text()
         for text in live.ACT_SH_TEXTS:
             self.assertIn(f'"{text}"', act.replace("$NEEDS_SERGEY", live.ST_ESCALATED), text)
-        for mark in (live.MARK_CHANGES, live.MARK_DECISION, live.MARK_APPROVED, live.FORCED):
+        for mark in (live.MARK_CHANGES, live.MARK_DECISION, live.MARK_NOT_READY, live.MARK_APPROVED, live.FORCED):
             self.assertIn(mark, act, mark)
 
 
@@ -51,6 +51,7 @@ class Reading(unittest.TestCase):
     def test_round_end_from_status(self):
         self.assertEqual(live.classify("failure", live.ST_CHANGES, False), "changes")
         self.assertEqual(live.classify("pending", live.ST_ESCALATED, False), "escalate")
+        self.assertEqual(live.classify("failure", live.ST_NOT_READY, False), "escalate")
         self.assertEqual(live.classify("failure", live.ST_APPROVED_CI_FAILED, False), "approved-ci-failed")
         self.assertEqual(live.classify("success", live.ST_APPROVED, True), "merged")
         self.assertEqual(live.classify("error", live.ST_NO_VERDICT, False), "no-verdict")
