@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "pr": 121,
+  "sha": "d5f359205f2ea78f62b1d7cf4759e50a2b3e503d",
+  "unchanged": 10,
+  "screens": [
+    {
+      "name": "exam-late",
+      "title": "Factory exam, a scheduled job is late",
+      "share": 0.12396,
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.7551,
+          "w": 1,
+          "h": 0.2449
+        }
+      ],
+      "before": {
+        "file": "exam-late-before.png",
+        "width": 1192,
+        "height": 358
+      },
+      "after": {
+        "file": "exam-late-after.png",
+        "width": 1192,
+        "height": 396
+      }
+    },
+    {
+      "name": "exam-phone",
+      "title": "Factory exam, phone",
+      "share": 0.07653,
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.7887,
+          "w": 1,
+          "h": 0.2113
+        }
+      ],
+      "before": {
+        "file": "exam-phone-before.png",
+        "width": 362,
+        "height": 753
+      },
+      "after": {
+        "file": "exam-phone-after.png",
+        "width": 362,
+        "height": 795
+      }
+    },
+    {
+      "name": "exam",
+      "title": "Factory exam",
+      "share": 0.07391,
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.7889,
+          "w": 1,
+          "h": 0.2111
+        }
+      ],
+      "before": {
+        "file": "exam-before.png",
+        "width": 1192,
+        "height": 358
+      },
+      "after": {
+        "file": "exam-after.png",
+        "width": 1192,
+        "height": 379
+      }
+    }
+  ]
+}
