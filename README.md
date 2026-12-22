@@ -22,7 +22,7 @@ A **dim software factory**: AI agents do the building, Sergey decides at four ga
 | [factory/pipeline.yaml](factory/pipeline.yaml) | Machine-readable pipeline: stages, gates, agents, checks |
 | [factory/pipeline.md](factory/pipeline.md) | The same pipeline explained for humans |
 | [factory/gates.md](factory/gates.md) | The four gates: labels, what Sergey sees, how to approve or send back |
-| [factory/autonomy.md](factory/autonomy.md) | Autonomy ladder: which decisions go to Sergey (L0), get a veto window (L1), a digest line (L2) or nothing (L3); registry in `autonomy.yaml` |
+| [factory/autonomy.md](factory/autonomy.md) | Who decides what: critical decisions go to Sergey, the rest the agents decide and report or decide silently; the six tests for "critical"; registry in `autonomy.yaml` |
 | [.claude/skills/working-with-code/](.claude/skills/working-with-code/SKILL.md) | Skill with the accepted rules for changing code; agents read it before the first commit |
 | [factory/before-first-users.md](factory/before-first-users.md) | Checklist a product passes before people outside the project use it |
 | [factory/memory.md](factory/memory.md) | Factory memory: lessons from products, Sergey's weekly choice of which become practices, and the daily check that products follow the accepted ones |

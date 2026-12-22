@@ -172,7 +172,7 @@ A share of scenarios is **holdout**: builders see only pass or fail, never the c
 | Lane | Example | Spec work | Sergey |
 |---|---|---|---|
 | Fix | Code disagrees with an existing rule | Add the scenario that caught it | Digest only |
-| Clarify | A rule was ambiguous; meaning unchanged | Tighten the rule, add scenarios | Digest, can veto (see 6.2) |
+| Clarify | A rule was ambiguous; meaning unchanged | Tighten the rule, add scenarios | Digest line; he can overturn it (see 6.2) |
 | Feature | New or changed behaviour | Full lifecycle above | Spec card |
 | Foundation | New service, storage, data flow | Spec + architecture note + diagrams | Architecture card |
 
@@ -277,32 +277,30 @@ flowchart LR
 
 ### 6.2 Autonomy ladder
 
-Today a decision either goes to Sergey or it does not. The ladder adds two steps in between and makes "the lights go off loop by loop" an explicit, reversible mechanism.
+The factory helps Sergey as much as it can; it does not run on its own, and it does not ask him about small things (his words, 2026-12-22). Critical decisions are his: where the product goes, what it does, what it looks like, money, the large technical choices. For those the factory does the homework (competitors, problems, ideas, each with a source and an expected effect) and he gives the resolution. Everything else the agents decide themselves and tell him.
 
 <!-- spec: covers=factory/autonomy.yaml -->
 <!-- map: autonomy -->
 ```mermaid
 flowchart TB
-  D["A decision is needed"] --> Q1{"Can it be undone<br/>cheaply?"}
-  Q1 -->|"no"| L0["L0 Sergey decides<br/>card, work waits"]
-  Q1 -->|"yes"| Q2{"Changes direction,<br/>cost, security or<br/>what users see?"}
-  Q2 -->|"yes, large"| L0
-  Q2 -->|"yes, small"| L1["L1 Agent decides, Sergey can veto<br/>card with a default, proceeds after 24 h"]
-  Q2 -->|"no"| Q3{"New kind of decision<br/>for this factory?"}
-  Q3 -->|"yes"| L2["L2 Agent decides,<br/>reported in digest"]
-  Q3 -->|"no"| L3["L3 Silent<br/>visible in history only"]
-  L1 -.->|"10 clean in a row: propose promotion"| L2
-  L2 -.->|"an incident: demote"| L1
+  D["A decision is needed"] --> Q1{"Critical?<br/>hard to undo, costs money,<br/>changes the product or its direction,<br/>large technical choice,<br/>security, factory rules"}
+  Q1 -->|"yes, or in doubt"| OWN["Sergey decides<br/>card with options and a recommendation,<br/>the work waits"]
+  Q1 -->|"no"| Q2{"Would Sergey or users<br/>notice the result?"}
+  Q2 -->|"yes"| REP["Agent decides and does it<br/>one line in the daily digest"]
+  Q2 -->|"no"| SIL["Agent decides<br/>visible in history only"]
+  CHK["Checked three times:<br/>the author names the type,<br/>the independent reviewer verifies it,<br/>protected paths always go to Sergey"] -.-> Q1
+  REP -.->|"Sergey overturns it, or an incident:<br/>that type becomes his"| OWN
 ```
 
-- Each **decision type** (for example "clarify a spec rule", "add a dependency", "change dashboard wording") has a level in `factory/autonomy.yaml`.
-- Promotion is itself a card: "this type was decided 10 times, you agreed every time; stop asking?"
-- An incident traced to a decision type demotes it one level automatically.
-- L0 is fixed for: money, security and access, store releases, irreversible data changes, and the factory's own review rules.
+- Each **decision type** (for example "clarify a spec rule", "add a dependency", "change dashboard wording") has a level in `factory/autonomy.yaml`: **owner**, **report** or **silent**. The six tests for "critical" and the full list are in [autonomy.md](../../factory/autonomy.md).
+- No agent decides alone that its own change is small: the author names the type, the independent reviewer verifies it, and a fixed list of paths always goes to Sergey.
+- A reported decision can be overturned after the fact; that type then becomes his. An incident traced to a type moves it one level stricter.
+- Loosening a level is always his decision. Direction, product behaviour, screens and layout, architecture, money, security and access, releases, irreversible data changes and the factory's own review rules never move.
+- There is no "go ahead unless Sergey objects in 24 hours" level. Small choices are the agent's; critical ones wait for him.
 
 ### 6.3 When Sergey is away
 
-Work that needs an L0 card waits; everything else continues. Agents pick the next item that is not blocked. After 24 hours of waiting, cards are re-ranked so the most blocking one is first. Nothing irreversible ever proceeds on a timeout.
+Work that needs a card from Sergey waits; everything else continues. Agents pick the next item that is not blocked. After 24 hours of waiting, cards are re-ranked so the most blocking one is first. Nothing irreversible ever proceeds on a timeout.
 
 ## 7. Direction: deciding what to build
 
@@ -424,7 +422,7 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 1. ~~Accept or amend this model (decision 0005).~~ Done 2026-12-21.
 2. `spec-lint` and traceability check in the product CI; spec critic role added to the spec stage.
 3. ~~Daily digest; Map section on the dashboard rendering these diagrams.~~ Done: [digest.md](../../factory/digest.md), dashboard sections "Что изменилось" and "Карта".
-4. ~~`factory/autonomy.yaml` with current levels~~ (done: [autonomy.md](../../factory/autonomy.md)); the L1 "veto by default" card type (not yet).
+4. ~~`factory/autonomy.yaml` with current levels~~ (done: [autonomy.md](../../factory/autonomy.md)); the "veto by default" card type was dropped on 2026-12-22 (see 6.2).
 5. ~~`problem` and `idea` labels and triage; the incident loop documented.~~ Done: [problems.md](../../factory/problems.md), [ideas.md](../../factory/ideas.md).
 6. Robot user on the Android build, daily.
 7. Weekly loop: ~~kaizen review, direction card~~ (done: [weekly.md](../../factory/weekly.md)); ~~drift audit~~ (done: [audit.md](../../factory/audit.md)); sampled audit of merged PRs (not yet).
@@ -439,7 +437,8 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 |---|---|
 | One session for factory and app | Mixed context, mixed priorities; factory work is always displaced by product urgency. |
 | An orchestration framework (agent swarm platform) | Adds a system to maintain. GitHub (issues, PRs, Actions) already gives queue, trail and isolation. Revisit at 3+ products. |
-| Fully dark: no human cards at all | Cheap checks for direction and taste do not exist yet. The ladder moves there step by step. |
+| Fully dark: no human cards at all | Not a goal. Sergey decides direction, features, look, money and architecture; the factory prepares those decisions and carries them out. |
+| The factory starts and builds a product by itself | Not a goal (Sergey, 2026-12-22). A new product is started by him, together with the factory. |
 | Spec in a separate repo | Stronger isolation from builders, but spec and code change together; a protected folder plus CI guard gives the isolation at lower cost. |
 | Gherkin for all scenarios | Readable but verbose; data tables for rules and Maestro flows for journeys are already in use and run directly. |
 | Diagram tools with manual drawing (Figma, draw.io) | Prettier, but invisible in diffs and agents cannot keep them current. |

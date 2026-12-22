@@ -55,3 +55,17 @@ The design document answers in full. This record lists the five choices in it th
 - The rollout order is in the design document, section 13. Each step is a separate small PR.
 - `factory/pipeline.yaml`, `factory/gates.md` and `factory/review-policy.md` are **not** changed by this record. They change in the rollout PRs, each of which is escalated on its own.
 - Token use grows (critic, digests, audits, drills). Cheaper models take routine roles; the usage log shows whether the Pro plan still fits.
+
+## Amendment, 2026-12-22: who decides what
+
+Sergey clarified what he wants from D2, in two steps on the same day.
+
+First: the factory is not meant to work by itself, now or later, and not to start a product from nothing. Decisions with high impact on the product, money, functionality and what he likes go through him. The factory thinks of ideas, looks at competitors and brings proposals; he gives the resolution.
+
+Second, on the first version of this amendment: that must not mean he approves every small choice. He expects reasonable autonomy: the factory decides what is not critical by itself, and a mechanism separates the two.
+
+- **Before:** four levels. Direction, product behaviour, layout and architecture were Sergey's "for now" and could be handed to agents after 10 clean approvals. A middle level let the agent go ahead if he did not object within 24 hours (never built; such choices waited for him instead). The text spoke of the lights going off loop by loop.
+- **After:** three levels. **owner**: Sergey decides, the work waits. **report**: the agent decides and tells him in the digest. **silent**: the agent decides. Six tests say what is critical (hard to undo, money, the product and its direction, large technical choices, security, the factory's rules); the four product-shaping types are fixed with him. The former middle level's types (wording, a spec clarification that keeps the meaning, a free library, a factory convention) are now the agent's, reported. Three checks apply the split: the author names the type, the independent reviewer verifies it, protected paths always go to him.
+- **Trade-offs:** a small visible choice (a wording, a library) is now made without him and he learns of it afterwards; if he dislikes it, undoing it costs rework. Wrong sorting is possible; the reviewer, the protected paths and the fire drills are the guard.
+- **Alternatives:** 1. Everything visible goes to him (he rejected this: too many small questions). 2. Keep the 24-hour veto card (asks for his attention and then does not wait for it).
+- **Not changed:** two-AI merge of routine work, the digest, the dashboard, the weekly direction card.
