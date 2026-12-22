@@ -1,4 +1,4 @@
-<!-- spec: covers=factory/ui-shots/**,.github/ai-review/get-shots.sh,.github/workflows/ui-shots.yml,dashboard/server/shots.ts,dashboard/src/Shots.tsx,dashboard/src/shotText.ts,dashboard/ui-shots.screens.mjs -->
+<!-- spec: covers=factory/ui-shots/**,.github/ai-review/get-shots.sh,.github/ai-review/captions.sh,.github/ai-review/refresh_shots.py,.github/workflows/ui-shots-refresh.yml,.github/workflows/ui-shots.yml,dashboard/server/shots.ts,dashboard/src/Shots.tsx,dashboard/src/shotText.ts,dashboard/ui-shots.screens.mjs -->
 # Before/after screenshots of interface changes
 
 Sergey, 2026-12-22: when a change touches the interface, do not describe it in text. Show the screen before and the screen after, side by side, and say exactly what changed, because two close screenshots can look the same.
@@ -12,8 +12,18 @@ Sergey, 2026-12-22: when a change touches the interface, do not describe it in t
 1. **Take.** On every pull request that touches files able to change a screen, `ui-shots.yml` builds the base and the pull request, opens the screens listed in the product's screens config in both, with the same demo data, a fixed clock where the app shows time, and repeatable random values.
 2. **Compare.** `ui-shots.mjs` compares the two pictures of each screen pixel by pixel. Unchanged screens are dropped. On changed ones it records the places that differ, at most four frames.
 3. **Store.** The pictures and `manifest.json` go to the `ui-shots` branch of the same repository, under `pr-<number>/<commit>/`. A new push replaces the pictures of that pull request.
-4. **Describe.** The AI reviewer waits for the `ui-shots` check (`.github/ai-review/get-shots.sh`, at most 25 minutes, usually a few), looks at each pair and writes `ui_changes` in its decision: per screen, what exactly is different in the two pictures (in English and Russian).
+4. **Describe.** The AI reviewer waits for the `ui-shots` check (`.github/ai-review/get-shots.sh`, at most 25 minutes, usually a few), looks at each pair and writes `ui_changes` in its decision: per screen, what exactly is different in the two pictures (in English and Russian). A script checks that every changed screen has its words (`captions.sh`). If some are missing, the AI is asked once more, only for them; if they are still missing, there is no card.
 5. **Show.** The decision card on the dashboard puts the pair right after the problem: "Было" and "Станет" side by side, also on a phone, changes framed, and "Что поменялось" underneath. A tap opens one picture large, with a switch between the two. The "Было / Станет" text is left out when there are pictures. More than three screens: the rest is folded.
+
+## When main moves
+
+Sergey, 2026-12-22: when two pull requests change the interface and one is merged, both pictures of the other are out of date and must be taken again against what is in `main` now.
+
+- **Somebody pushes** (for example after a conflict): both pictures are taken again, against the current `main`.
+- **Nobody pushes**: after every merge `ui-shots-refresh.yml` looks up which screens it changed. Every open pull request with one of the same screens gets `main` merged in. That is a new commit, so the old card goes away, both pictures are taken again and the review starts over. A comment tells the author agent.
+- A pull request that conflicts is skipped. Its author merges `main` in, and that push takes the pictures.
+
+Known limits: a pull request that merges within seconds of the other one is not caught, and neither is a change that shows on a screen only together with the other pull request.
 
 ## What fails the check
 
