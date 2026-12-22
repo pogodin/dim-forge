@@ -28,6 +28,8 @@ You settle this yourself, never ask Sergey whether to rebase or merge. Reasons a
 
 **Update an open pull request** when it conflicts, or when `main` changed something it relies on (a function, a spec rule, a check). If both change the interface, always update, even without a conflict: "before" and "after" must both be taken again on the new `main` (Sergey, 2026-12-22). Not only because it is behind: every push starts the review again.
 
+**Push refused?** The branch has a commit you don't have, for example a script merged `main` in to take the pictures again. Fetch your branch, merge it and push again. Never force.
+
 **Resolving a conflict:**
 - Read why the other side changed, in its pull request. Keep the intent of both. Never take one whole side of a file to make the conflict go away.
 - Generated files and lockfiles are not merged by hand: resolve their sources and run the generator or package manager again.
