@@ -1,7 +1,7 @@
 # Proposals: engineering practices for every product
 
 Date: 2026-12-22. Status: **proposed; only what is listed under "Decisions so far" is accepted.** Sergey decides, by group or by single item, what becomes part of the factory.
-Decisions so far: group 5 accepted for development on 2026-12-22 ([0007](../decisions/0007-factory-memory.md)); groups 1 to 4 are being discussed one by one.
+Decisions so far: group 5 accepted for development on 2026-12-22 ([0007](../decisions/0007-factory-memory.md)); from group 1, the free lock on `main` for product repositories (1.2) accepted the same day, while private dim-forge follows a written rule instead of a paid plan; the rest is being discussed one by one.
 Sources and evidence: [research note](../research/engineering-practices-with-ai.md). Reviewed by an independent model, which removed four items and added three.
 How products are tested is proposed separately by the testing framework.
 
