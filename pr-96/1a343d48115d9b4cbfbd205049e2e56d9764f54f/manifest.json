@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "pr": 96,
+  "sha": "1a343d48115d9b4cbfbd205049e2e56d9764f54f",
+  "unchanged": 6,
+  "screens": [
+    {
+      "name": "decision-pictures-phone",
+      "title": "Decision card with pictures, phone",
+      "share": 0.00035,
+      "regions": [
+        {
+          "x": 0.4724,
+          "y": 0.9102,
+          "w": 0.2928,
+          "h": 0.0147
+        }
+      ],
+      "before": {
+        "file": "decision-pictures-phone-before.png",
+        "width": 362,
+        "height": 1770
+      },
+      "after": {
+        "file": "decision-pictures-phone-after.png",
+        "width": 362,
+        "height": 1770
+      }
+    },
+    {
+      "name": "decision-pictures",
+      "title": "Decision card with pictures",
+      "share": 0.00007,
+      "regions": [
+        {
+          "x": 0.1435,
+          "y": 0.958,
+          "w": 0.0889,
+          "h": 0.0104
+        }
+      ],
+      "before": {
+        "file": "decision-pictures-before.png",
+        "width": 1192,
+        "height": 2500
+      },
+      "after": {
+        "file": "decision-pictures-after.png",
+        "width": 1192,
+        "height": 2500
+      }
+    }
+  ]
+}
