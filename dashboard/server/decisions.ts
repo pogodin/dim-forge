@@ -3,6 +3,8 @@
 // Approvals are signed with DECISION_SIGNING_KEY, which agents don't have, so the ai-review
 // workflow can tell Sergey's dashboard approval from an agent adding the label (decision 0004).
 
+import { loadShots, type Shots } from './shots';
+
 export interface Env {
   GITHUB_TOKEN: string;          // fine-grained token: issues + pull requests write on REPOS
   DECISION_SIGNING_KEY: string;  // same value as the GitHub secret in each repo
@@ -35,6 +37,8 @@ export interface Decision {
   why_ru?: string;
   tradeoffs_ru?: string;
   alternatives_ru?: string;
+  /** What changed on each screen, in the words shown under its before/after pictures. */
+  ui_changes?: { screen: string; title_ru?: string; text?: string; text_ru?: string }[];
 }
 
 export interface PendingDecision {
@@ -49,6 +53,8 @@ export interface PendingDecision {
   /** Sergey already approved this exact commit and the merge is in progress (the label is still on).
    *  If the merge or the checks failed, the workflow removes the label and the buttons come back. */
   approved: boolean;
+  /** Before/after pictures of the screens this PR changes. */
+  shots?: Shots;
 }
 
 export const DEFAULT_REPOS = ['pogodin/dim-forge', 'pogodin/gym-tracker'];
@@ -134,7 +140,8 @@ export async function listPending(env: Env, f: Fetch = fetch): Promise<PendingDe
       const last = [...comments].reverse().find((c) => MARKER.test(c.body));
       const parsed = last ? parseDecisionComment(last.body) : null;
       if (!parsed || !last) continue;
-      out.push({ repo, pr: is.number, prTitle: is.title, url: is.html_url, sha: pull.head.sha, since: last.created_at, approved: approvedAt(comments, pull.head.sha) && hasLabel(is, 'decision:approved'), ...parsed });
+      const shots = await loadShots(gh, repo, is.number, pull.head.sha);
+      out.push({ repo, pr: is.number, prTitle: is.title, url: is.html_url, sha: pull.head.sha, since: last.created_at, approved: approvedAt(comments, pull.head.sha) && hasLabel(is, 'decision:approved'), shots, ...parsed });
     }
   }
   return out.sort((a, b) => a.since.localeCompare(b.since));

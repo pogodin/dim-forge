@@ -28,6 +28,7 @@ One message carries one label. If a status update contains a decision, split it:
 
 **Нужно решение**
 - Card format (Sergey, 2026-12-21): Проблема / Решение / Плюсы / Trade-offs (what we give up by choosing this option, not pros and cons) / Альтернативы (numbered, each with a short Плюс / Минус / Чем жертвуем) / optional Было / Станет / Совет ревьюера. Problem first, never the change first.
+- An interface change always comes with before/after screenshots side by side and one or two sentences on exactly what changed ([ui-shots.md](ui-shots.md)). The pictures replace the Было / Станет text.
 
 **Важно, прочитать**
 - Rare: at most one a day across the whole factory. If two compete, the less urgent one waits a day or is downgraded.
