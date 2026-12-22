@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "pr": 93,
+  "sha": "68b8a509e39c0bd333e9a05cbfa278b37cc92139",
+  "unchanged": 7,
+  "screens": [
+    {
+      "name": "decision-pictures",
+      "title": "Decision card with pictures",
+      "share": 0.00007,
+      "regions": [
+        {
+          "x": 0.1435,
+          "y": 0.958,
+          "w": 0.0889,
+          "h": 0.0104
+        }
+      ],
+      "before": {
+        "file": "decision-pictures-before.png",
+        "width": 1192,
+        "height": 2500
+      },
+      "after": {
+        "file": "decision-pictures-after.png",
+        "width": 1192,
+        "height": 2500
+      }
+    }
+  ]
+}
