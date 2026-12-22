@@ -46,7 +46,8 @@ export interface PendingDecision {
   decision: Decision;
   summary?: string;
   since: string;
-  /** Sergey already approved this exact commit; the PR is waiting for checks to merge. */
+  /** Sergey already approved this exact commit and the merge is in progress (the label is still on).
+   *  If the merge or the checks failed, the workflow removes the label and the buttons come back. */
   approved: boolean;
 }
 
@@ -112,7 +113,8 @@ export function github(env: Env, f: Fetch = fetch) {
   };
 }
 
-interface Issue { number: number; title: string; html_url: string; pull_request?: unknown }
+interface Issue { number: number; title: string; html_url: string; pull_request?: unknown; labels?: { name: string }[] }
+const hasLabel = (is: Issue, name: string) => (is.labels ?? []).some((l) => l.name === name);
 interface Comment { body: string; created_at: string }
 interface Pull { head: { sha: string }; state: string }
 
@@ -129,7 +131,7 @@ export async function listPending(env: Env, f: Fetch = fetch): Promise<PendingDe
       const last = [...comments].reverse().find((c) => MARKER.test(c.body));
       const parsed = last ? parseDecisionComment(last.body) : null;
       if (!parsed || !last) continue;
-      out.push({ repo, pr: is.number, prTitle: is.title, url: is.html_url, sha: pull.head.sha, since: last.created_at, approved: approvedAt(comments, pull.head.sha), ...parsed });
+      out.push({ repo, pr: is.number, prTitle: is.title, url: is.html_url, sha: pull.head.sha, since: last.created_at, approved: approvedAt(comments, pull.head.sha) && hasLabel(is, 'decision:approved'), ...parsed });
     }
   }
   return out.sort((a, b) => a.since.localeCompare(b.since));
