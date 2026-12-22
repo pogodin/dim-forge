@@ -55,7 +55,7 @@ Live: `GET /api/digest` returns the newest issue labelled `digest` (written dail
 
 ## Exam section ("Экзамен фабрики")
 
-Live: `GET /api/exam` (`server/exam.ts`) counts six numbers from GitHub at request time: pull requests merged into `main`, dashboard approvals and send-backs, issues by label, the newest fire-drill report and scheduled digest runs. What each row means and what it cannot see yet: [factory/exam.md](../factory/exam.md). The section is hidden when the API is unreachable.
+Live: `GET /api/exam` (`server/exam.ts`) counts six numbers from GitHub at request time: proposals (`idea` issues), pull requests merged into `main`, dashboard approvals and send-backs, issues by label, the newest fire-drill report and scheduled digest runs. What each row means and what it cannot see yet: [factory/exam.md](../factory/exam.md). The section is hidden when the API is unreachable.
 
 ## Map section ("Карта")
 

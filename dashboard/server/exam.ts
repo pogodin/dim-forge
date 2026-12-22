@@ -1,22 +1,23 @@
 // Live numbers for "Экзамен фабрики": six questions that say whether the factory works
 // (factory/exam.md). Everything is counted from GitHub at request time: pull requests, issues,
-// comments left by the dashboard buttons, the latest fire-drill report and scheduled runs.
+// proposals (idea issues), comments left by the dashboard buttons, the latest fire-drill report and scheduled runs.
 // A question with no honest number yet says so instead of showing a guess.
 import { github, repos, type Env } from './decisions';
 
 /** The factory's first working day: counts start here. */
 export const SINCE = '2026-12-20';
-/** Head-branch prefix of changes built with no session and no person (the unattended build loop). */
-export const UNATTENDED_HEAD = /^ai-build\//;
 /** Fire-drill PRs target a throwaway branch and are not product or factory changes. */
 const MAIN = 'main';
 
 export interface Pull { number: number; created_at: string; merged_at: string | null; head: { ref: string }; base: { ref: string } }
+/** An `idea` issue: a proposal the factory (or anyone) brought to Sergey (factory/ideas.md). */
+export interface Idea { body: string | null; state: string; state_reason?: string | null; pull_request?: unknown }
 export interface Run { conclusion: string | null; created_at: string }
 
 export interface Facts {
   /** Pull requests merged into main since SINCE, all repos. */
   merged: Pull[];
+  ideas: Idea[];          // issues labelled idea, open and closed
   approvals: number;      // "Approved by Sergey" comments (dashboard button)
   sentBack: number;       // "Sent back by Sergey" comments (dashboard button)
   asks: number;           // issues labelled status:needs-sergey, open or closed
@@ -38,12 +39,18 @@ const median = (xs: number[]) => {
 };
 const ru = (n: number, digits = 1) => n.toFixed(digits).replace(/\.0$/, '').replace('.', ',');
 
-/** Unattended merges in a row, counted back from the newest merged change. */
-export function unattendedStreak(merged: Pull[]): number {
-  const newestFirst = [...merged].sort((a, b) => (b.merged_at ?? '').localeCompare(a.merged_at ?? ''));
-  let n = 0;
-  for (const p of newestFirst) { if (!UNATTENDED_HEAD.test(p.head.ref)) break; n++; }
-  return n;
+/** A proposal is complete when it says where it comes from and why it is worth doing. */
+export const hasSourceAndWhy = (i: Idea) => /^\s*Source:\s*\S/im.test(i.body ?? '') && /^\s*Why:\s*\S/im.test(i.body ?? '');
+
+/** Proposals: how many, how many complete, and what Sergey answered (closed as done = taken, as not planned = declined). */
+export function ideaCounts(ideas: Idea[]) {
+  const closed = ideas.filter((i) => i.state === 'closed');
+  return {
+    total: ideas.length,
+    complete: ideas.filter(hasSourceAndWhy).length,
+    taken: closed.filter((i) => i.state_reason !== 'not_planned').length,
+    declined: closed.filter((i) => i.state_reason === 'not_planned').length,
+  };
 }
 
 /** Days in a row, counted back from the newest scheduled run, on which the scheduled job succeeded. */
@@ -69,21 +76,25 @@ export function drillSummary(title: string | null): string | null {
 
 export function examRows(f: Facts): ExamRow[] {
   const merged = f.merged.length;
-  const unattended = f.merged.filter((p) => UNATTENDED_HEAD.test(p.head.ref)).length;
+  const ideas = ideaCounts(f.ideas);
+  const answered = ideas.taken + ideas.declined;
   const hours = median(f.merged.filter((p) => p.merged_at).map((p) => (Date.parse(p.merged_at!) - Date.parse(p.created_at)) / 3.6e6));
   const clicks = f.approvals + f.sentBack + f.asks;
   const drill = drillSummary(f.drillTitle);
   const streak = scheduledStreak(f.scheduled);
   return [
-    { n: 1, question: 'За сколько пустой репозиторий доходит до первого самостоятельного слияния и живого сервера?',
-      value: 'Не измерено: продукт пока один и настроен вручную', target: 'Меньше 2 часов, из них меньше 30 минут вашего времени', state: 'none' },
-    { n: 2, question: 'Сколько изменений сделано без сессии и без человека?',
-      value: `${unattended} из ${merged} влитых; подряд сейчас: ${unattendedStreak(f.merged)}`, target: '10 подряд', state: 'measured' },
-    { n: 3, question: 'Сколько вашего внимания стоит одно влитое изменение?',
+    { n: 1, question: 'Сколько предложений фабрика принесла вам и сколько из них вы приняли?',
+      value: ideas.total
+        ? `Предложений: ${ideas.total}, из них с источником и обоснованием: ${ideas.complete}. Вы ответили на ${answered}: приняли ${ideas.taken}, отклонили ${ideas.declined}`
+        : 'Предложений пока нет',
+      target: 'Каждую неделю есть новые предложения, у каждого источник и ожидаемый эффект', state: ideas.total ? 'measured' : 'partial' },
+    { n: 2, question: 'Сколько проходит от вашего «да» до результата, который можно попробовать?',
+      value: 'Не измерено: решение пока не связано ссылкой с изменением, которое его выполняет', target: 'Известно для каждого вашего решения', state: 'none' },
+    { n: 3, question: 'Сколько вашего внимания стоит одно изменение, и всё ли важное прошло через вас?',
       value: merged
-        ? `${ru(clicks / merged * 10)} обращения к вам на 10 изменений (одобрений ${f.approvals}, возвратов ${f.sentBack}, просьб ${f.asks}). Минуты не измеряются`
+        ? `${ru(clicks / merged * 10)} обращения к вам на 10 изменений (одобрений ${f.approvals}, возвратов ${f.sentBack}, просьб ${f.asks}). Минуты и то, прошло ли каждое важное изменение через вас, пока не измеряются`
         : 'Влитых изменений пока нет',
-      target: 'Карточек про саму фабрику вдвое меньше', state: 'partial' },
+      target: 'Ни одного изменения функций, вида, денег или архитектуры без вашего решения', state: 'partial' },
     { n: 4, question: 'Сколько дефектов находят уже после слияния?',
       value: `Записано проблем: ${f.problems}, открыто: ${f.problemsOpen}. Кто нашёл, человек или проверка, пока не отмечается`,
       target: 'Каждый дефект за 48 часов становится автоматической проверкой', state: 'partial' },
@@ -99,7 +110,7 @@ export function examRows(f: Facts): ExamRow[] {
 }
 
 interface SearchResult { total_count: number }
-interface Issue { title: string; created_at: string; pull_request?: unknown }
+interface Issue extends Idea { title: string; created_at: string }
 
 async function mergedPulls(gh: ReturnType<typeof github>, repo: string): Promise<Pull[]> {
   const out: Pull[] = [];
@@ -118,8 +129,10 @@ export async function collectFacts(env: Env, f: typeof fetch = fetch): Promise<F
     gh<SearchResult>(`search/issues?q=${encodeURIComponent(`repo:${repo} ${q}`)}&per_page=1`)))).reduce((n, r) => n + r.total_count, 0);
   // The first repository is the factory: drills, the digest schedule and the reviewer's source of truth live there.
   const factory = rs[0];
-  const [merged, approvals, sentBack, asks, problems, problemsOpen, drills, scheduled, reviewer] = await Promise.all([
+  const [merged, ideas, approvals, sentBack, asks, problems, problemsOpen, drills, scheduled, reviewer] = await Promise.all([
     Promise.all(rs.map((repo) => mergedPulls(gh, repo))).then((x) => x.flat()),
+    Promise.all(rs.map((repo) => gh<Issue[]>(`repos/${repo}/issues?labels=idea&state=all&since=${SINCE}T00:00:00Z&per_page=100`)))
+      .then((x) => x.flat().filter((i) => !i.pull_request)),
     count(`is:pr in:comments "Approved by Sergey" created:>=${SINCE}`),
     count(`is:pr in:comments "Sent back by Sergey" created:>=${SINCE}`),
     count(`is:issue label:status:needs-sergey created:>=${SINCE}`),
@@ -130,7 +143,7 @@ export async function collectFacts(env: Env, f: typeof fetch = fetch): Promise<F
     Promise.all(rs.map((repo) => gh<{ total_count: number }>(`repos/${repo}/actions/workflows/ai-review.yml/runs?created=${encodeURIComponent(`>=${SINCE}`)}&per_page=1`)))
       .then((x) => x.reduce((n, r) => n + r.total_count, 0)),
   ]);
-  return { merged, approvals, sentBack, asks, problems, problemsOpen, drillTitle: drills[0]?.title ?? null,
+  return { merged, ideas, approvals, sentBack, asks, problems, problemsOpen, drillTitle: drills[0]?.title ?? null,
     scheduled: scheduled.workflow_runs ?? [], reviewerRuns: reviewer };
 }
 
