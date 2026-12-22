@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import collect, publish
 
-EXAMPLE = Path(__file__).parent / "example"
+FIXTURE = Path(__file__).parent / "fixture"   # invented; real runs stay in dim-forge-notes
 
 
 def signal(i="a", source="forum", url="https://example.com/1", **kw):
@@ -51,7 +51,7 @@ class Rank(unittest.TestCase):
 
 class Publish(unittest.TestCase):
     def test_an_idea_has_the_lines_the_bank_is_counted_by(self):
-        found, proposed = (json.loads((EXAMPLE / f).read_text()) for f in ("signals.json", "proposals.json"))
+        found, proposed = (json.loads((FIXTURE / f).read_text()) for f in ("signals.json", "proposals.json"))
         for p in publish.rank(found["signals"], proposed["proposals"]):
             _, body = publish.idea_issue("p", p)
             self.assertRegex(body, r"(?m)^Why: \S")
@@ -65,7 +65,7 @@ class Publish(unittest.TestCase):
             if method == "GET":
                 return [{"number": 1, "title": title, "labels": []}, {"number": 2, "title": title, "labels": [{"name": publish.REPLIED}]}]
             return {"number": 9}
-        files = [str(EXAMPLE / "signals.json"), str(EXAMPLE / "proposals.json")]
+        files = [str(FIXTURE / "signals.json"), str(FIXTURE / "proposals.json")]
         def refused(url): raise OSError
         with mock.patch.object(publish, "gh", gh), mock.patch.object(publish, "fetch", refused), \
              mock.patch.dict("os.environ", REPO="o/r"), mock.patch.object(sys, "argv", ["x", "p", *files]), \
@@ -76,7 +76,7 @@ class Publish(unittest.TestCase):
 
 class Request(unittest.TestCase):
     def setUp(self):
-        found, proposed = (json.loads((EXAMPLE / f).read_text()) for f in ("signals.json", "proposals.json"))
+        found, proposed = (json.loads((FIXTURE / f).read_text()) for f in ("signals.json", "proposals.json"))
         self.ranked = publish.rank(found["signals"], proposed["proposals"])
         self.links = [f"#{n}" for n in range(1, len(self.ranked) + 1)]
 
@@ -109,12 +109,12 @@ class Text(unittest.TestCase):
         self.assertNotIn("\n", got)
 
 
-class Example(unittest.TestCase):
+class WholeRun(unittest.TestCase):
     def setUp(self):
-        self.found = json.loads((EXAMPLE / "signals.json").read_text())
-        self.proposals = json.loads((EXAMPLE / "proposals.json").read_text())["proposals"]
+        self.found = json.loads((FIXTURE / "signals.json").read_text())
+        self.proposals = json.loads((FIXTURE / "proposals.json").read_text())["proposals"]
 
-    def test_the_first_run_ranks_completely(self):
+    def test_a_whole_run_ranks_completely(self):
         got = rank(self.found["signals"], self.proposals)
         self.assertEqual(len(got), len(self.proposals))
         self.assertEqual(got[0]["impact"], 7)

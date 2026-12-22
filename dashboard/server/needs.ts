@@ -1,7 +1,8 @@
 // Live data for "Где нужно ваше участие": open issues labelled `status:needs-sergey` in the factory repos.
 // An agent opens such an issue when it needs Sergey; the dashboard shows the whole body (steps, links, screenshots)
 // with the action buttons, so Sergey never has to open GitHub. Format: factory/needs-you.md.
-import { github, repos, type Env } from './decisions';
+import { github, type Env } from './decisions';
+import { unlessClosed, withNotes } from './notes';
 
 export const NEEDS_LABEL = 'status:needs-sergey';
 export const REPLIED_LABEL = 'status:sergey-replied';
@@ -152,8 +153,8 @@ const dropEmptyTitle = ({ title, ...rest }: Parsed) => (title ? { ...rest, title
 
 export async function listNeeds(env: Env, f: typeof fetch = fetch): Promise<Need[]> {
   const gh = github(env, f);
-  const all = await Promise.all(repos(env).map(async (repo) => {
-    const issues = await gh<Issue[]>(`repos/${repo}/issues?labels=${encodeURIComponent(NEEDS_LABEL)}&state=open&per_page=100`);
+  const all = await Promise.all(withNotes(env).map(async (repo) => {
+    const issues = await unlessClosed(env, repo, gh<Issue[]>(`repos/${repo}/issues?labels=${encodeURIComponent(NEEDS_LABEL)}&state=open&per_page=100`), []);
     // A PR that also waits for a decision is already shown in "Нужно ваше решение".
     return issues.filter((i) => !(i.pull_request && i.labels.some((l) => l.name === 'needs-decision'))).map((i): Need => ({
       repo, number: i.number, url: i.html_url, title: i.title, since: i.created_at, isPr: !!i.pull_request,
@@ -174,7 +175,7 @@ export interface NeedAction { repo: string; number: number; action: 'done' | 're
 
 /** Main button closes the issue (with an optional note); "pick" records which option he took and closes it; "reply" posts his text and flags it for the agent. Comments are in English (public repos). */
 export async function actOnNeed(env: Env, input: NeedAction, f: typeof fetch = fetch): Promise<void> {
-  if (!repos(env).includes(input.repo)) throw new Error('unknown repo');
+  if (!withNotes(env).includes(input.repo)) throw new Error('unknown repo');
   if (!Number.isInteger(input.number) || input.number <= 0) throw new Error('bad number');
   const text = (input.text ?? '').trim().slice(0, 4000);
   if (input.action === 'reply' && !text) throw new Error('text required');

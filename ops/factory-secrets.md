@@ -6,9 +6,9 @@ Where: GitHub → repo → Settings → Secrets and variables → Actions → Ne
 
 | Secret | Repos | What it is | How to get it |
 |---|---|---|---|
-| `CLAUDE_CODE_OAUTH_TOKEN` | dim-forge, gym-tracker | Lets the AI reviewer run on the Claude subscription | Run `claude setup-token` in a terminal, copy the token |
+| `CLAUDE_CODE_OAUTH_TOKEN` | dim-forge, gym-tracker, dim-forge-notes | Lets the AI reviewer, the scout and the weekly review run on the Claude subscription | Run `claude setup-token` in a terminal, copy the token |
 | `DECISION_SIGNING_KEY` | dim-forge, gym-tracker | Signs dashboard approvals so agents can't fake them. Same value in both repos | Any long random string, e.g. `openssl rand -hex 32` |
-| `DASHBOARD_GITHUB_TOKEN` | dim-forge | Lets the dashboard comment and label PRs | GitHub → Settings → Developer settings → Fine-grained tokens → repos dim-forge + gym-tracker. Grant with headroom so it never needs recreating: Contents, Issues, Pull requests, Actions, **Workflows** = Read and write. The same token is also `FACTORY_MERGE_TOKEN` |
+| `DASHBOARD_GITHUB_TOKEN` | dim-forge | Lets the dashboard comment and label PRs | GitHub → Settings → Developer settings → Fine-grained tokens → repos dim-forge + gym-tracker + dim-forge-notes. Grant with headroom so it never needs recreating: Contents, Issues, Pull requests, Actions, **Workflows** = Read and write. The same token is also `FACTORY_MERGE_TOKEN` |
 | `DASHBOARD_ALLOWED_EMAIL` | dim-forge | Optional extra check of who presses the buttons | Your Access login email |
 | `CLOUDFLARE_API_TOKEN` | dim-forge | Already set (dashboard deploy) | — |
 

@@ -49,7 +49,7 @@ The practices are summed up for daily work in the skill [working-with-code](../.
 
 ## The off switch
 
-Set the repository variable `FACTORY_AGENTS` to `off` (Settings, Secrets and variables, Actions, Variables) and no scheduled agent of dim-forge starts: audit, digest, drills, scout, weekly review. A run that has already started finishes; cancel it on the Actions page. Any other value, or no variable, means on. gym-tracker's build agent has its own variable, `AI_BUILD_ENABLED`, and runs only when it is `true`.
+Set the repository variable `FACTORY_AGENTS` to `off` (Settings, Secrets and variables, Actions, Variables) and no scheduled agent of dim-forge starts: audit, digest, drills. The scout and the weekly review run in the private dim-forge-notes, which has its own `FACTORY_AGENTS`: set it there too. A run that has already started finishes; cancel it on the Actions page. Any other value, or no variable, means on. gym-tracker's build agent has its own variable, `AI_BUILD_ENABLED`, and runs only when it is `true`.
 
 ## Limits
 

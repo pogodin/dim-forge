@@ -6,7 +6,7 @@ Ideas are cheap to add and never lost. Nobody has to act on one when it is filed
 
 ## Adding an idea
 
-Anyone (Sergey, an agent, a watcher summarising user feedback) opens an issue labelled `idea` in the repo it concerns: the product repo for product ideas, dim-forge for factory ideas. The [product scout](scout.md) files its ideas in dim-forge, titled `[product] ...`, because they hold scores and judgements about competitors.
+Anyone (Sergey, an agent, a watcher summarising user feedback) opens an issue labelled `idea` in the repo it concerns: the product repo for product ideas, dim-forge for factory ideas. Both are public. An idea that should stay closed (a new product, scores, judgements about competitors) goes to the private [dim-forge-notes](https://github.com/pogodin/dim-forge-notes), titled `[product] ...`; the [product scout](scout.md) files all of its ideas there.
 
 ```
 Title: the idea in plain words

@@ -1,7 +1,7 @@
 <!-- spec: covers=dashboard/server/needs.ts,dashboard/functions/api/needs.ts,dashboard/src/NeedsYou.tsx -->
 # Asking Sergey for something ("Где нужно ваше участие")
 
-The dashboard section **Где нужно ваше участие** lists every open issue (and PR) labelled `status:needs-sergey` in the factory repos. Each item opens **on the dashboard itself**: the full issue text, links, screenshots and the buttons. Sergey should be able to act without opening GitHub or any thread. `factory/status.json` → `needsYou` is only a fallback shown when the live list can't load.
+The dashboard section **Где нужно ваше участие** lists every open issue (and PR) labelled `status:needs-sergey` in the factory repos and in the private dim-forge-notes (`dashboard/server/notes.ts`; left out while the token cannot read it). Each item opens **on the dashboard itself**: the full issue text, links, screenshots and the buttons. Sergey should be able to act without opening GitHub or any thread. `factory/status.json` → `needsYou` is only a fallback shown when the live list can't load.
 
 ## The bar: self-contained, under a minute to understand
 
