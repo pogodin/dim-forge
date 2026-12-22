@@ -34,6 +34,12 @@ jobs:
           DECISION_SIGNING_KEY: '${{ secrets.DECISION_SIGNING_KEY }}'
           ALLOWED_EMAIL: '${{ secrets.DASHBOARD_ALLOWED_EMAIL }}'
         run: |
+          # Without these two the functions refuse every request, so a failure here stops the deploy.
+          ids=$(bash ../ops/cloudflare/access-ids.sh)
+          while IFS='=' read -r name value; do
+            printf '%s' "$value" | npx --yes wrangler@4 pages secret put "$name" --project-name "$PAGES_PROJECT" >/dev/null
+            echo "set $name"
+          done <<<"$ids"
           for name in GITHUB_TOKEN DECISION_SIGNING_KEY ALLOWED_EMAIL; do
             if [ -z "${!name}" ]; then echo "::warning::$name not set: decision buttons will not work"; continue; fi
             printf '%s' "${!name}" | npx --yes wrangler@4 pages secret put "$name" --project-name "$PAGES_PROJECT" >/dev/null
