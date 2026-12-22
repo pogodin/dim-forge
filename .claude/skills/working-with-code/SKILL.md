@@ -15,6 +15,8 @@ Only rules Sergey accepted, or that an accepted decision already contains. Add o
 2. **Never merge your own pull request**, enable auto-merge or add `decision:approved`. The `ai-review` workflow reviews and merges ([review policy](../../../factory/review-policy.md)).
 3. **Never weaken a check to get it green.** Do not skip, delete or loosen a test. Fix the cause, or say why the test is wrong.
 
+A deliberate conflict to test the conflict watcher.
+
 ## Before you open it
 
 - Run the repository's tests, linter and build, and say in the description what you ran and what you did not.
