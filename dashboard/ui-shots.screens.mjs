@@ -23,6 +23,12 @@ const need = {
   body: '### Что сделать\n\n1. Откройте приложение\n2. Посмотрите на журнал', doneLabel: 'Готово', isPr: false,
 };
 
+const exam = { since: '2026-12-20', rows: [
+  { n: 1, question: 'Сколько предложений фабрика принесла вам и сколько из них вы приняли?', value: 'Предложений: 6, из них с источником и обоснованием: 5. Вы ответили на 3: приняли 2, отклонили 1', target: 'Каждую неделю есть новые предложения, у каждого источник и ожидаемый эффект', state: 'measured' },
+  { n: 2, question: 'Сколько проходит от вашего «да» до результата, который можно попробовать?', value: 'Не измерено: решение пока не связано ссылкой с изменением, которое его выполняет', target: 'Известно для каждого вашего решения', state: 'none' },
+  { n: 5, question: 'Проверяющие всё ещё проверяют?', value: 'Последняя тревога: по одному 5 из 5, пачками 5 из 5, настоящими PR 5 из 5. Дайджест по расписанию: 1 успешный запуск подряд', target: 'Тревоги 5 из 5, включая настоящие PR; 7 дней расписания подряд', state: 'partial' },
+] };
+
 const open = (api, viewport, pick) => async (page, url) => {
   await page.setViewportSize(viewport);
   await page.route('**/api/**', (route) => {
@@ -55,6 +61,8 @@ export default {
     { name: 'decision-phone', title: 'Decision card, phone', open: open({ decisions: [card], needs: [] }, PHONE, section(/Нужно ваше решение/)) },
     { name: 'decision-pictures', title: 'Decision card with pictures', open: open({ decisions: [withPictures], needs: [] }, DESKTOP, section(/Нужно ваше решение/)) },
     { name: 'decision-pictures-phone', title: 'Decision card with pictures, phone', open: open({ decisions: [withPictures], needs: [] }, PHONE, section(/Нужно ваше решение/)) },
+    { name: 'exam', title: 'Factory exam', open: open({ decisions: [], needs: [], exam }, DESKTOP, section(/Экзамен фабрики/)) },
+    { name: 'exam-phone', title: 'Factory exam, phone', open: open({ decisions: [], needs: [], exam }, PHONE, section(/Экзамен фабрики/)) },
     { name: 'needs-phone', title: 'Where Sergey is needed, phone', open: open({ decisions: [], needs: [need] }, PHONE, section(/Где нужно ваше участие/)) },
   ],
 };
