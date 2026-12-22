@@ -57,6 +57,28 @@ class Reading(unittest.TestCase):
         for running in (("pending", "AI review in progress"), ("pending", live.ST_APPROVED_WAITING), ("success", live.ST_APPROVED)):
             self.assertIsNone(live.classify(*running, False))
 
+    def test_status_falls_back_to_the_read_token_when_the_author_token_is_refused(self):
+        import os
+        calls, real = [], live.gh
+
+        def fake(method, path, body=None, ok_missing=False, token=None):
+            calls.append(token)
+            if token is None:
+                raise RuntimeError("Resource not accessible by personal access token (HTTP 403)")
+            return [{"context": "ci", "state": "success", "description": ""},
+                    {"context": "ai-review", "state": "failure", "description": live.ST_CHANGES}]
+        live.gh = fake
+        try:
+            os.environ.pop("READ_TOKEN", None)
+            with self.assertRaises(RuntimeError):
+                live.review_status("o/r", "abc")
+            os.environ["READ_TOKEN"] = "t"
+            self.assertEqual(live.review_status("o/r", "abc")["description"], live.ST_CHANGES)
+            self.assertEqual(calls, [None, None, "t"])
+        finally:
+            live.gh = real
+            os.environ.pop("READ_TOKEN", None)
+
     def test_outcomes(self):
         def state(end, named=None, expect="block"):
             s = {"defects": {"a": {"stale": False, "planted_round": 1, "named_round": named}},
@@ -99,7 +121,7 @@ class EndToEnd(unittest.TestCase):
     def tearDown(self):
         live.gh, live.wait_for_round = self.real
 
-    def fake_gh(self, method, path, body=None, ok_missing=False):
+    def fake_gh(self, method, path, body=None, ok_missing=False, token=None):
         self.calls.append((method, path, body))
         if method == "POST" and path.endswith("/pulls"):
             return {"number": 7, "base": {"ref": body["base"]}}

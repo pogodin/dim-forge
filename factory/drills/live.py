@@ -131,16 +131,35 @@ def outcomes(state: dict, expect: str) -> None:
 
 # ---- GitHub and git plumbing -------------------------------------------------------------------
 
-def gh(method: str, path: str, body=None, ok_missing=False):
+def gh(method: str, path: str, body=None, ok_missing=False, token=None):
     cmd = ["gh", "api", "-X", method, path]
     if body is not None:
         cmd += ["--input", "-"]
-    r = subprocess.run(cmd, input=json.dumps(body) if body is not None else None, capture_output=True, text=True)
+    env = {**os.environ, "GH_TOKEN": token} if token else None
+    r = subprocess.run(cmd, input=json.dumps(body) if body is not None else None, capture_output=True, text=True, env=env)
     if r.returncode != 0:
         if ok_missing:
             return None
         raise RuntimeError(f"gh api {method} {path}: {r.stderr.strip()[:300]}")
     return json.loads(r.stdout) if r.stdout.strip() else None
+
+
+def review_status(repo: str, sha: str):
+    """The newest `ai-review` commit status of SHA, or None.
+
+    The author token may lack "Commit statuses: read" on a private repository (first real run,
+    2026-12-22: 403 in dim-forge, fine in public gym-tracker). READ_TOKEN, the workflow's own token,
+    can read them in the repository the drill runs from, so it is tried when the author token is refused.
+    """
+    path = f"repos/{repo}/commits/{sha}/statuses?per_page=100"
+    try:
+        found = gh("GET", path)
+    except RuntimeError:
+        if not os.environ.get("READ_TOKEN"):
+            raise
+        found = gh("GET", path, token=os.environ["READ_TOKEN"])
+    st = [s for s in found or [] if s["context"] == "ai-review"]
+    return st[0] if st else None
 
 
 def git(repo_dir: Path, *args: str, check=True) -> str:
@@ -184,9 +203,9 @@ def wait_for_round(repo: str, number: int, sha: str, since: str) -> dict:
     end, approved_at = None, None
     while time.time() < deadline:
         pr = gh("GET", f"repos/{repo}/pulls/{number}")
-        st = [s for s in gh("GET", f"repos/{repo}/commits/{sha}/statuses?per_page=100") or [] if s["context"] == "ai-review"]
-        end = classify(st[0]["state"], st[0]["description"] or "", bool(pr.get("merged"))) if st else ("merged" if pr.get("merged") else None)
-        if not end and st and st[0]["description"] == ST_APPROVED and st[0]["state"] == "success":
+        st = review_status(repo, sha)
+        end = classify(st["state"], st["description"] or "", bool(pr.get("merged"))) if st else ("merged" if pr.get("merged") else None)
+        if not end and st and st["description"] == ST_APPROVED and st["state"] == "success":
             approved_at = approved_at or time.time()
             if time.time() - approved_at > APPROVED_GRACE_S:
                 end = "approved-not-merged"

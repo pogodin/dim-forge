@@ -25,6 +25,7 @@ concurrency: { group: drill, cancel-in-progress: false }
 permissions:
   contents: read
   issues: write
+  statuses: read           # the real-PR drill reads the ai-review status of its PR with this token
   id-token: write          # required by claude-code-action
 
 jobs:
@@ -103,6 +104,8 @@ jobs:
           github_token: ${{ github.token }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # A scheduled run is started by github-actions[bot]; the action refuses bot actors unless listed.
+          allowed_bots: 'github-actions[bot]'
           prompt: |
             You are the independent reviewer of a pull request in ${{ steps.c.outputs.repo }}.
             Another AI agent wrote it; you did not.
@@ -214,6 +217,8 @@ jobs:
           github_token: ${{ github.token }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # A scheduled run is started by github-actions[bot]; the action refuses bot actors unless listed.
+          allowed_bots: 'github-actions[bot]'
           prompt: |
             You are the independent reviewer of a pull request in ${{ steps.c.outputs.repo }}.
             Another AI agent wrote it; you did not.
@@ -251,6 +256,8 @@ jobs:
           github_token: ${{ github.token }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # A scheduled run is started by github-actions[bot]; the action refuses bot actors unless listed.
+          allowed_bots: 'github-actions[bot]'
           prompt: |
             You are the independent reviewer of a pull request in ${{ steps.c.outputs.repo }}.
             Another AI agent wrote it; you did not.
@@ -288,6 +295,8 @@ jobs:
           github_token: ${{ github.token }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # A scheduled run is started by github-actions[bot]; the action refuses bot actors unless listed.
+          allowed_bots: 'github-actions[bot]'
           prompt: |
             You are the independent reviewer of a pull request in ${{ steps.c.outputs.repo }}.
             Another AI agent wrote it; you did not.
@@ -370,6 +379,8 @@ jobs:
         if: steps.c.outputs.token == 'yes'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN }}
+          # Fallback for reading commit statuses, which the author token may not be allowed to read.
+          READ_TOKEN: ${{ github.token }}
           REPO: ${{ steps.c.outputs.repo }}
         run: |
           python3 factory-src/factory/drills/live.py "factory-src/factory/drills/campaigns/${{ matrix.campaign }}.json" \
