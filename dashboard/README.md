@@ -53,6 +53,8 @@ The GitHub token lives only in Cloudflare (Pages secrets, set by `deploy-dashboa
 
 Live: `GET /api/digest` returns the newest issue labelled `digest` (written daily by `.github/workflows/digest.yml`, see [factory/digest.md](../factory/digest.md)). The section is hidden when there is no digest yet or the API is unreachable. The same component shows the weekly review as **Итоги недели** (`GET /api/digest?kind=weekly`, issues labelled `weekly`, see [factory/weekly.md](../factory/weekly.md)). and the latest fire-drill report as **Учебные тревоги** (`?kind=drill`, issues labelled `drill`, see [factory/drills.md](../factory/drills.md)).
 
+Requests, the weekly review and the idea count also come from the private `pogodin/dim-forge-notes` (`server/notes.ts`). While `GITHUB_TOKEN` cannot read it, only that part is missing.
+
 ## Exam section ("Экзамен фабрики")
 
 Live: `GET /api/exam` (`server/exam.ts`) counts six numbers from GitHub at request time: proposals (`idea` issues), pull requests merged into `main`, dashboard approvals and send-backs, issues by label, the newest fire-drill report and scheduled digest runs. What each row means and what it cannot see yet: [factory/exam.md](../factory/exam.md). The section is hidden when the API is unreachable.

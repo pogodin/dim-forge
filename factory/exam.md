@@ -14,7 +14,7 @@ Nothing is stored and no workflow runs: the numbers are counted from GitHub when
 
 | # | Question | Counted as | Honest gap |
 |---|---|---|---|
-| 1 | Proposals the factory brought to Sergey, and what he answered | Issues labelled `idea` ([ideas.md](ideas.md)): how many, how many carry both a `Source:` and a `Why:` line, how many he took (closed as completed) and declined (closed as not planned) | "Expected effect" is read from the `Why:` line only; nobody checks later whether the effect came |
+| 1 | Proposals the factory brought to Sergey, and what he answered | Issues labelled `idea` ([ideas.md](ideas.md)), including the private dim-forge-notes: how many, how many carry both a `Source:` and a `Why:` line, how many he took (closed as completed) and declined (closed as not planned) | "Expected effect" is read from the `Why:` line only; nobody checks later whether the effect came |
 | 2 | Time from his "yes" to a result he can try | Not counted | A decision is not yet linked to the change that delivers it; needs a `Decision:` link in the PR description |
 | 3 | His attention per change, and whether everything important went through him | Dashboard approvals + send-backs (comments "Approved by Sergey" / "Sent back by Sergey") + `status:needs-sergey` issues, per 10 merged changes | Counts his clicks, not his minutes. Whether each merged change to features, look, money or architecture traces to his decision is not counted yet; the same `Decision:` link would give it |
 | 4 | Defects found after the merge | Issues labelled `problem`, total and open | Does not yet say who found it, a person or a check; that needs a label on the issue |

@@ -1,0 +1,86 @@
+{
+ "signals": [
+  {
+   "id": "s1",
+   "source": "competitor",
+   "where": "Invented place 1",
+   "url": "https://example.com/1",
+   "quote": "I wish the app did thing 1",
+   "strength": "10 upvotes",
+   "date": "2026-01-01"
+  },
+  {
+   "id": "s2",
+   "source": "store-review",
+   "where": "Invented place 2",
+   "url": "https://example.com/2",
+   "quote": "I wish the app did thing 2",
+   "strength": "20 upvotes",
+   "date": "2026-01-01"
+  },
+  {
+   "id": "s3",
+   "source": "forum",
+   "where": "Invented place 3",
+   "url": "https://example.com/3",
+   "quote": "I wish the app did thing 3",
+   "strength": "30 upvotes",
+   "date": "2026-01-01"
+  },
+  {
+   "id": "s4",
+   "source": "competitor",
+   "where": "Invented place 4",
+   "url": "https://example.com/4",
+   "quote": "I wish the app did thing 4",
+   "strength": "40 upvotes",
+   "date": "2026-01-01"
+  },
+  {
+   "id": "s5",
+   "source": "store-review",
+   "where": "Invented place 5",
+   "url": "https://example.com/5",
+   "quote": "I wish the app did thing 5",
+   "strength": "50 upvotes",
+   "date": "2026-01-01"
+  },
+  {
+   "id": "s6",
+   "source": "forum",
+   "where": "Invented place 6",
+   "url": "https://example.com/6",
+   "quote": "I wish the app did thing 6",
+   "strength": "60 upvotes",
+   "date": "2026-01-01"
+  },
+  {
+   "id": "s7",
+   "source": "competitor",
+   "where": "Invented place 7",
+   "url": "https://example.com/7",
+   "quote": "I wish the app did thing 7",
+   "strength": "70 upvotes",
+   "date": "2026-01-01"
+  },
+  {
+   "id": "s8",
+   "source": "store-review",
+   "where": "Invented place 8",
+   "url": "https://example.com/8",
+   "quote": "I wish the app did thing 8",
+   "strength": "80 upvotes",
+   "date": "2026-01-01"
+  },
+  {
+   "id": "s9",
+   "source": "forum",
+   "where": "Invented place 9",
+   "url": "https://example.com/9",
+   "quote": "I wish the app did thing 9",
+   "strength": "90 upvotes",
+   "date": "2026-01-01"
+  }
+ ],
+ "limits": "Invented data: nothing was searched."
+}

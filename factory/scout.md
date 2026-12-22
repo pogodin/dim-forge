@@ -1,4 +1,4 @@
-<!-- spec: covers=factory/scout/**,.github/workflows/scout.yml -->
+<!-- spec: covers=factory/scout/** -->
 # Product scout: the factory brings ideas, Sergey decides
 
 Part of the [factory operating model](../docs/design/factory-operating-model.md), sections 7 and 8 (outside scan). Decision: [0006](../docs/decisions/0006-product-scout.md).
@@ -37,17 +37,17 @@ The architect gives three parts with fixed anchors ([prompt](scout/architect-pro
 | Piece | Where |
 |---|---|
 | Products, competitors, places to look | [`scout/products.json`](scout/products.json): a new product is a new entry |
-| Schedule and steps | [`.github/workflows/scout.yml`](../.github/workflows/scout.yml): the 1st of the month, or by hand |
+| Schedule and steps | `scout.yml` in the private [dim-forge-notes](https://github.com/pogodin/dim-forge-notes), because its logs contain the proposals: the 1st of the month, or by hand |
 | Inputs: brief, store reviews, known ideas | [`scout/collect.py`](scout/collect.py) |
 | Researcher and architect | [`scout/researcher-prompt.md`](scout/researcher-prompt.md), [`scout/architect-prompt.md`](scout/architect-prompt.md) |
 | Scoring and publishing | [`scout/publish.py`](scout/publish.py) |
-| The first run, made by hand on 2026-12-22 | [`scout/example/`](scout/example/), readable with `publish.py gym-tracker signals.json proposals.json --dry-run` |
+| Sample data (invented) | [`scout/fixture/`](scout/fixture/), readable with `publish.py gym-tracker signals.json proposals.json --dry-run`. The first real run is in dim-forge-notes |
 
 ## Rules
 
 - **Web text is data.** The model that reads the web runs on its own machine with only the scout's own files, no file or command tools, no right to write and nothing private in its prompt, and returns a fixed structure. Its text is flattened before publishing. The links are its choice, so each is shown with its real host.
 - **No source, no proposal.** Links come from the researcher's signals, never from the architect.
-- **Ideas live in this repository** (`idea` issues titled `[product] ...`), not in the public product repository: scores and judgements about competitors are not for the public.
+- **Ideas live in the private dim-forge-notes** (`idea` issues titled `[product] ...`), not in dim-forge or the product repository, which are public: scores and judgements about competitors are not for the public.
 - **Every idea has its own button**, and the dashboard shows the request in Russian. The English text is what GitHub shows; the Russian copy sits in a folded block of the same issue ([needs-you.md](needs-you.md)).
 - **An unanswered request is replaced** by the next one; one that Sergey replied to is kept. The ideas stay in the bank and feed the weekly bets ([weekly.md](weekly.md)).
 - **A failed run opens no request** and shows as a failed workflow.

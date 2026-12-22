@@ -3,6 +3,7 @@
 // proposals (idea issues), comments left by the dashboard buttons, the latest fire-drill report and scheduled runs.
 // A question with no honest number yet says so instead of showing a guess.
 import { github, repos, type Env } from './decisions';
+import { notesRepos, unlessClosed, withNotes } from './notes';
 
 /** The factory's first working day: counts start here. */
 export const SINCE = '2026-12-20';
@@ -131,11 +132,13 @@ export async function collectFacts(env: Env, f: typeof fetch = fetch): Promise<F
   const factory = rs[0];
   const [merged, ideas, approvals, sentBack, asks, problems, problemsOpen, drills, scheduled, reviewer] = await Promise.all([
     Promise.all(rs.map((repo) => mergedPulls(gh, repo))).then((x) => x.flat()),
-    Promise.all(rs.map((repo) => gh<Issue[]>(`repos/${repo}/issues?labels=idea&state=all&since=${SINCE}T00:00:00Z&per_page=100`)))
+    Promise.all(withNotes(env).map((repo) => unlessClosed(env, repo, gh<Issue[]>(`repos/${repo}/issues?labels=idea&state=all&since=${SINCE}T00:00:00Z&per_page=100`), [])))
       .then((x) => x.flat().filter((i) => !i.pull_request)),
     count(`is:pr in:comments "Approved by Sergey" created:>=${SINCE}`),
     count(`is:pr in:comments "Sent back by Sergey" created:>=${SINCE}`),
-    count(`is:issue label:status:needs-sergey created:>=${SINCE}`),
+    Promise.all([count(`is:issue label:status:needs-sergey created:>=${SINCE}`), ...notesRepos(env).map((repo) =>
+      unlessClosed(env, repo, gh<Issue[]>(`repos/${repo}/issues?labels=status:needs-sergey&state=all&since=${SINCE}T00:00:00Z&per_page=100`).then((x) => x.length), 0))])
+      .then((x) => x.reduce((a, b) => a + b, 0)),
     count(`is:issue label:problem created:>=${SINCE}`),
     count(`is:issue is:open label:problem created:>=${SINCE}`),
     gh<Issue[]>(`repos/${factory}/issues?labels=drill&state=all&sort=created&direction=desc&per_page=1`),
