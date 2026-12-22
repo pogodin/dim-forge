@@ -46,7 +46,9 @@ Everything else merges without him: bug fixes, refactors, tests, research and do
 
 - The workflow runs on `pull_request_target`, so the reviewer and merge rules always come from `main`. A PR cannot weaken its own review; changing the reviewer is itself escalated.
 - The PR's code is checked out read-only into `pr-head/` and never executed by the reviewer job. CI runs it separately as before.
-- Only PRs from branches of this repo opened by `pogodin` (the account agents use) are handled. Forks are ignored.
+- Only PRs from branches of this repo opened by `pogodin` (the account agents use) or by `dependabot[bot]` are handled. Forks are ignored. Dependabot can't answer review findings: on "changes requested" an agent picks the PR up, or it is closed. Changes under `.github/` still go to Sergey.
+- The `ai-review` status turns `success` just before the merge call and `error` if the merge fails, so branch protection may require `ai-review`.
+- `anthropics/claude-code-action` is pinned to a commit (it runs with our keys); bump it deliberately.
 - The merge passes the reviewed commit SHA, so anything pushed after the review cannot slip in.
 - A new push removes `decision:approved`. An approval only counts if the latest review of that exact commit was an escalation.
 - Agents and Sergey share one GitHub account, so GitHub can't tell who added a label. The dashboard button signs each approval (HMAC of `repo#pr@sha` with `DECISION_SIGNING_KEY`, a secret agents don't have) and the workflow verifies it. Once that secret is set, a bare label no longer approves. If Sergey approves while a re-review of the same commit is still running, the approval is kept: the review checks for a valid signature when it escalates and merges then (before 2026-12-21 such an approval was silently dropped).
