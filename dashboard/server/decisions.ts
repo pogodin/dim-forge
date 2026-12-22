@@ -60,9 +60,10 @@ export interface PendingDecision {
 export const DEFAULT_REPOS = ['pogodin/dim-forge', 'pogodin/gym-tracker'];
 const MARKER = /<!-- ai-review:decision ([A-Za-z0-9+/=]+) -->/;
 
-/** True if a dashboard approval comment for this exact commit is among the comments. */
-export function approvedAt(comments: { body: string }[], sha: string): boolean {
-  return comments.some((c) => c.body.includes(`<!-- decision:approved sha=${sha} `));
+/** True if a dashboard approval comment for this exact commit is among the comments. With `sig`, only an
+ *  approval that carries that signature counts, so a look-alike comment from someone else cannot. */
+export function approvedAt(comments: { body: string }[], sha: string, sig?: string): boolean {
+  return comments.some((c) => c.body.includes(sig ? `<!-- decision:approved sha=${sha} sig=${sig} -->` : `<!-- decision:approved sha=${sha} `));
 }
 
 export function repos(env: Env): string[] {
@@ -121,7 +122,9 @@ export function github(env: Env, f: Fetch = fetch) {
 
 interface Issue { number: number; title: string; html_url: string; pull_request?: unknown; labels?: { name: string }[] }
 const hasLabel = (is: Issue, name: string) => (is.labels ?? []).some((l) => l.name === name);
-interface Comment { body: string; created_at: string }
+interface Comment { body: string; created_at: string; user?: { login: string } }
+/** Review cards are written by the workflow token; text from any other account is never shown as a card. */
+export const REVIEW_BOT = 'github-actions[bot]';
 interface Pull { head: { sha: string }; base?: { ref: string }; state: string }
 /** Fire-drill PRs target a throwaway branch (factory/drills.md). They are tests of the line, never a decision for Sergey. */
 export const DRILL_BASE = /^integration\//;
@@ -137,7 +140,7 @@ export async function listPending(env: Env, f: Fetch = fetch): Promise<PendingDe
         gh<Comment[]>(`repos/${repo}/issues/${is.number}/comments?per_page=100`),
       ]);
       if (DRILL_BASE.test(pull.base?.ref ?? '')) continue;
-      const last = [...comments].reverse().find((c) => MARKER.test(c.body));
+      const last = [...comments].reverse().find((c) => c.user?.login === REVIEW_BOT && MARKER.test(c.body));
       const parsed = last ? parseDecisionComment(last.body) : null;
       if (!parsed || !last) continue;
       const shots = await loadShots(gh, repo, is.number, pull.head.sha);
@@ -166,12 +169,12 @@ export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Pr
   if (input.action === 'approve') {
     // Pressing twice (or two tabs) must not post a second approval.
     const comments = await gh<Comment[]>(`${issue}/comments?per_page=100`);
-    if (approvedAt(comments, input.sha)) {
+    const sig = await sign(env.DECISION_SIGNING_KEY, input.repo, input.pr, input.sha);
+    if (approvedAt(comments, input.sha, sig)) {
       // Already approved; make sure the label is there too (adding it again is harmless).
       await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });
       return;
     }
-    const sig = await sign(env.DECISION_SIGNING_KEY, input.repo, input.pr, input.sha);
     const note = reason ? `\n\n**Sergey's note** (does not block the merge; take it into account in a follow-up):\n\n${reason}` : '';
     await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Approved by Sergey** on the dashboard. The PR merges by itself once checks pass.${note}${FOOTER}` } });
     await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });

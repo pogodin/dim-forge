@@ -34,13 +34,16 @@ f = os.environ["STATE"]; s = json.load(open(f)); path = path.split("?")[0].repla
 out = {}
 if method == "GET":
     if path == "pulls/1": out = {"title": "T", "merged": s["merged"], "mergeable": s["mergeable"], "head": {"sha": s["head"]}}
-    elif path.endswith("/comments"): out = [{"body": b} for b in s["comments"]]
+    elif path.endswith("/comments"):
+        bot = set(s.get("bot", [])); outsider = set(s.get("outsider", []))
+        out = [{"body": b, "user": {"login": "github-actions[bot]" if i in bot else "someone-else" if i in outsider else "pogodin"}}
+               for i, b in enumerate(s["comments"])]
     elif path.endswith("/statuses"): out = [{"context": "ai-review", "description": d} for d in reversed(s["statuses"])]
     elif path == "actions/runs": out = {"workflow_runs": [{"workflow_id": 1, "created_at": "1", "check_suite_id": 1}]}
     elif path.endswith("/check-runs"):
         out = {"check_runs": [{"name": "check", "status": "completed", "conclusion": s["ci"], "started_at": "1",
                                "app": {"slug": "github-actions"}, "check_suite": {"id": 1}}]}
-elif path.endswith("/comments"): s["comments"].append(fields["body"])
+elif path.endswith("/comments"): s.setdefault("bot", []).append(len(s["comments"])); s["comments"].append(fields["body"])
 elif path.startswith("statuses/"): s["statuses"].append(fields["description"])
 elif path.endswith("/labels"): s["labels"] = sorted({*s["labels"], fields["labels[]"]})
 elif "/labels/" in path:
@@ -114,7 +117,7 @@ class ActSh(unittest.TestCase):
         r = subprocess.run(["bash", str(ACT), mode], capture_output=True, text=True, env={
             **os.environ, "PATH": f"{self.tmp / 'bin'}:{os.environ['PATH']}", "STATE": str(self.state), "GH_TOKEN": "t",
             "MERGE_TOKEN": "m", "REPO": REPO, "PR": "1", "HEAD_SHA": self.s["head"], "RETRY_S": "0", "BASE_REF": "main",
-            "GIT_URL": str(self.repo), "DECISION_SIGNING_KEY": KEY, "RESULT": json.dumps(result), **env})
+            "GIT_URL": str(self.repo), "DECISION_SIGNING_KEY": KEY, "OWNER_LOGIN": "pogodin", "RESULT": json.dumps(result), **env})
         self.s = json.loads(self.state.read_text())
         self.log = r.stdout + r.stderr
         return r.returncode
@@ -246,6 +249,15 @@ class ActSh(unittest.TestCase):
         self.merge_main()
         self.act("review")
         self.assert_card()
+
+    def test_a_send_back_from_another_account_does_not_void_the_approval(self):
+        self.approve(self.approved)
+        self.s.setdefault("outsider", []).append(len(self.s["comments"]))
+        self.s["comments"].append("↩️ **Sent back by Sergey:**\n\nno")
+        self.main_moves({"other.md": "y\n"})
+        self.merge_main()
+        self.act("review")
+        self.assertEqual(self.s["merged"], True, self.log)
 
     def test_approval_does_not_beat_new_findings(self):
         self.approve(self.approved)

@@ -34,7 +34,7 @@ types:
   - { id: ui-layout,         level: owner,  fixed: true,  what: "New screen or section, or a change to layout that Sergey or users see" }
   - { id: ui-wording,        level: owner,  fixed: true,  what: "Wording, colour or any other visible detail of a screen that Sergey or users see" }
   - { id: architecture,      level: owner,  fixed: true,  what: "New service, storage, external dependency, change in how parts talk or where data lives" }
-  - { id: review-rules,      level: owner,  fixed: true,  what: "CI, the AI reviewer, review policy, gates, pipeline, this registry" }
+  - { id: review-rules,      level: owner,  fixed: true,  what: "The AI reviewer, review policy, gates, pipeline, this registry; CI changes that add power or weaken a check (escalate.py)" }
 
   # --- owner today; Sergey may hand these over later ---
   - { id: decision-record,   level: owner,  fixed: false, what: "Recording or reversing a decision in docs/decisions/" }

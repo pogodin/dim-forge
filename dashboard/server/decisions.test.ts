@@ -51,14 +51,15 @@ function fakeGitHub(routes: Record<string, unknown>) {
 }
 
 describe('listPending', () => {
-  it('returns escalated PRs with the latest decision card', async () => {
+  it('returns escalated PRs with the latest decision card written by the review workflow', async () => {
     const { f } = fakeGitHub({
       'repos/pogodin/dim-forge/issues?': [{ number: 7, title: 'PR', html_url: 'u', pull_request: {} }],
       'repos/pogodin/gym-tracker/issues?': [],
       'repos/pogodin/dim-forge/pulls/7': { head: { sha: 's1' }, state: 'open' },
       'repos/pogodin/dim-forge/issues/7/comments': [
-        { body: escalation({ title_ru: 'старое' }), created_at: '2026-12-20T01:00:00Z' },
-        { body: escalation({ title_ru: 'новое' }), created_at: '2026-12-20T02:00:00Z' },
+        { body: escalation({ title_ru: 'старое' }), created_at: '2026-12-20T01:00:00Z', user: { login: 'github-actions[bot]' } },
+        { body: escalation({ title_ru: 'новое' }), created_at: '2026-12-20T02:00:00Z', user: { login: 'github-actions[bot]' } },
+        { body: escalation({ title_ru: 'подделка' }), created_at: '2026-12-20T03:00:00Z', user: { login: 'someone-else' } },
       ],
     });
     const r = await listPending(env, f);
@@ -71,8 +72,8 @@ describe('listPending', () => {
       'repos/pogodin/gym-tracker/issues?': [],
       'repos/pogodin/dim-forge/pulls/7': { head: { sha: 's1' }, base: { ref: 'main' }, state: 'open' },
       'repos/pogodin/dim-forge/pulls/8': { head: { sha: 's2' }, base: { ref: 'integration/20261222-a1b2c3' }, state: 'open' },
-      'repos/pogodin/dim-forge/issues/7/comments': [{ body: escalation({ title_ru: 'настоящее' }), created_at: '2026-12-20T01:00:00Z' }],
-      'repos/pogodin/dim-forge/issues/8/comments': [{ body: escalation({ title_ru: 'учебное' }), created_at: '2026-12-20T02:00:00Z' }],
+      'repos/pogodin/dim-forge/issues/7/comments': [{ body: escalation({ title_ru: 'настоящее' }), created_at: '2026-12-20T01:00:00Z', user: { login: 'github-actions[bot]' } }],
+      'repos/pogodin/dim-forge/issues/8/comments': [{ body: escalation({ title_ru: 'учебное' }), created_at: '2026-12-20T02:00:00Z', user: { login: 'github-actions[bot]' } }],
     });
     expect((await listPending(env, f)).map((d) => d.pr)).toEqual([7]);
   });
@@ -82,7 +83,7 @@ describe('listPending', () => {
       'repos/pogodin/gym-tracker/issues?': [],
       'repos/pogodin/dim-forge/pulls/7': { head: { sha }, state: 'open' },
       'repos/pogodin/dim-forge/issues/7/comments': [
-        { body: escalation({ title_ru: 'x' }), created_at: '2026-12-20T01:00:00Z' },
+        { body: escalation({ title_ru: 'x' }), created_at: '2026-12-20T01:00:00Z', user: { login: 'github-actions[bot]' } },
         { body: '<!-- decision:approved sha=s1 sig=abc -->', created_at: '2026-12-20T02:00:00Z' },
       ],
     }).f;
@@ -95,7 +96,7 @@ describe('listPending', () => {
       'repos/pogodin/gym-tracker/issues?': [],
       'repos/pogodin/dim-forge/pulls/7': { head: { sha: 's1' }, state: 'open' },
       'repos/pogodin/dim-forge/issues/7/comments': [
-        { body: escalation({ title_ru: 'x' }), created_at: '2026-12-20T01:00:00Z' },
+        { body: escalation({ title_ru: 'x' }), created_at: '2026-12-20T01:00:00Z', user: { login: 'github-actions[bot]' } },
         { body: '<!-- decision:approved sha=s1 sig=abc -->', created_at: '2026-12-20T02:00:00Z' },
       ],
     }).f;
@@ -114,11 +115,17 @@ describe('decide', () => {
     expect(calls[3]).toMatchObject({ method: 'POST', body: { labels: ['decision:approved'] } });
   });
   it('a second press on the same commit posts no new comment, only re-ensures the label', async () => {
-    const { f, calls } = fakeGitHub({ ...open, 'repos/pogodin/gym-tracker/issues/5/comments': [{ body: '<!-- decision:approved sha=s1 sig=x -->' }] });
+    const sig = await sign(env.DECISION_SIGNING_KEY, 'pogodin/gym-tracker', 5, 's1');
+    const { f, calls } = fakeGitHub({ ...open, 'repos/pogodin/gym-tracker/issues/5/comments': [{ body: `<!-- decision:approved sha=s1 sig=${sig} -->` }] });
     await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve' }, f);
     expect(calls.filter((c) => c.method !== 'GET')).toEqual([
       { method: 'POST', path: 'repos/pogodin/gym-tracker/issues/5/labels', body: { labels: ['decision:approved'] } },
     ]);
+  });
+  it('a look-alike approval without the right signature does not stop a real one', async () => {
+    const { f, calls } = fakeGitHub({ ...open, 'repos/pogodin/gym-tracker/issues/5/comments': [{ body: '<!-- decision:approved sha=s1 sig=x -->' }] });
+    await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve' }, f);
+    expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/comments'))).toBe(true);
   });
   it('refuses when the PR moved on since the card was shown', async () => {
     const { f } = fakeGitHub(open);

@@ -1,0 +1,18 @@
+# Files that hold the trust of the merge path. A change to any of them always goes to Sergey
+# (escalate.py, rule 3). Changing this list is itself a trust-core change. Globs: ** any depth, * one segment.
+.github/ai-review/**
+.github/workflows/ai-review.yml
+factory/review-policy.md
+factory/pipeline.yaml
+factory/gates.md
+factory/autonomy.yaml
+factory/precedents.yaml
+factory/memory/practices.yaml
+factory/ui-shots/**
+dashboard/ui-shots.screens.mjs
+dashboard/server/decisions.ts
+dashboard/functions/api/decide.ts
+dashboard/functions/api/decisions.ts
+CLAUDE.md
+**/CLAUDE.md
+.claude/skills/**
