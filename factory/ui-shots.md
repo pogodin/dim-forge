@@ -5,12 +5,14 @@ Sergey, 2026-12-22: when a change touches the interface, do not describe it in t
 
 **The rule.** Every pull request that changes an interface, in any product and in the dashboard itself, shows Sergey each changed screen as a before/after pair with one or two sentences under it. No agent has to remember this: the `ui-shots` workflow takes the pictures.
 
+**No pictures, no review** (Sergey, 2026-12-22). If the pictures can't be made, the change does not go forward: it is not reviewed, gets no decision card and does not merge.
+
 ## How it works
 
 1. **Take.** On every pull request that touches files able to change a screen, `ui-shots.yml` builds the base and the pull request, opens the screens listed in the product's screens config in both, with the same demo data, a fixed clock where the app shows time, and repeatable random values.
 2. **Compare.** `ui-shots.mjs` compares the two pictures of each screen pixel by pixel. Unchanged screens are dropped. On changed ones it records the places that differ, at most four frames.
 3. **Store.** The pictures and `manifest.json` go to the `ui-shots` branch of the same repository, under `pr-<number>/<commit>/`. A new push replaces the pictures of that pull request.
-4. **Describe.** The AI reviewer waits for the pictures (at most 8 minutes, `.github/ai-review/get-shots.sh`), looks at each pair and writes `ui_changes` in its decision: per screen, what exactly is different in the two pictures (in English and Russian).
+4. **Describe.** The AI reviewer waits for the `ui-shots` check (`.github/ai-review/get-shots.sh`, at most 25 minutes, usually a few), looks at each pair and writes `ui_changes` in its decision: per screen, what exactly is different in the two pictures (in English and Russian).
 5. **Show.** The decision card on the dashboard puts the pair right after the problem: "Было" and "Станет" side by side, also on a phone, changes framed, and "Что поменялось" underneath. A tap opens one picture large, with a switch between the two. The "Было / Станет" text is left out when there are pictures. More than three screens: the rest is folded.
 
 ## What fails the check
@@ -18,7 +20,9 @@ Sergey, 2026-12-22: when a change touches the interface, do not describe it in t
 - A listed screen can't be opened in the new version: update the config in the same pull request.
 - Interface files changed and no screen looks different. Either the changed screen or state is not in the config (add it), or nothing visible changed. Then say so in the description, `No visible change: <reason>`, and re-run the failed job (the description is read again).
 
-A failed check blocks the merge like any other.
+A failed check stops the change: the reviewer does not start and comments why, Sergey gets no card, nothing merges. The same happens when the check gives no result or the pictures can't be stored. If the check passes but the reviewer sees in the code a visible change that is on no picture, it sends the pull request back, however many rounds it takes.
+
+After re-running the check, re-run the `review` job too. A push does both.
 
 ## Rules for author agents
 
@@ -42,6 +46,6 @@ A failed check blocks the merge like any other.
 
 ## Limits
 
-- The pictures come from the web build in Chromium at phone size, not from a real Android phone. What only the phone app shows (in gym-tracker: signing in and the account section) is not on them.
+- The pictures come from the web build in Chromium at phone size, not from a real Android phone. What only the phone app shows (in gym-tracker: signing in and the account section) is not on them. A change there can't go forward until the screens config can show it.
 - Pictures show the top of a screen as a person first sees it, not what is below the fold, and no movement.
 - Pictures in a public repository are public. Only demo data goes into them.
