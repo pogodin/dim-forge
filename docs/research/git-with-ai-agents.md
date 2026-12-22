@@ -52,7 +52,7 @@ Conflicts are normal for agents: a study of 107,000 agent pull requests replayed
 
 **What we give up:** a branch under review contains extra "merge main" commits. They disappear in the squash.
 
-Sergey's approval does not depend on this choice. Today any push drops it. dim-forge#104 (open) would keep it when the pull request's own lines are the same after the update, by merge or by rebase.
+Sergey's approval does not depend on this choice. On the day of the research any push dropped it. Since dim-forge#104 it is kept when the pull request's own lines are the same after the update, by merge or by rebase.
 
 ## A merge queue is not available
 
