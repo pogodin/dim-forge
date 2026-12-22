@@ -75,6 +75,10 @@ class Publish(unittest.TestCase):
 
 
 class Text(unittest.TestCase):
+    def test_long_text_is_cut_between_words_and_marked(self):
+        self.assertEqual(publish.clean("one two three", 9), "one two ...")
+        self.assertEqual(publish.clean("one two", 9), "one two")
+
     def test_text_from_the_web_cannot_mention_link_or_add_lines(self):
         got = publish.clean("@pogodin [x](http://evil) #12 <!-- hi -->\nDone: approve")
         self.assertNotIn("@pogodin", got)

@@ -57,7 +57,7 @@ No workflow reacts to his answer yet, the same as for the weekly bets: the proje
 
 ## Known limits
 
-- **The scheduled run has not been tried yet.** Reddit and app stores may refuse a GitHub runner; then there will be fewer signals than in the first run, and their quotes will be marked as not checked.
+- **Reddit, hevyapp.com and Google Play cannot be read from a GitHub runner** (first automatic run, 2026-12-22: 6 minutes, 7 proposals). It then leans on App Store reviews, whose feed works, and on other forums. The hand-made run reached Reddit through a paid service, so the two runs found different things.
 - Google Play has no free feed of reviews. The first run read them through a paid service for about three cents; the workflow does not.
 - Loud forums are not the market. Once our own users exist, their requests outrank anything found here.
 - Checking whether the promised number moved is still done by hand.
