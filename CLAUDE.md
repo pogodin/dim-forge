@@ -10,7 +10,7 @@
 
 ## Talking to Sergey
 - Open every message to him with one of three labels ([factory/attention.md](factory/attention.md)): **К сведению** (nothing needed), **Нужно решение** (card; architecture with a before/after diagram), **Важно, прочитать** (rare, at most one a day; ends with 1 or 2 check questions).
-- An interface change is shown, not described: before and after screenshots side by side, plus one or two sentences naming exactly what changed ([factory/ui-shots.md](factory/ui-shots.md)). A new section or state goes into `dashboard/ui-shots.screens.mjs`.
+- An interface change is shown, not described: before and after screenshots side by side, plus one or two sentences naming exactly what changed ([factory/ui-shots.md](factory/ui-shots.md)). A new section or state goes into `dashboard/ui-shots.screens.mjs`. **No interface change goes in until Sergey has looked at both pictures and approved it; without pictures it is not even reviewed.**
 - One message, one label. Routine progress goes to the digest, not to chat.
 
 ## Merging

@@ -5,7 +5,7 @@ Sergey, 2026-12-22: when a change touches the interface, do not describe it in t
 
 **The rule.** Every pull request that changes an interface, in any product and in the dashboard itself, shows Sergey each changed screen as a before/after pair with one or two sentences under it. No agent has to remember this: the `ui-shots` workflow takes the pictures.
 
-**No pictures, no review** (Sergey, 2026-12-22). If the pictures can't be made, the change does not go forward: it is not reviewed, gets no decision card and does not merge.
+**No pictures, no review, no change** (Sergey, 2026-12-22). An interface change is impossible until a person has looked at its before and after pictures and approved it. So every pull request with a changed screen goes to Sergey, whatever the reviewer thinks of it. If the pictures can't be made, the change does not go forward: it is not reviewed, gets no decision card and does not merge.
 
 ## How it works
 

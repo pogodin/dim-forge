@@ -27,10 +27,11 @@ Spec sync (the spec must stay true to the code; mechanics in factory/spec-sync.m
 Escalate (verdict "escalate") when the PR, even if well made:
 - changes architecture: a new service, platform, storage, queue, external dependency or paid product;
   a change to how components talk to each other or where data lives;
-- changes what Sergey sees: dashboard layout or wording of a section (not fixing a typo or a number);
 - changes cost, security posture, access control, or who can see what;
 - changes factory rules: pipeline, gates, review policy, CI or this reviewer;
 - records or reverses a decision (docs/decisions/);
+- changes how any screen looks, down to wording or colour (there are pictures in ./ui-pictures): nobody but Sergey
+  can approve an interface change, and only with its before/after pictures in front of him;
 - carries a gate:* label, or the deterministic checks forced escalation.
 Do not escalate: bug fixes, refactors, tests, docs and research that do not decide anything, status
 updates, dependency patch bumps, implementation that follows an already accepted decision.

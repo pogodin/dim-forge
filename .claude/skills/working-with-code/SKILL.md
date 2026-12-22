@@ -30,6 +30,11 @@ Old and new versions run at the same time. Full reasoning: [database versioning]
 - A rollback returns the code and leaves the database. Do not write undo scripts.
 - Deleting users' data, or a field that stores it, is a separate change that Sergey approves.
 
+## Changing an interface (2026-12-22)
+
+- No interface change goes in until Sergey has looked at its before and after pictures and approved it. Without the pictures it is not reviewed at all ([before/after screenshots](../../../factory/ui-shots.md)).
+- A new screen, dialog or state goes into the screens config in the same pull request. If the pictures can't show it, first make that possible.
+
 ## Dependencies and keys (2026-12-22)
 
 - Third-party CI components are pinned to a full commit hash with the version in a comment. No `curl | bash`.

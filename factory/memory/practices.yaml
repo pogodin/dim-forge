@@ -13,6 +13,7 @@ capabilities:
   database: Keeps users' data in a database
   versions_meet: Old and new versions of the app share data, for example phones that sync
   outside_users: People outside the project use it
+  interface: People see and use it on a screen
 
 practices:
   - id: P-1
@@ -61,3 +62,8 @@ practices:
     needs: outside_users
     check: declared
     decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 4.1 to 4.4"
+  - id: P-11
+    rule: "No interface change goes in until Sergey has looked at its before and after screenshots and approved it; without them there is no review"
+    needs: interface
+    check: declared
+    decided: "2026-12-22, his answers on pogodin/dim-forge#102 and pogodin/gym-tracker#76"

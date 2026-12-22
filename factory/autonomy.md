@@ -19,12 +19,12 @@ A decision goes to Sergey when **any** of these is true. Otherwise the agent dec
 
 1. **It cannot be undone cheaply**: deleted data, a published release, a message sent outside.
 2. **It costs money**: a paid service, a bigger plan.
-3. **It changes the product**: where it goes, what it does, how its screens are laid out. For these the factory does the homework (competitors, problems, ideas, each with a source and an expected effect) and brings him a proposal.
+3. **It changes the product**: where it goes, what it does, how its screens look. An interface change is impossible until he has looked at the before and after pictures and approved it ([ui-shots.md](ui-shots.md); Sergey, 2026-12-22). For these the factory does the homework (competitors, problems, ideas, each with a source and an expected effect) and brings him a proposal.
 4. **It changes how the system is built at the large scale**: a new service, a new storage, a new outside dependency.
 5. **It touches security, access or secrets.**
 6. **It changes the factory's own rules**: CI, the reviewer, the gates, this registry.
 
-Examples of what is **not** critical and never waits for him: the wording of a label, a clearer sentence in a spec rule that keeps its meaning, a free library inside an existing part, a bug fixed against the spec, a new test, a refactor, a diagram brought up to date.
+Examples of what is **not** critical and never waits for him: a clearer sentence in a spec rule that keeps its meaning, a free library inside an existing part, a bug fixed against the spec, a new test, a refactor, a diagram brought up to date.
 
 ## Who applies the rule
 
@@ -61,12 +61,12 @@ Generated from `autonomy.yaml`:
 | owner | `direction` | Where the product goes: which bet to build next, which idea to take up, what to drop | no |
 | owner | `spec-feature` | New or changed product behaviour (Feature lane) | no |
 | owner | `ui-layout` | New screen or section, or a change to layout that Sergey or users see | no |
+| owner | `ui-wording` | Wording, colour or any other visible detail of a screen that Sergey or users see | no |
 | owner | `architecture` | New service, storage, external dependency, change in how parts talk or where data lives | no |
 | owner | `review-rules` | CI, the AI reviewer, review policy, gates, pipeline, this registry | no |
 | owner | `decision-record` | Recording or reversing a decision in docs/decisions/ | yes |
 | owner | `dispute` | Author and reviewer did not agree after the allowed rounds | yes |
 | report | `spec-clarify` | Tightening an ambiguous spec rule without changing its meaning (Clarify lane) | yes |
-| report | `ui-wording` | Wording of a label, message or section that Sergey or users see | yes |
 | report | `dependency-add` | New free, widely used library inside an existing component | yes |
 | report | `factory-convention` | New factory convention that restricts nobody: a label, a template, a doc format | yes |
 | report | `spec-fix-scenario` | New scenario for an existing rule (Fix lane) | yes |
