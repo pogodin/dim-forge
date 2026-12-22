@@ -21,7 +21,10 @@ footer=$'\n\n---\n_Independent AI review ([policy](https://github.com/pogodin/di
 
 # Wait until every other check on the head commit has finished; fail if any failed.
 wait_for_ci() {
-  local deadline=$(( $(date +%s) + 1800 ))
+  # Before a card there is more to wait for: gym-tracker's emulator run alone takes over 20 minutes. Both
+  # limits fit the job timeouts in ai-review.yml (review 80 minutes, approved 40).
+  local minutes=30; if [ "$mode" = review ]; then minutes=45; fi
+  local deadline=$(( $(date +%s) + minutes * 60 ))
   while :; do
     local runs pending failed
     # Only the latest attempt counts: a workflow that ran again for the same commit (e.g. spec-sync
@@ -38,7 +41,7 @@ wait_for_ci() {
     failed=$(jq -r '[.[] | select(.status == "completed" and (.conclusion | IN("success","skipped","neutral") | not)) | .name] | join(", ")' <<<"$runs")
     if [ -n "$failed" ]; then WHY="checks failed: $failed"; echo "$WHY"; return 1; fi
     if [ "$pending" = 0 ]; then echo "All checks green ($(jq length <<<"$runs") runs)."; return 0; fi
-    if [ "$(date +%s)" -gt "$deadline" ]; then WHY="the checks did not finish in 30 minutes"; echo "$WHY"; return 1; fi
+    if [ "$(date +%s)" -gt "$deadline" ]; then WHY="the checks did not finish in $minutes minutes"; echo "$WHY"; return 1; fi
     echo "Waiting for $pending check(s)..."; sleep 30
   done
 }
