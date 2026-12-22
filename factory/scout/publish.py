@@ -16,6 +16,7 @@ FOOTER = ("\n\n---\n_Product scout ([how it works](https://github.com/pogodin/di
 LIMITS = {"reach": 4, "need": 4, "fit": 2}
 EFFORT = {"S": "a day", "M": "a few days", "L": "a week or more"}
 MAX_IDEAS = 8
+TOP = 3  # shown in full; the rest in two lines
 KINDS = {"forum": "forum", "store-review": "store review", "competitor": "competitor", "vendor-claim": "vendor claim"}
 REPLIED = "status:sergey-replied"
 
@@ -110,18 +111,43 @@ def idea_issue(product: str, p: dict) -> tuple[str, str]:
         f"{details(p)}{FOOTER}")
 
 
-def request_issue(product: str, ranked: list[dict], links: list[str], limits: str) -> tuple[str, str]:
-    top = ranked[:3]
-    body = ("Time: 3 min\nDone: Take proposal 1\n\n"
+RU = ("title_ru", "what_ru", "why_ru", "why_score_ru", "cost_ru", "measure_ru")
+KINDS_RU = {"forum": "форумы", "store-review": "отзывы в магазинах", "competitor": "конкуренты", "vendor-claim": "реклама"}
+SIZE_RU = {"big": "большой", "solid": "заметный", "small": "небольшой"}
+EFFORT_RU = {"S": "около дня", "M": "несколько дней", "L": "неделя или больше"}
+
+
+def russian(ranked: list[dict], links: list[str], limits_ru: str) -> str:
+    """The same request in Russian, folded: the dashboard shows it to Sergey, GitHub stays in English."""
+    if any(not p.get(k) for p in ranked for k in RU):
+        return ""
+    out = ["Title: Выберите, что улучшить", "Time: 3 мин", "Pick: one", "",
+           f"Идеи исследователя, сильные первыми: {len(ranked)}. Выберите одну кнопкой. Если нужны несколько, напишите номера в ответе."]
+    for i, (p, link) in enumerate(zip(ranked, links), 1):
+        out += ["", f"### {i}. {clean(p['title_ru'], 100)} ({p['impact']}/10)", "", f"- **Что изменится:** {clean(p['what_ru'])}"]
+        if i <= TOP:
+            counted = ", ".join(f"{KINDS_RU[k]}: {n}" for k, n in sources(p["cited"]).items()) or "подтвердить не удалось"
+            out += [f"- **Зачем:** {clean(p['why_ru'])}",
+                    f"- **Ожидаемый эффект:** {SIZE_RU[size(p['impact'])]}, {p['impact']} из 10. {clean(p['why_score_ru'], 500)}",
+                    f"- **Чем жертвуем:** {clean(p['cost_ru'])}", f"- **Как поймём, что помогло:** {clean(p['measure_ru'], 300)}",
+                    f"- **Источники (страниц):** {counted}"]
+        out += [f"- **Работы:** {EFFORT_RU.get(p['effort'], 'неизвестно')}. Подробности на английском: {link}"]
+    out += ["", "### Чего исследователь не увидел", "", clean(limits_ru, 1500) or "Ничего не сообщил."]
+    return "\n\n<details><summary>Dashboard text (ru)</summary>\n\n" + "\n".join(out) + "\n</details>"
+
+
+def request_issue(product: str, ranked: list[dict], links: list[str], limits: str, limits_ru: str = "") -> tuple[str, str]:
+    """Every idea is a numbered section, so the dashboard gives each its own button (factory/needs-you.md)."""
+    body = ("Time: 3 min\nPick: one\n\n"
             f"The scout looked at competitors, reviews and forums for {product} and has {len(ranked)} proposal(s), strongest first. "
-            "The button takes proposal 1 into a spec. Reply with other numbers, or \"none\".\n\n")
-    body += "\n\n".join(f"### {i}. {headline(p)}\n\n- **What:** {clean(p['what'])}\n- **Why:** {clean(p['why'])}\n{details(p)}\n- **Idea:** {link}" for i, (p, link) in enumerate(zip(top, links), 1))
-    if ranked[3:]:
-        body += "\n\n### Smaller ones, in the idea bank\n\n" + "\n".join(
-            f"{i}. {headline(p)}, effort {p['effort']}: {clean(p['what'], 200)} {link}"
-            for i, (p, link) in enumerate(zip(ranked[3:], links[3:]), 4))
-    body += f"\n\nThe impact is a forecast: trust big, solid or small more than the exact number. What the scout could not see: {clean(limits, 1500) or 'nothing reported'}"
-    return f"Pick what to improve in {product}", body + FOOTER
+            "Pick one with its button. To take several, reply with their numbers.\n\n")
+    body += "\n\n".join(
+        f"### {i}. {headline(p)}\n\n- **What:** {clean(p['what'])}\n"
+        + (f"- **Why:** {clean(p['why'])}\n{details(p)}" if i <= TOP else f"- **Effort:** {p['effort']} ({EFFORT.get(p['effort'], 'unknown')})")
+        + f"\n- **Idea:** {link}" for i, (p, link) in enumerate(zip(ranked, links), 1))
+    body += ("\n\n### What the scout could not see\n\n"
+             f"{clean(limits, 1500) or 'Nothing reported.'}\n\nThe impact is a forecast: trust big, solid or small more than the exact number.")
+    return f"Pick what to improve in {product}", body + russian(ranked, links, limits_ru) + FOOTER
 
 
 def gh(method: str, path: str, *fields: str):
@@ -137,7 +163,7 @@ def main() -> None:
     if not ranked:
         sys.exit("No usable proposals: nothing published.")
     if dry:
-        for title, body in [idea_issue(product, p) for p in ranked] + [request_issue(product, ranked, ["(link)"] * len(ranked), found.get("limits", ""))]:
+        for title, body in [idea_issue(product, p) for p in ranked] + [request_issue(product, ranked, ["(link)"] * len(ranked), found.get("limits", ""), found.get("limits_ru", ""))]:
             print(f"##### {title}\n\n{body}\n")
         return
     for s in {id(s): s for p in ranked for s in p["cited"]}.values():
@@ -147,7 +173,7 @@ def main() -> None:
     for p in ranked:
         title, body = idea_issue(product, p)
         links.append("#" + str(gh("POST", f"repos/{repo}/issues", f"title={title}", f"body={body}", "labels[]=idea")["number"]))
-    title, body = request_issue(product, ranked, links, found.get("limits", ""))
+    title, body = request_issue(product, ranked, links, found.get("limits", ""), found.get("limits_ru", ""))
     old = [i["number"] for i in gh("GET", f"repos/{repo}/issues", "labels=scout,status:needs-sergey", "state=open", "per_page=50")
            if i["title"] == title and REPLIED not in [x["name"] for x in i["labels"]]]
     new = gh("POST", f"repos/{repo}/issues", f"title={title}", f"body={body}", "labels[]=scout", "labels[]=status:needs-sergey")["number"]

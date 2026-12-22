@@ -44,15 +44,26 @@ ok=$(jq '[(.bets // [])[] | select((.title | type) == "string" and (.what | type
 if [ "$ok" != true ]; then echo "No usable bets: direction request skipped."; exit 0; fi
 rec=$(jq '(.recommended // 0) | if type == "number" and . >= 0 and . <= 2 then floor else 0 end' <<<"$RESULT")
 one() { jq -r --argjson i "$1" --arg k "$2" '.bets[$i][$k] // "" | tostring | gsub("\\s+"; " ") | .[0:500]' <<<"$RESULT"; }
-bets=""
+# Every bet is a numbered section, so the dashboard gives each its own button. `Pick: one`: factory/needs-you.md.
+effort_ru() { case "$(one "$1" effort)" in S) echo "около дня" ;; M) echo "несколько дней" ;; *) echo "вся неделя" ;; esac; }
+bets=""; bets_ru=""
 for i in 0 1 2; do
-  mark=""; [ "$i" = "$rec" ] && mark=" (recommended)"
-  bets+=$(printf '### %s. %s%s\n\n- **What you get:** %s\n- **Why:** %s\n- **Evidence:** %s\n- **Effort:** %s\n- **Main risk:** %s\n\n' \
+  mark=""; mark_ru=""; [ "$i" = "$rec" ] && mark=" (recommended)" && mark_ru=" (советую)"
+  bets+=$(printf '### %s. %s%s\n\n- **What you get:** %s\n- **Why:** %s\n- **Evidence:** %s\n- **Effort:** %s\n- **Main risk:** %s' \
     "$((i + 1))" "$(one $i title)" "$mark" "$(one $i what)" "$(one $i why)" "$(one $i evidence)" "$(one $i effort)" "$(one $i risk)")$'\n\n'
+  bets_ru+=$(printf '### %s. %s%s\n\n- **Что получите:** %s\n- **Зачем:** %s\n- **На чём основано:** %s\n- **Работы:** %s\n- **Главный риск:** %s' \
+    "$((i + 1))" "$(one $i title_ru)" "$mark_ru" "$(one $i what_ru)" "$(one $i why_ru)" "$(one $i evidence_ru)" "$(effort_ru $i)" "$(one $i risk_ru)")$'\n\n'
 done
 reason=$(jq -r '.recommendation_reason // "" | gsub("\\s+"; " ") | .[0:400]' <<<"$RESULT")
-dir_body=$(printf 'Time: 2 min\nDone: Go with the recommended bet\n\nThree options for what the factory builds next week. Press the button to take the recommended one (%s), or reply with another number or your own idea.\n\n%s%s\n\nBased on the [weekly review](https://github.com/%s/issues/%s).%s' \
-  "$((rec + 1))" "$bets" "${reason:+**Why the recommended one:** $reason}" "$REPO" "$new" "$footer")
+reason_ru=$(jq -r '.recommendation_reason_ru // "" | gsub("\\s+"; " ") | .[0:400]' <<<"$RESULT")
+# The Russian copy is for the dashboard only, and only when all of it is there.
+ru_block=""
+if jq -e '[.bets[] | .title_ru, .what_ru, .why_ru, .evidence_ru, .risk_ru | select(type == "string" and length > 0)] | length == 15' >/dev/null <<<"$RESULT"; then
+  ru_block=$(printf '\n\n<details><summary>Dashboard text (ru)</summary>\n\nTitle: Выберите, что фабрика делает на следующей неделе\nTime: 2 мин\nPick: one\n\nТри варианта на следующую неделю. Выберите один кнопкой или напишите в ответе свою идею.\n\n%s### Почему советую %s\n\n%s\n</details>' \
+    "$bets_ru" "$((rec + 1))" "${reason_ru:-Причина не указана.}")
+fi
+dir_body=$(printf 'Time: 2 min\nPick: one\n\nThree options for what the factory builds next week. Pick one with its button, or reply with your own idea.\n\n%s### Why %s is recommended\n\n%s\n\nBased on the [weekly review](https://github.com/%s/issues/%s).%s%s' \
+  "$bets" "$((rec + 1))" "${reason:-No reason given.}" "$REPO" "$new" "$ru_block" "$footer")
 
 old_dir=$(gh api -X GET "repos/$REPO/issues" -f labels=direction -f state=open -f per_page=50 --jq '.[] | select(.pull_request | not) | .number')
 dir=$(gh api -X POST "repos/$REPO/issues" -f title="Pick what the factory builds next week" -f body="$dir_body" -f "labels[]=status:needs-sergey" -f "labels[]=direction" --jq .number)

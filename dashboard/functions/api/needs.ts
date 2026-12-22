@@ -1,7 +1,7 @@
 import { authorized, type Env } from '../../server/decisions';
 import { actOnNeed, listNeeds, type NeedAction } from '../../server/needs';
 
-// GET /api/needs: open `status:needs-sergey` issues. POST /api/needs {repo, number, action: 'done' | 'reply', text?}.
+// GET /api/needs: open `status:needs-sergey` issues. POST /api/needs {repo, number, action: 'done' | 'reply' | 'pick', text?, pick?}.
 export const onRequestGet = async ({ request, env }: { request: Request; env: Env }) => {
   if (!authorized(request, env)) return new Response('forbidden', { status: 403 });
   try {

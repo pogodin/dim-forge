@@ -9,7 +9,7 @@ One screen, top to bottom: goal and progress, **where Sergey is needed** (what, 
 
 ## Where the data comes from
 
-Two sections are **live** from GitHub through Pages Functions (`functions/api/*`, token kept server-side): **Нужно ваше решение** (PRs labelled `needs-decision`) and **Где нужно ваше участие** (open issues/PRs labelled `status:needs-sergey`, shown in full with screenshots and buttons, see [factory/needs-you.md](../factory/needs-you.md)). Images from the factory repos are served by `/api/file`. Everything else comes from [`factory/status.json`](../factory/status.json), rebuilt and redeployed on every merge to `main` that touches that file.
+Two sections are **live** from GitHub through Pages Functions (`functions/api/*`, token kept server-side): **Нужно ваше решение** (PRs labelled `needs-decision`) and **Где нужно ваше участие** (open issues/PRs labelled `status:needs-sergey`, shown in full with screenshots and buttons, in Russian when the issue carries a Russian copy, with a button per option when it offers a choice, see [factory/needs-you.md](../factory/needs-you.md)). Images from the factory repos are served by `/api/file`. Everything else comes from [`factory/status.json`](../factory/status.json), rebuilt and redeployed on every merge to `main` that touches that file.
 
 **Rule for agents:** when you finish a step, start one, need Sergey, or a decision is made, update `factory/status.json` in the same PR. Keep the text plain Russian, short, no jargon. Fields:
 

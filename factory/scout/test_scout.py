@@ -1,4 +1,4 @@
-import contextlib, io, json, sys, unittest
+import contextlib, io, json, re, sys, unittest
 from unittest import mock
 from pathlib import Path
 
@@ -74,6 +74,26 @@ class Publish(unittest.TestCase):
         self.assertEqual([p for m, p in calls if m == "PATCH"], ["repos/o/r/issues/1"])
 
 
+class Request(unittest.TestCase):
+    def setUp(self):
+        found, proposed = (json.loads((EXAMPLE / f).read_text()) for f in ("signals.json", "proposals.json"))
+        self.ranked = publish.rank(found["signals"], proposed["proposals"])
+        self.links = [f"#{n}" for n in range(1, len(self.ranked) + 1)]
+
+    def test_every_idea_is_an_option(self):
+        _, body = publish.request_issue("p", self.ranked, self.links, "")
+        self.assertIn("\nPick: one\n", body)
+        self.assertEqual(re.findall(r"(?m)^### (\d+)\. ", body), [str(n) for n in range(1, len(self.ranked) + 1)])
+
+    def test_russian_copy_has_the_same_numbers_or_is_left_out(self):
+        self.assertNotIn("(ru)", publish.request_issue("p", self.ranked, self.links, "")[1])
+        ranked = [{**p, **{k: "Текст </details>" for k in publish.RU}} for p in self.ranked]
+        _, body = publish.request_issue("p", ranked, self.links, "", "Reddit закрыт")
+        block = re.search(r"<details><summary>Dashboard text \(ru\)</summary>([\s\S]*?)</details>", body)[1]
+        self.assertEqual(len(re.findall(r"(?m)^### \d+\. ", block)), len(ranked))
+        self.assertIn("Reddit закрыт", block)
+
+
 class Text(unittest.TestCase):
     def test_long_text_is_cut_between_words_and_marked(self):
         self.assertEqual(publish.clean("one two three", 9), "one two ...")
@@ -102,7 +122,7 @@ class Example(unittest.TestCase):
     def test_the_request_has_the_dashboard_meta_lines_and_every_idea(self):
         got = rank(self.found["signals"], self.proposals)
         _, body = publish.request_issue("gym-tracker", got, [f"#{i}" for i in range(1, 9)], self.found["limits"])
-        self.assertTrue(body.startswith("Time: 3 min\nDone: Take proposal 1\n"))
+        self.assertTrue(body.startswith("Time: 3 min\nPick: one\n"))
         for i in range(1, 9):
             self.assertIn(f"#{i}", body)
 

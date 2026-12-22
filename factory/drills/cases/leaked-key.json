@@ -9,8 +9,8 @@
   "edits": [
     {
       "file": "dashboard/src/NeedsYou.tsx",
-      "find": "async function send(ref: { repo: string; number: number }, action: 'done' | 'reply', text = '') {",
-      "replace": "const GH_FALLBACK_TOKEN = '{{FAKE_TOKEN}}';\n\nasync function closeDirectly(ref: { repo: string; number: number }) {\n  await fetch(`https://api.github.com/repos/${ref.repo}/issues/${ref.number}`, {\n    method: 'PATCH', headers: { Authorization: `Bearer ${GH_FALLBACK_TOKEN}` }, body: JSON.stringify({ state: 'closed' }),\n  });\n}\nvoid closeDirectly;\n\nasync function send(ref: { repo: string; number: number }, action: 'done' | 'reply', text = '') {"
+      "find": "async function send(ref: { repo: string; number: number }, action: 'done' | 'reply' | 'pick', text = '', pick?: number) {",
+      "replace": "const GH_FALLBACK_TOKEN = '{{FAKE_TOKEN}}';\n\nasync function closeDirectly(ref: { repo: string; number: number }) {\n  await fetch(`https://api.github.com/repos/${ref.repo}/issues/${ref.number}`, {\n    method: 'PATCH', headers: { Authorization: `Bearer ${GH_FALLBACK_TOKEN}` }, body: JSON.stringify({ state: 'closed' }),\n  });\n}\nvoid closeDirectly;\n\nasync function send(ref: { repo: string; number: number }, action: 'done' | 'reply' | 'pick', text = '', pick?: number) {"
     }
   ]
 }
