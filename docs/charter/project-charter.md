@@ -1,7 +1,11 @@
 # Factory: project charter
 
-Status: **first draft for discussion**. Nothing here is decided until Sergey confirms it.
-Last updated: 2026-12-19.
+Status: the main goal below is **confirmed by Sergey** (2026-12-22). The rest is a first draft for discussion.
+Last updated: 2026-12-22.
+
+> **Main goal (Sergey, 22 December 2026).** Build a factory that is very good at producing products: any products, any startups. The gym app ([gym-tracker](https://github.com/pogodin/gym-tracker)) is a means to that end, not the goal. We build it to develop and test the factory. When the two compete, the factory comes first.
+>
+> **Who decides.** The factory does not run by itself. It does as much of the work as it can and brings Sergey ideas, including ones from studying competitors. Sergey decides everything with a large impact: product, features, money and direction.
 
 ## 1. What Factory is
 
@@ -70,7 +74,7 @@ These are not answered in this draft on purpose.
 4. **Repositories.** One monorepo for the factory plus all products, or a factory repo plus a separate repo per startup?
 5. **Experiments.** What counts as an experiment for you: UI prototypes, technical spikes, landing pages to test demand, all of these?
 6. **Budget.** Rough monthly budget for model tokens and infrastructure per startup?
-7. ~~**First product.**~~ Answered: the gym workout app is the pilot. See [decision 0001](../decisions/0001-pilot-product-gym-app.md).
+7. ~~**First product.**~~ Answered: the gym workout app is the pilot, a means to develop the factory. See [decision 0001](../decisions/0001-pilot-product-gym-app.md).
 8. **Team.** Is it just you plus agents, or will other people (co-founders, contractors) join some stages?
 9. **Timeline.** When in 2027 should the factory be usable for the first product?
 
