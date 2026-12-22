@@ -22,7 +22,9 @@ REPLIED = "status:sergey-replied"
 
 def clean(value, limit: int = 600) -> str:
     """One line of plain text: it comes from a model that read the web, so no mentions, links, HTML or line breaks."""
-    text = " ".join(str(value or "").split())[:limit]
+    text = " ".join(str(value or "").split())
+    if len(text) > limit:  # cut between words and show that something is missing
+        text = text[:limit].rsplit(" ", 1)[0] + " ..."
     text = text.replace("://", ":\u200b//").replace("www.", "www\u200b.")
     text = re.sub(r"#(?=\d)", "#\u200b", text)
     return text.replace("<", "&lt;").replace("@", "@\u200b").replace("[", "(").replace("]", ")").replace("`", "'")
@@ -96,9 +98,9 @@ def evidence(s: dict) -> str:
 def details(p: dict) -> str:
     counted = ", ".join(f"{n} {KINDS[k]}" for k, n in sources(p["cited"]).items()) or "none that could be confirmed"
     listed = "\n".join(evidence(s) for s in p["cited"][:6])
-    return (f"- **Expected impact: {p['impact']}/10, {size(p['impact'])}** (reach {p['reach']}/4, need {p['need']}/4, fit {p['fit']}/2). {clean(p['why_score'], 300)}\n"
+    return (f"- **Expected impact: {p['impact']}/10, {size(p['impact'])}** (reach {p['reach']}/4, need {p['need']}/4, fit {p['fit']}/2). {clean(p['why_score'], 500)}\n"
             f"- **Pages behind it:** {counted}\n"
-            f"- **Effort:** {p['effort']} ({EFFORT.get(p['effort'], 'unknown')})\n- **How it fits:** {clean(p['how'])}\n"
+            f"- **Effort:** {p['effort']} ({EFFORT.get(p['effort'], 'unknown')})\n- **How it fits:** {clean(p['how'], 1200)}\n"
             f"- **What we give up:** {clean(p['cost'])}\n- **How we will know:** {clean(p['measure'], 300)}\n- **Evidence:**\n{listed}")
 
 
@@ -118,7 +120,7 @@ def request_issue(product: str, ranked: list[dict], links: list[str], limits: st
         body += "\n\n### Smaller ones, in the idea bank\n\n" + "\n".join(
             f"{i}. {headline(p)}, effort {p['effort']}: {clean(p['what'], 200)} {link}"
             for i, (p, link) in enumerate(zip(ranked[3:], links[3:]), 4))
-    body += f"\n\nThe impact is a forecast: trust big, solid or small more than the exact number. What the scout could not see: {clean(limits) or 'nothing reported'}"
+    body += f"\n\nThe impact is a forecast: trust big, solid or small more than the exact number. What the scout could not see: {clean(limits, 1500) or 'nothing reported'}"
     return f"Pick what to improve in {product}", body + FOOTER
 
 
