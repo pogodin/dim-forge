@@ -3,7 +3,7 @@
 # Usage: REPOS="owner/a owner/b" [HOURS=24] collect.sh
 set -euo pipefail
 : "${REPOS:?}"
-since=$(date -u -d "${HOURS:-24} hours ago" +%Y-%m-%dT%H:%M:%SZ)
+since=$(date -u -d "${HOURS:-72} hours ago" +%Y-%m-%dT%H:%M:%SZ)
 
 search() { # query -> [{repo, number, title, summary}]
   gh api -X GET search/issues -f q="$1" -f per_page=50 --jq '[.items[] | {
