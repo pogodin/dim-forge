@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "pr": 98,
+  "sha": "7352213e844f618fc9e364d63df467a21c9ae611",
+  "unchanged": 7,
+  "screens": [
+    {
+      "name": "exam",
+      "title": "Factory exam",
+      "share": 1,
+      "regions": [],
+      "before": null,
+      "after": {
+        "file": "exam-after.png",
+        "width": 1192,
+        "height": 358
+      }
+    },
+    {
+      "name": "exam-phone",
+      "title": "Factory exam, phone",
+      "share": 1,
+      "regions": [],
+      "before": null,
+      "after": {
+        "file": "exam-phone-after.png",
+        "width": 362,
+        "height": 732
+      }
+    },
+    {
+      "name": "decision-pictures",
+      "title": "Decision card with pictures",
+      "share": 0.00007,
+      "regions": [
+        {
+          "x": 0.1435,
+          "y": 0.958,
+          "w": 0.0889,
+          "h": 0.0104
+        }
+      ],
+      "before": {
+        "file": "decision-pictures-before.png",
+        "width": 1192,
+        "height": 2500
+      },
+      "after": {
+        "file": "decision-pictures-after.png",
+        "width": 1192,
+        "height": 2500
+      }
+    }
+  ]
+}
