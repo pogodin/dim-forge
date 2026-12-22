@@ -23,9 +23,12 @@ author agent ──opens PR──▶ ai-review (separate Claude session, differe
 
 Always, whatever the AI says (deterministic rule in the workflow):
 - changes to `.github/` (CI, this reviewer), `spec/`, `factory/review-policy.md`, `factory/pipeline.yaml`, `factory/gates.md`;
-- any PR with a `gate:*` label.
+- any PR with a `gate:*` label;
+- any PR that changes a screen: the `ui-shots` check found a difference between the before and after pictures.
 
 By the reviewer's judgement: architecture (new service, storage, queue, external or paid dependency, data flow), what Sergey or users see (UI, dashboard), cost, security and access, decision records, and disputes the two AIs could not settle in 3 rounds.
+
+**An interface change is impossible until Sergey has looked at its before and after pictures and approved it.** Without the pictures there is no review, no card and no merge ([ui-shots.md](ui-shots.md)).
 
 Everything else merges without him: bug fixes, refactors, tests, research and docs that decide nothing, status updates, implementation of already accepted decisions.
 

@@ -69,3 +69,5 @@ Second, on the first version of this amendment: that must not mean he approves e
 - **Trade-offs:** a small visible choice (a wording, a library) is now made without him and he learns of it afterwards; if he dislikes it, undoing it costs rework. Wrong sorting is possible; the reviewer, the protected paths and the fire drills are the guard.
 - **Alternatives:** 1. Everything visible goes to him (he rejected this: too many small questions). 2. Keep the 24-hour veto card (asks for his attention and then does not wait for it).
 - **Not changed:** two-AI merge of routine work, the digest, the dashboard, the weekly direction card.
+
+Third, later the same day, on the pull requests about before/after pictures: an interface change is impossible until a person has looked at the before and after pictures and approved it, and without pictures there is no review. So the type `ui-wording` moved from **report** to **owner**, fixed. This is narrower than the rejected "everything visible goes to him": libraries, clarified spec rules and conventions stay with the agents.

@@ -32,6 +32,7 @@ types:
   - { id: direction,         level: owner,  fixed: true,  what: "Where the product goes: which bet to build next, which idea to take up, what to drop" }
   - { id: spec-feature,      level: owner,  fixed: true,  what: "New or changed product behaviour (Feature lane)" }
   - { id: ui-layout,         level: owner,  fixed: true,  what: "New screen or section, or a change to layout that Sergey or users see" }
+  - { id: ui-wording,        level: owner,  fixed: true,  what: "Wording, colour or any other visible detail of a screen that Sergey or users see" }
   - { id: architecture,      level: owner,  fixed: true,  what: "New service, storage, external dependency, change in how parts talk or where data lives" }
   - { id: review-rules,      level: owner,  fixed: true,  what: "CI, the AI reviewer, review policy, gates, pipeline, this registry" }
 
@@ -41,7 +42,6 @@ types:
 
   # --- report: the agent decides, Sergey reads a line in the digest ---
   - { id: spec-clarify,      level: report, fixed: false, what: "Tightening an ambiguous spec rule without changing its meaning (Clarify lane)" }
-  - { id: ui-wording,        level: report, fixed: false, what: "Wording of a label, message or section that Sergey or users see" }
   - { id: dependency-add,    level: report, fixed: false, what: "New free, widely used library inside an existing component" }
   - { id: factory-convention,level: report, fixed: false, what: "New factory convention that restricts nobody: a label, a template, a doc format" }
   - { id: spec-fix-scenario, level: report, fixed: false, what: "New scenario for an existing rule (Fix lane)" }

@@ -283,7 +283,7 @@ The factory helps Sergey as much as it can; it does not run on its own, and it d
 <!-- map: autonomy -->
 ```mermaid
 flowchart TB
-  D["A decision is needed"] --> Q1{"Critical?<br/>hard to undo, costs money,<br/>changes the product or its direction,<br/>large technical choice,<br/>security, factory rules"}
+  D["A decision is needed"] --> Q1{"Critical?<br/>hard to undo, costs money,<br/>changes the product or its direction,<br/>changes how a screen looks,<br/>large technical choice,<br/>security, factory rules"}
   Q1 -->|"yes, or in doubt"| OWN["Sergey decides<br/>card with options and a recommendation,<br/>the work waits"]
   Q1 -->|"no"| Q2{"Would Sergey or users<br/>notice the result?"}
   Q2 -->|"yes"| REP["Agent decides and does it<br/>one line in the daily digest"]
@@ -292,10 +292,10 @@ flowchart TB
   REP -.->|"Sergey overturns it, or an incident:<br/>that type becomes his"| OWN
 ```
 
-- Each **decision type** (for example "clarify a spec rule", "add a dependency", "change dashboard wording") has a level in `factory/autonomy.yaml`: **owner**, **report** or **silent**. The six tests for "critical" and the full list are in [autonomy.md](../../factory/autonomy.md).
+- Each **decision type** (for example "clarify a spec rule", "add a dependency", "change how a screen looks") has a level in `factory/autonomy.yaml`: **owner**, **report** or **silent**. The six tests for "critical" and the full list are in [autonomy.md](../../factory/autonomy.md).
 - No agent decides alone that its own change is small: the author names the type, the independent reviewer verifies it, and a fixed list of paths always goes to Sergey.
 - A reported decision can be overturned after the fact; that type then becomes his. An incident traced to a type moves it one level stricter.
-- Loosening a level is always his decision. Direction, product behaviour, screens and layout, architecture, money, security and access, releases, irreversible data changes and the factory's own review rules never move.
+- Loosening a level is always his decision. Direction, product behaviour, anything visible on a screen, architecture, money, security and access, releases, irreversible data changes and the factory's own review rules never move.
 - There is no "go ahead unless Sergey objects in 24 hours" level. Small choices are the agent's; critical ones wait for him.
 
 ### 6.3 When Sergey is away

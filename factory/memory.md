@@ -33,7 +33,7 @@ On Fridays `memory.yml` puts up to five waiting lessons in one request under "Г
 
 ## Accepted practices
 
-[`memory/practices.yaml`](memory/practices.yaml) holds them, each with the date and place of his decision; the tests refuse one without it. Every product has a file in [`memory/products/`](memory/products/). The factory itself is on the list too.
+[`memory/practices.yaml`](memory/practices.yaml) holds them, each with the date and place of his decision (a proposal, or his answer on a pull request); the tests refuse one without it. Every product has a file in [`memory/products/`](memory/products/). The factory itself is on the list too.
 
 Every day the check compares each product with the practices that apply to it:
 
