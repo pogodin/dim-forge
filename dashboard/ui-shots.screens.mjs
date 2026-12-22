@@ -34,8 +34,12 @@ choice.body = [choice.intro, ...ideas.map((o) => `### ${o.n}. ${o.title}\n\n${o.
 const exam = { since: '2026-12-20', rows: [
   { n: 1, question: 'Сколько предложений фабрика принесла вам и сколько из них вы приняли?', value: 'Предложений: 6, из них с источником и обоснованием: 5. Вы ответили на 3: приняли 2, отклонили 1', target: 'Каждую неделю есть новые предложения, у каждого источник и ожидаемый эффект', state: 'measured' },
   { n: 2, question: 'Сколько проходит от вашего «да» до результата, который можно попробовать?', value: 'Не измерено: решение пока не связано ссылкой с изменением, которое его выполняет', target: 'Известно для каждого вашего решения', state: 'none' },
-  { n: 5, question: 'Проверяющие всё ещё проверяют?', value: 'Последняя тревога: по одному 5 из 5, пачками 5 из 5, настоящими PR 5 из 5. Дайджест по расписанию: 1 успешный запуск подряд', target: 'Тревоги 5 из 5, включая настоящие PR; 7 дней расписания подряд', state: 'partial' },
+  { n: 5, question: 'Проверяющие всё ещё проверяют?', value: 'Последняя тревога: по одному 5 из 5, пачками 5 из 5, настоящими PR 5 из 5. Дайджест по расписанию: 1 успешный запуск подряд. По расписанию запускается вовремя (проверено: 4)', target: 'Тревоги 5 из 5, включая настоящие PR; 7 дней расписания подряд; ничего не опаздывает', state: 'partial' },
 ] };
+
+// The same section when a scheduled workflow is late and one has never started by schedule.
+const examLate = { ...exam, rows: exam.rows.map((r) => r.n !== 5 ? r : { ...r,
+  value: r.value.replace('По расписанию запускается вовремя (проверено: 4)', 'Опаздывает по расписанию: дайджест (последний запуск 37 ч назад). Ещё ни разу не запускалось по расписанию: учебная тревога') }) };
 
 const open = (api, viewport, pick) => async (page, url) => {
   await page.setViewportSize(viewport);
@@ -70,6 +74,7 @@ export default {
     { name: 'decision-pictures', title: 'Decision card with pictures', open: open({ decisions: [withPictures], needs: [] }, DESKTOP, section(/Нужно ваше решение/)) },
     { name: 'decision-pictures-phone', title: 'Decision card with pictures, phone', open: open({ decisions: [withPictures], needs: [] }, PHONE, section(/Нужно ваше решение/)) },
     { name: 'exam', title: 'Factory exam', open: open({ decisions: [], needs: [], exam }, DESKTOP, section(/Экзамен фабрики/)) },
+    { name: 'exam-late', title: 'Factory exam, a scheduled job is late', open: open({ decisions: [], needs: [], exam: examLate }, DESKTOP, section(/Экзамен фабрики/)) },
     { name: 'exam-phone', title: 'Factory exam, phone', open: open({ decisions: [], needs: [], exam }, PHONE, section(/Экзамен фабрики/)) },
     { name: 'needs-phone', title: 'Where Sergey is needed, phone', open: open({ decisions: [], needs: [need] }, PHONE, section(/Где нужно ваше участие/)) },
     { name: 'needs-choice', title: 'Where Sergey is needed, a choice', open: open({ decisions: [], needs: [choice] }, DESKTOP, section(/Где нужно ваше участие/)) },

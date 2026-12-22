@@ -43,7 +43,7 @@ describe('exam numbers', () => {
   });
   it('says it in one sentence', () => {
     const now = '2026-12-23T09:00:00Z';
-    expect(scheduleLine({ 'digest.yml': '2026-12-22T20:43:00Z', 'memory.yml': '2026-12-22T15:00:00Z' }, now)).toBe('Все 2 запуска по расписанию идут вовремя');
+    expect(scheduleLine({ 'digest.yml': '2026-12-22T20:43:00Z', 'memory.yml': '2026-12-22T15:00:00Z' }, now)).toBe('По расписанию запускается вовремя (проверено: 2)');
     expect(scheduleLine({ 'digest.yml': '2026-12-21T20:00:00Z', 'drill.yml': null }, now))
       .toBe('Опаздывает по расписанию: дайджест (последний запуск 37 ч назад). Ещё ни разу не запускалось по расписанию: учебная тревога');
     expect(scheduleLine({}, now)).toBe('');

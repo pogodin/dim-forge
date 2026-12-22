@@ -95,7 +95,7 @@ export function scheduleLine(last: LastStarts, now: string): string {
   const parts: string[] = [];
   if (late.length) parts.push(`Опаздывает по расписанию: ${late.map((l) => `${l.name} (последний запуск ${l.hours} ч назад)`).join(', ')}`);
   if (never.length) parts.push(`Ещё ни разу не запускалось по расписанию: ${never.join(', ')}`);
-  if (!parts.length) parts.push(`Все ${asked} запуска по расписанию идут вовремя`);
+  if (!parts.length) parts.push(`По расписанию запускается вовремя (проверено: ${asked})`);
   return parts.join('. ');
 }
 
