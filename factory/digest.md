@@ -18,7 +18,7 @@ flowchart LR
 | Piece | Where |
 |---|---|
 | Schedule and steps | [`.github/workflows/digest.yml`](../.github/workflows/digest.yml) (also runnable by hand: Actions, digest, Run workflow) |
-| What is collected | [`factory/digest/collect.sh`](digest/collect.sh): last 24 hours in every repo listed in the workflow's `REPOS` |
+| What is collected | [`factory/digest/collect.sh`](digest/collect.sh): last 24 hours in every repo listed in the workflow's `REPOS`. Pull requests are counted only when their base is `main`, so fire-drill PRs against a throwaway branch ([drills.md](drills.md)) never show up |
 | How it is written | [`factory/digest/writer-prompt.md`](digest/writer-prompt.md) |
 | Publishing and fallback | [`factory/digest/publish.sh`](digest/publish.sh) |
 | Dashboard section | `dashboard/server/digest.ts`, `dashboard/src/Digest.tsx`, `GET /api/digest` (shared with the [weekly review](weekly.md) and the [fire-drill report](drills.md): `?kind=weekly` or `?kind=drill` reads that label instead) |

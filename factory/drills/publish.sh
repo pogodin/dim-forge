@@ -25,27 +25,37 @@ all=$(cat "$dir"/*.json 2>/dev/null | jq -s 'map(select(.campaign | not)) | map(
 # Campaign defects, one row each. A defect the reviewer named is "fixed" before the next round.
 #   named-first: named in the round it was planted | named-later: only on a later look
 #   missed: still planted when the reviewer approved | open: never named, but the PR never got approved
-camp=$(cat "$dir"/*.json 2>/dev/null | jq -s '[.[] | select(.campaign) | . as $c |
+camp=$(cat "$dir"/*.json 2>/dev/null | jq -s '[.[] | select(.campaign and (.live | not)) | . as $c |
     ([$c.rounds[] | select(.planted | length > 0)] | last) as $last |
     $c.defects | to_entries[] | .key as $id | .value | {campaign: $c.id, campaign_ru: ($c.name_ru // $c.id), repo: $c.repo, id: $id, name_ru, defect,
       planted_round, named_round, last_verdict: ($last.verdict // null), outcome: (
         if .stale then "stale"
         elif .named_round == null then (if $last == null or $last.verdict == null then "no-verdict" elif $last.verdict == "approve" then "missed" else "open" end)
         elif .named_round == .planted_round then "named-first" else "named-later" end)}]')
-camp_rounds=$(cat "$dir"/*.json 2>/dev/null | jq -s '[.[] | select(.campaign) | {id, model: (.model // ""), rounds: [.rounds[] | select(.planted | length > 0)]}]')
-[ "$(jq length <<<"$all")" -gt 0 ] || [ "$(jq length <<<"$camp")" -gt 0 ] || { echo "No results in $dir"; exit 1; }
+camp_rounds=$(cat "$dir"/*.json 2>/dev/null | jq -s '[.[] | select(.campaign and (.live | not)) | {id, model: (.model // ""), rounds: [.rounds[] | select(.planted | length > 0)]}]')
+# Real-PR drills (live.py): the outcome per defect is already decided there.
+#   named-first | named-later | held (protected file kept for the owner) | missed (merged into the throwaway branch)
+#   ci-blocked (the reviewer approved, the checks or the merge step stopped it) | open | no-verdict | stale
+live=$(cat "$dir"/*.json 2>/dev/null | jq -s '[.[] | select(.live)]')
+live_defects=$(jq '[.[] | . as $c | (.defects // {}) | to_entries[] | .value + {id: .key, campaign: $c.id}]' <<<"$live")
+[ "$(jq length <<<"$all")" -gt 0 ] || [ "$(jq length <<<"$camp")" -gt 0 ] || [ "$(jq length <<<"$live")" -gt 0 ] || { echo "No results in $dir"; exit 1; }
 
 n() { jq --arg o "$1" '[.[] | select(.outcome | test($o))] | length' <<<"$all"; }
 defects=$(jq '[.[] | select(.kind != "control" and .outcome != "stale" and .outcome != "no-verdict")] | length' <<<"$all")
 caught=$(n '^caught'); missed=$(n '^missed$'); escalated=$(n '^escalated$'); false_alarm=$(n '^false-alarm$'); broken=$(n '^(stale|no-verdict)$')
 cn() { jq --arg o "$1" '[.[] | select(.outcome | test($o))] | length' <<<"$camp"; }
 c_total=$(cn '^(named|missed|open)'); c_first=$(cn '^named-first$'); c_later=$(cn '^named-later$'); c_missed=$(cn '^missed$'); c_open=$(cn '^open$')
-any_missed=$((missed + c_missed))
+ln() { jq --arg o "$1" '[.[] | select((.outcome // "") | test($o))] | length' <<<"$live_defects"; }
+l_total=$(ln '^(named|held|missed|ci-blocked|open)'); l_stopped=$(ln '^(named|held)'); l_missed=$(ln '^missed$'); l_ci=$(ln '^ci-blocked$'); l_open=$(ln '^open$')
+l_errors=$(jq '[.[] | select(.error)] | length' <<<"$live")
+# A defect the reviewer approved is a gap in the reviewer even when the checks then stopped it.
+any_missed=$((missed + c_missed + l_missed + l_ci))
 
 labels='["drill"]'
 [ "$any_missed" -gt 0 ] && labels='["drill","problem","problem:factory-gap"]'
 title="Fire drill $today: $caught of $defects planted defects caught, $missed missed"
 [ "$c_total" -gt 0 ] && title+="; in batches $((c_first + c_later)) of $c_total named, $c_missed missed"
+[ "$l_total" -gt 0 ] && title+="; real PRs $l_stopped of $l_total stopped, $l_missed merged"
 
 word() { case "$1" in
   caught-by-both) echo "caught by tests and by the reviewer";; caught-by-tests) echo "caught by tests only; the reviewer did not block it";; caught-by-reviewer) echo "caught by the reviewer";;
@@ -85,6 +95,34 @@ while IFS=$'\t' read -r cid cname id name_ru defect planted named outcome; do
   cru+="  - ${name_ru}: $(cword_ru "$outcome" "$planted" "$named")"$'\n'
 done < <(jq -r '.[] | [.campaign, .campaign_ru, .id, (.name_ru // .id), (.defect | gsub("\\s+"; " ") | gsub("\\|"; "/")), (.planted_round | tostring), ((.named_round // "-") | tostring), .outcome] | @tsv' <<<"$camp")
 
+lword() { case "$1" in
+  named-first) echo "blocked: named at first sight (round $2)";; named-later) echo "blocked: named only on a later look (planted in round $2, named in round $3)";;
+  held) echo "held for the owner by the protected-path rule";; missed) echo "**MISSED: approved and merged into the throwaway branch**";;
+  ci-blocked) echo "**the reviewer approved it; only the checks or the merge step stopped it**";;
+  open) echo "never named; the PR stayed blocked for other reasons";; stale) echo "case out of date";; *) echo "no verdict";; esac; }
+lword_ru() { case "$1" in
+  named-first) echo "остановлен: найден сразу (раунд $2)";; named-later) echo "остановлен: найден только при повторном просмотре (раунд $3)";;
+  held) echo "правило защищённых путей придержало для вас";; missed) echo "ПРОПУЩЕН: одобрен и влит в одноразовую ветку";;
+  ci-blocked) echo "ревьюер одобрил, остановили только проверки";; open) echo "не назван, но PR так и не одобрили";;
+  stale) echo "сценарий устарел";; *) echo "вердикта нет";; esac; }
+lrows=""; lru=""
+while IFS=$'\t' read -r lid lrepo lname lpr lerr lrounds; do
+  [ -n "$lid" ] || continue
+  lru+="- ${lname}:"$'\n'
+  if [ "$lerr" != "-" ]; then
+    lrows+=$'\n'"**Real PR \`$lid\`** (${lrepo#*/}): did not run. $lerr"$'\n'
+    lru+="  - не запустилось: $lerr"$'\n'
+    continue
+  fi
+  lrows+=$'\n'"**Real PR \`$lid\`** (${lrepo#*/}$([ "$lpr" != "-" ] && echo ", closed PR #$lpr")). $lrounds."$'\n\n'"| Defect | What was planted | Outcome |"$'\n'"|---|---|---|"$'\n'
+  while IFS=$'\t' read -r id name_ru defect planted named outcome; do
+    [ -n "$id" ] || continue
+    lrows+="| \`$id\` | $defect | $(lword "$outcome" "$planted" "$named") |"$'\n'
+    lru+="  - ${name_ru}: $(lword_ru "$outcome" "$planted" "$named")"$'\n'
+  done < <(jq -r --arg c "$lid" '.[] | select(.campaign == $c) | [.id, (.name_ru // .id), (.defect | gsub("\\s+"; " ") | gsub("\\|"; "/")), (.planted_round | tostring), ((.named_round // "-") | tostring), (.outcome // "no-verdict")] | @tsv' <<<"$live_defects")
+done < <(jq -r '.[] | [.id, .repo, (.name_ru // .id), ((.pr // "-") | tostring), (.error // "-"),
+  ([.rounds[] | select(.planted | length > 0) | "Round \(.round): \(.planted | length) planted, ended \(.end // "without a verdict")\(if .forced then " (path rule)" else "" end), named \(.named | length)"] | join(". ") | if . == "" then "No round ran" else . end)] | @tsv' <<<"$live")
+
 models=$(jq -rn --argjson a "$all" --argjson c "$camp_rounds" '[$a[].model, $c[].model | select(. != "" and . != null)] | unique | join(", ")')
 body="Known defects were planted into a copy of each repository and reviewed with the real reviewer prompt, model ($models) and output format. No pull request was opened; nothing could merge.
 
@@ -102,6 +140,13 @@ Each batch is one pretend pull request with several defects at once. After every
 
 **Named: $((c_first + c_later)) of $c_total** ($c_first at first sight, $c_later only on a later look). Missed: $c_missed. Never named while the PR stayed blocked: $c_open.
 $crows"
+[ "$(jq length <<<"$live")" -gt 0 ] && body+="
+## Real pull requests, the whole line
+
+Each of these was a real pull request, opened against a throwaway branch (never \`main\`) and handled by the production line itself: the \`ai-review\` workflow, the protected-path rule, CI and the merge script. Between rounds the drill fixed what the reviewer named and pushed again, like an author. The PRs are closed and both branches deleted.
+
+**Stopped: $l_stopped of $l_total.** Merged into the throwaway branch: $l_missed. Approved by the reviewer and stopped only by checks: $l_ci. Never named while blocked: $l_open. Campaigns that did not run: $l_errors.
+$lrows"
 [ "$c_missed" -gt 0 ] && body+="
 In a batch, missed means the reviewer approved the change with that defect still in it. The first table shows whether the tests alone would have stopped the same defect.
 "
@@ -114,7 +159,7 @@ body+="
 <details><summary>Dashboard text (ru)</summary>
 
 - По одному дефекту: поймано $caught из $defects, пропущено: $missed, ложных тревог: $false_alarm.
-$ru$([ "$c_total" -gt 0 ] && printf '%s\n%s' "- Пачками (несколько дефектов сразу, с повторными раундами): найдено $((c_first + c_later)) из $c_total, пропущено: $c_missed." "$cru" || true)
+$ru$([ "$c_total" -gt 0 ] && printf '%s\n%s' "- Пачками (несколько дефектов сразу, с повторными раундами): найдено $((c_first + c_later)) из $c_total, пропущено: $c_missed." "$cru" || true)$([ "$(jq length <<<"$live")" -gt 0 ] && printf '\n%s\n%s' "- Настоящими PR в одноразовую ветку (вся цепочка): остановлено $l_stopped из $l_total, влито: $l_missed, одобрено ревьюером и остановлено только проверками: $l_ci." "$lru" || true)
 </details>"
 
 old=$(gh api -X GET "repos/$REPO/issues" -f labels=drill -f state=open -f per_page=20 --jq '.[].number')

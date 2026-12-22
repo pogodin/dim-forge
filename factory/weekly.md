@@ -31,7 +31,7 @@ Computed by the collector, not by the model:
 
 | Metric | Meaning |
 |---|---|
-| Changes merged | Merged pull requests in all factory repos |
+| Changes merged | Pull requests merged into `main` in all factory repos (fire-drill PRs, which target a throwaway branch, are not counted) |
 | Typical time from opening to merging | Median hours between a PR being opened and merged |
 | Problems found / fixed / still open | Issues labelled `problem` ([problems.md](problems.md)) |
 | Problems that escaped into an app | New problems triaged `problem:product-bug` |

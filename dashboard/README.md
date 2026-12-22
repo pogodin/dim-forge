@@ -37,7 +37,7 @@ npm run dev        # http://localhost:5173
 
 ## Decisions section ("Нужно ваше решение")
 
-Live, not from `status.json`: the page calls `GET /api/decisions`, a Cloudflare Pages Function (`functions/api/`, logic in `server/decisions.ts`) that lists open PRs labeled `needs-decision` in both factory repos and reads the decision card the AI reviewer left. `src/cardRows.ts` lays the card out in reading order: Проблема, Решение, Плюсы, Trade-offs (what we give up by choosing this option), Альтернативы (always a numbered list, each with a short Плюс / Минус / Чем жертвуем; `src/alternatives.ts`), Было / Станет (only when given), Совет ревьюера. Older cards show their «Зачем» as the problem.
+Live, not from `status.json`: the page calls `GET /api/decisions`, a Cloudflare Pages Function (`functions/api/`, logic in `server/decisions.ts`) that lists open PRs labeled `needs-decision` in both factory repos and reads the decision card the AI reviewer left. PRs whose base branch is `integration/...` are skipped: those are fire-drill PRs against a throwaway branch ([factory/drills.md](../factory/drills.md)), not decisions. `src/cardRows.ts` lays the card out in reading order: Проблема, Решение, Плюсы, Trade-offs (what we give up by choosing this option), Альтернативы (always a numbered list, each with a short Плюс / Минус / Чем жертвуем; `src/alternatives.ts`), Было / Станет (only when given), Совет ревьюера. Older cards show their «Зачем» as the problem.
 
 Every card has a comment box, always visible, and two buttons. Unsent text is kept in `localStorage` (`src/draft.ts`), so refreshes and new commits never wipe it; cards are keyed by PR, not commit.
 

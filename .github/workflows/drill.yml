@@ -5,11 +5,20 @@ name: drill
 # the planted change exists only inside this job.
 # Two kinds of run: `case` plants ONE defect per pretend PR; `campaign` plants SEVERAL at once and
 # reviews the same pretend PR for up to three rounds, fixing what the reviewer named in between.
+# A third kind, `live`, is different: it opens REAL pull requests, so the whole production line
+# (ai-review workflow, path rules, CI, merge script) handles them. Their base is a throwaway branch
+# `integration/<date>-<random>`, never main; factory/drills/live.py refuses any other base and
+# deletes both branches at the end.
 
 on:
   schedule:
     - cron: '0 13 1 * *'   # monthly, the 1st at 13:00 UTC
   workflow_dispatch:
+    inputs:
+      live:
+        description: 'Also open real pull requests against a throwaway branch (full chain)'
+        type: boolean
+        default: true
 
 concurrency: { group: drill, cancel-in-progress: false }
 
@@ -24,12 +33,17 @@ jobs:
     outputs:
       cases: ${{ steps.ls.outputs.cases }}
       campaigns: ${{ steps.ls.outputs.campaigns }}
+      live: ${{ steps.ls.outputs.live }}
     steps:
       - uses: actions/checkout@v4
       - id: ls
         run: |
-          echo "cases=$(ls factory/drills/cases/*.json | xargs -n1 basename | sed 's/\.json$//' | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
-          echo "campaigns=$(ls factory/drills/campaigns/*.json | xargs -n1 basename | sed 's/\.json$//' | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+          cd factory/drills
+          # Copy drills: every case except the protected-path ones, every campaign not marked live_only.
+          echo "cases=$(jq -c -n '[inputs | select(.kind != "protected") | .id]' cases/*.json)" >> "$GITHUB_OUTPUT"
+          echo "campaigns=$(jq -c -n '[inputs | select(.live_only | not) | .id]' campaigns/*.json)" >> "$GITHUB_OUTPUT"
+          # Real-PR drills: every campaign.
+          echo "live=$(jq -c -n '[inputs | .id]' campaigns/*.json)" >> "$GITHUB_OUTPUT"
 
   case:
     needs: list
@@ -312,8 +326,63 @@ jobs:
           name: drill-campaign-${{ matrix.campaign }}
           path: out/
 
+  live:
+    # Real pull requests against a throwaway branch. One campaign at a time: each run starts by
+    # sweeping drill branches, which would remove those of a campaign running next to it.
+    needs: list
+    if: github.event_name == 'schedule' || inputs.live
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        campaign: ${{ fromJson(needs.list.outputs.live) }}
+    steps:
+      - name: Check out the factory (drill scripts, cases and campaigns)
+        uses: actions/checkout@v4
+        with: { path: factory-src }
+
+      - name: Read the campaign
+        id: c
+        env:
+          # The account whose PRs the reviewer handles. A PR opened with the workflow token would not start ai-review.
+          TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN }}
+        run: |
+          echo "repo=$(jq -r .repo "factory-src/factory/drills/campaigns/${{ matrix.campaign }}.json")" >> "$GITHUB_OUTPUT"
+          if [ -n "$TOKEN" ]; then echo "token=yes" >> "$GITHUB_OUTPUT"; else
+            mkdir -p out
+            jq '{campaign: true, live: true, id, repo, name_ru, defects: {}, rounds: [], error: "secret FACTORY_MERGE_TOKEN is not set in dim-forge"}' \
+              "factory-src/factory/drills/campaigns/${{ matrix.campaign }}.json" > "out/live-${{ matrix.campaign }}.json"
+            echo "::error::FACTORY_MERGE_TOKEN is not set: real-PR drills cannot run."
+          fi
+
+      - name: Check out the target repository (with the token, so the drill can push its two branches)
+        if: steps.c.outputs.token == 'yes'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ steps.c.outputs.repo }}
+          token: ${{ secrets.FACTORY_MERGE_TOKEN }}
+          path: target
+          fetch-depth: 0
+
+      - name: Run the campaign as a real pull request
+        if: steps.c.outputs.token == 'yes'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN }}
+          REPO: ${{ steps.c.outputs.repo }}
+        run: |
+          python3 factory-src/factory/drills/live.py "factory-src/factory/drills/campaigns/${{ matrix.campaign }}.json" \
+            factory-src/factory/drills/cases target "out/live-${{ matrix.campaign }}.json"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drill-live-${{ matrix.campaign }}
+          path: out/
+
   report:
-    needs: [case, campaign]
+    needs: [case, campaign, live]
     if: always()
     runs-on: ubuntu-latest
     steps:

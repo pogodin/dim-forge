@@ -65,6 +65,17 @@ describe('listPending', () => {
     expect(r).toHaveLength(1);
     expect(r[0]).toMatchObject({ repo: 'pogodin/dim-forge', pr: 7, sha: 's1', decision: { title_ru: 'новое' }, approved: false });
   });
+  it('never shows a fire-drill PR (base is a throwaway integration/ branch) as a decision', async () => {
+    const { f } = fakeGitHub({
+      'repos/pogodin/dim-forge/issues?': [{ number: 7, title: 'PR', html_url: 'u', pull_request: {} }, { number: 8, title: 'Drill', html_url: 'u', pull_request: {} }],
+      'repos/pogodin/gym-tracker/issues?': [],
+      'repos/pogodin/dim-forge/pulls/7': { head: { sha: 's1' }, base: { ref: 'main' }, state: 'open' },
+      'repos/pogodin/dim-forge/pulls/8': { head: { sha: 's2' }, base: { ref: 'integration/20261222-a1b2c3' }, state: 'open' },
+      'repos/pogodin/dim-forge/issues/7/comments': [{ body: escalation({ title_ru: 'настоящее' }), created_at: '2026-12-20T01:00:00Z' }],
+      'repos/pogodin/dim-forge/issues/8/comments': [{ body: escalation({ title_ru: 'учебное' }), created_at: '2026-12-20T02:00:00Z' }],
+    });
+    expect((await listPending(env, f)).map((d) => d.pr)).toEqual([7]);
+  });
   it('marks a PR approved only when the approval names its current commit', async () => {
     const mk = (sha: string, labels = [{ name: 'decision:approved' }]) => fakeGitHub({
       'repos/pogodin/dim-forge/issues?': [{ number: 7, title: 'PR', html_url: 'u', pull_request: {}, labels }],

@@ -16,6 +16,8 @@ Status 2026-12-21: `CLAUDE_CODE_OAUTH_TOKEN` set in both repos; gym-tracker also
 
 **Required:** `FACTORY_MERGE_TOKEN` in both repos (the same fine-grained token as above, including **Workflows: Read and write**). Without it the reviewer merges with `GITHUB_TOKEN`, which GitHub refuses for any PR that changes `.github/workflows/*` ("refusing to allow a GitHub App to create or update workflow ... without `workflows` permission"), and merges don't trigger push workflows.
 
+The monthly fire drill ([factory/drills.md](../factory/drills.md)) also uses `FACTORY_MERGE_TOKEN` from dim-forge, to open its real drill pull requests in both repositories as the author account. It needs nothing beyond the permissions listed above.
+
 After adding the dashboard secrets, run the `deploy-dashboard` workflow once (Actions → deploy-dashboard → Run workflow) so Cloudflare gets them.
 
 Until `DECISION_SIGNING_KEY` is set, the label `decision:approved` added on GitHub also approves. Once it is set, only the dashboard button does.
