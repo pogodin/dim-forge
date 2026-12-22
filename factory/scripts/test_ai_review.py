@@ -98,6 +98,16 @@ class ActSh(unittest.TestCase):
         sig = hmac.new(key.encode(), f"{REPO}#1@{sha}".encode(), hashlib.sha256).hexdigest()
         self.s["comments"].append(f"<!-- decision:approved sha={sha} sig={sig} -->\n✅ **Approved by Sergey** on the dashboard.")
 
+    def pictures(self, sha, **shots):
+        """Stores pictures for a commit the way the ui-shots workflow does: older ones of the PR are removed."""
+        exists = self.git("branch", "--list", "ui-shots")
+        self.git("checkout", "-q", *([] if exists else ["--orphan"]), "ui-shots")
+        self.git("rm", "-rfq", "--ignore-unmatch", ".")
+        (self.repo / f"pr-1/{sha}").mkdir(parents=True)
+        self.commit({f"pr-1/{sha}/manifest.json": sha, **{f"pr-1/{sha}/{n}.png": t for n, t in
+                     ((k.replace("_", "-"), v) for k, v in shots.items())}})
+        self.git("checkout", "-q", "pr")
+
     def act(self, mode, verdict="escalate", **env):
         self.state.write_text(json.dumps(self.s))
         result = {"verdict": verdict, "summary": "ok", "findings": [], "missing_pictures": False, "decision": {"title": "t"}}
@@ -160,6 +170,36 @@ class ActSh(unittest.TestCase):
         self.merge_main()
         self.assertEqual(self.act("review"), 0, self.s)
         self.assertTrue(self.s["merged"], self.log)
+
+    def merge_with_pictures(self, old, new):
+        self.approve(self.approved)
+        self.pictures(self.approved, **old)
+        self.main_moves({"other.md": "y\n"})
+        self.merge_main()
+        self.pictures(self.s["head"], **new)
+        self.act("review", SCREENS_CHANGED="1")
+
+    def test_approval_survives_when_the_pictures_are_the_same(self):
+        shots = {"home_before": "a", "home_after": "b", "home_pair": "ab"}
+        self.merge_with_pictures(shots, {**shots, "home_pair": "drawn again"})
+        self.assertTrue(self.s["merged"], self.log)
+
+    def test_new_card_when_main_changed_the_same_screen(self):
+        self.merge_with_pictures({"home_before": "a", "home_after": "b"}, {"home_before": "a2", "home_after": "b2"})
+        self.assert_card()
+
+    def test_new_card_when_another_screen_now_looks_different(self):
+        self.merge_with_pictures({"home_before": "a", "home_after": "b"},
+                                 {"home_before": "a", "home_after": "b", "list_before": "c", "list_after": "d"})
+        self.assert_card()
+
+    def test_new_card_when_the_approved_pictures_are_not_found(self):
+        self.approve(self.approved)
+        self.main_moves({"other.md": "y\n"})
+        self.merge_main()
+        self.pictures(self.s["head"], home_before="a", home_after="b")
+        self.act("review", SCREENS_CHANGED="1")
+        self.assert_card()
 
     def test_new_card_when_the_merge_changes_an_own_line(self):
         self.approve(self.approved)
