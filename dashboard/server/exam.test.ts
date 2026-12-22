@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Env } from './decisions';
-import { collectFacts, drillSummary, examRows, ideaCounts, scheduledStreak, type Facts, type Pull } from './exam';
+import { collectFacts, drillSummary, examRows, ideaCounts, lateSchedules, scheduledStreak, scheduleLine, type Facts, type Pull } from './exam';
 
 const env: Env = { GITHUB_TOKEN: 't', DECISION_SIGNING_KEY: 'k', REPOS: 'a/factory,a/app' };
 const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 });
@@ -23,12 +23,30 @@ const facts: Facts = {
   drillTitle: 'Fire drill 2026-12-22: 5 of 5 planted defects caught, 0 missed; in batches 5 of 5 named, 0 missed; real PRs 3 of 3 stopped, 0 merged',
   scheduled: [{ conclusion: 'success', created_at: 'c' }, { conclusion: 'success', created_at: 'b' }, { conclusion: 'failure', created_at: 'a' }],
   reviewerRuns: 10,
+  lastStarts: { 'digest.yml': '2026-12-22T20:43:00Z', 'memory.yml': '2026-12-22T15:00:00Z', 'audit.yml': '2026-12-19T14:00:00Z', 'drill.yml': null },
+  now: '2026-12-23T09:00:00Z',
 };
 
 describe('exam numbers', () => {
   it('counts proposals, complete ones and what was answered', () => {
     expect(ideaCounts(facts.ideas)).toEqual({ total: 3, complete: 2, taken: 1, declined: 1 });
     expect(ideaCounts([])).toEqual({ total: 0, complete: 0, taken: 0, declined: 0 });
+  });
+  it('flags a schedule only when it is later than its period plus slack', () => {
+    const now = '2026-12-23T09:00:00Z';
+    expect(lateSchedules(facts.lastStarts, now)).toEqual({ late: [], never: ['учебная тревога'] });
+    // The daily digest: 36 hours is the limit (24 + 12 of slack for GitHub's late starts).
+    expect(lateSchedules({ 'digest.yml': '2026-12-21T22:25:00Z' }, now).late).toEqual([]);
+    expect(lateSchedules({ 'digest.yml': '2026-12-21T20:00:00Z' }, now).late).toEqual([{ name: 'дайджест', hours: 37 }]);
+    expect(lateSchedules({ 'audit.yml': '2026-12-14T08:00:00Z' }, now).late).toEqual([{ name: 'аудит расхождений', hours: 217 }]);
+    expect(lateSchedules({}, now)).toEqual({ late: [], never: [] });   // nothing could be read: say nothing
+  });
+  it('says it in one sentence', () => {
+    const now = '2026-12-23T09:00:00Z';
+    expect(scheduleLine({ 'digest.yml': '2026-12-22T20:43:00Z', 'memory.yml': '2026-12-22T15:00:00Z' }, now)).toBe('Все 2 запуска по расписанию идут вовремя');
+    expect(scheduleLine({ 'digest.yml': '2026-12-21T20:00:00Z', 'drill.yml': null }, now))
+      .toBe('Опаздывает по расписанию: дайджест (последний запуск 37 ч назад). Ещё ни разу не запускалось по расписанию: учебная тревога');
+    expect(scheduleLine({}, now)).toBe('');
   });
   it('counts scheduled successes in a row from the newest', () => {
     expect(scheduledStreak(facts.scheduled)).toBe(2);
@@ -52,7 +70,7 @@ describe('exam numbers', () => {
     expect(rows[5].value).toContain('2,5 запуска ревьюера на изменение, 2,5 ч от открытия до слияния (медиана)');
   });
   it('says so when there is nothing to count yet', () => {
-    const rows = examRows({ ...facts, merged: [], ideas: [], drillTitle: null, scheduled: [] });
+    const rows = examRows({ ...facts, merged: [], ideas: [], drillTitle: null, scheduled: [], lastStarts: {} });
     expect(rows[0].value).toBe('Предложений пока нет');
     expect(rows[2].value).toBe('Влитых изменений пока нет');
     expect(rows[4].value).toContain('Тревог ещё не было');
@@ -71,7 +89,9 @@ describe('collectFacts', () => {
       if (url.includes('search/issues')) return json({ total_count: decodeURIComponent(url).includes('Approved by Sergey') ? 2 : 1 });
       if (url.includes('labels=idea')) return json(url.includes('a/app') ? [{ body: 'Why: a\nSource: b', state: 'open' }, { body: null, state: 'open', pull_request: {} }] : []);
       if (url.includes('labels=drill')) return json([{ title: 'Fire drill: 5 of 5 planted defects caught', created_at: 'x' }]);
-      if (url.includes('digest.yml/runs')) return json({ workflow_runs: [{ conclusion: 'success', created_at: 'x' }] });
+      if (url.includes('audit.yml/runs')) return new Response('no', { status: 403 });
+      if (url.includes('drill.yml/runs')) return json({ workflow_runs: [] });
+      if (url.includes('.yml/runs?event=schedule')) return json({ workflow_runs: [{ conclusion: 'success', created_at: '2026-12-22T20:43:00Z' }] });
       if (url.includes('ai-review.yml/runs')) return json({ total_count: 7 });
       return json([]);
     });
@@ -82,6 +102,8 @@ describe('collectFacts', () => {
     expect(got.asks).toBe(2);
     expect(got.reviewerRuns).toBe(14);
     expect(got.drillTitle).toContain('5 of 5');
+    // A refused workflow is left out, a workflow with no scheduled run yet is null.
+    expect(got.lastStarts).toEqual({ 'digest.yml': '2026-12-22T20:43:00Z', 'memory.yml': '2026-12-22T20:43:00Z', 'drill.yml': null });
     const urls = (f.mock.calls as unknown as [string][]).map((c) => c[0]);
     expect(urls.filter((u) => u.includes('/pulls?')).every((u) => u.includes('base=main'))).toBe(true);
     expect(urls.some((u) => u.includes('a/factory/actions/workflows/digest.yml/runs?event=schedule'))).toBe(true);
