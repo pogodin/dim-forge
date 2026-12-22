@@ -1,6 +1,10 @@
 # dim-forge
 
-A **dim software factory**: AI agents do the building, Sergey decides at four gates (spec, architecture, acceptance, release). This repo holds everything factory-wide: principles, research, decisions, the pipeline definition and the factory's own code (dashboard). Each product lives in its own repo; the pilot is [pogodin/gym-tracker](https://github.com/pogodin/gym-tracker).
+> **Main goal (Sergey, 22 December 2026).** Build a factory that is very good at producing products: any products, any startups. The gym app ([gym-tracker](https://github.com/pogodin/gym-tracker)) is a means to that end, not the goal. We build it to develop and test the factory. When the two compete, the factory comes first.
+>
+> **Who decides.** The factory does not run by itself. It does as much of the work as it can and brings Sergey ideas, including ones from studying competitors. Sergey decides everything with a large impact: product, features, money and direction.
+
+A **dim software factory**: AI agents do the building, Sergey decides at four gates (spec, architecture, acceptance, release). This repo holds everything factory-wide: principles, research, decisions, the pipeline definition and the factory's own code (dashboard). Each product lives in its own repo; the first one, used to try the factory out, is [pogodin/gym-tracker](https://github.com/pogodin/gym-tracker).
 
 ## Where things are
 

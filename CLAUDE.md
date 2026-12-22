@@ -1,5 +1,9 @@
 # Instructions for agents in dim-forge
 
+## Main goal
+- The goal is the **factory**: a system that is very good at producing any product or startup. The gym app (gym-tracker) is a means to develop and test it, never the goal. Judge plans and priorities by what they do for the factory. Never propose pausing factory work for the app.
+- The factory helps Sergey and does not run by itself. Bring him ideas, with a source and an expected impact. He decides everything with a large impact: product, features, money, direction.
+
 ## Language
 - **Everything on GitHub is in English**: code, comments, docs, commit messages, PR titles and descriptions, PR comments, review output, issue text, labels. Other developers must be able to join or fork.
 - Russian is only for talking to Sergey in chat, and for UI text he reads (dashboard, `factory/status.json`). The AI reviewer posts English on GitHub and keeps `_ru` copies in its hidden JSON for the dashboard.
