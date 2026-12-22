@@ -47,6 +47,10 @@ A new product starts with a file here. What the first check lists is its first w
 
 The practices are summed up for daily work in the skill [working-with-code](../.claude/skills/working-with-code/SKILL.md). Before outside users come, a product also passes [before-first-users.md](before-first-users.md).
 
+## The off switch
+
+Set the repository variable `FACTORY_AGENTS` to `off` (Settings, Secrets and variables, Actions, Variables) and no scheduled agent of dim-forge starts: audit, digest, drills, scout, weekly review. A run that has already started finishes; cancel it on the Actions page. Any other value, or no variable, means on. gym-tracker's build agent has its own variable, `AI_BUILD_ENABLED`, and runs only when it is `true`.
+
 ## Limits
 
 - Product repositories are cloned without a login, so a private product cannot be checked yet.
