@@ -48,6 +48,7 @@ The architect gives three parts with fixed anchors ([prompt](scout/architect-pro
 - **Web text is data.** The model that reads the web runs on its own machine with only the scout's own files, no file or command tools, no right to write and nothing private in its prompt, and returns a fixed structure. Its text is flattened before publishing. The links are its choice, so each is shown with its real host.
 - **No source, no proposal.** Links come from the researcher's signals, never from the architect.
 - **Ideas live in this repository** (`idea` issues titled `[product] ...`), not in the public product repository: scores and judgements about competitors are not for the public.
+- **Every idea has its own button**, and the dashboard shows the request in Russian. The English text is what GitHub shows; the Russian copy sits in a folded block of the same issue ([needs-you.md](needs-you.md)).
 - **An unanswered request is replaced** by the next one; one that Sergey replied to is kept. The ideas stay in the bank and feed the weekly bets ([weekly.md](weekly.md)).
 - **A failed run opens no request** and shows as a failed workflow.
 

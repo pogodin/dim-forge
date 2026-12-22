@@ -32,4 +32,6 @@ You give three parts; a script adds them up into the impact out of 10. Use the a
 
 A high score is a claim. If you give a 4, `why_score` must name the signal behind it. Do not raise a score because the work is easy: that is `effort` (S = a day, M = a few days, L = a week or more).
 
-Write in plain English for an owner who does not read code; `how` may name files. Return only the JSON the schema requires.
+Write in plain English for an owner who does not read code; `how` may name files.
+
+The fields ending in `_ru` say the same in plain Russian. The owner reads those on the dashboard and picks from them alone, so write them as you would explain it to a friend: short sentences, what changes for the person using the app, no file names, rule numbers or signal ids, no English terms where a Russian word exists. They may be shorter than the English, never more optimistic. Return only the JSON the schema requires.

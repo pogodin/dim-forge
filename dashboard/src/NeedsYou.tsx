@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Need, Question } from '../server/needs';
+import type { Need, Option, Question } from '../server/needs';
 import Markdown from './Markdown';
 import { useDraft } from './draft';
 import type { Status } from './status';
@@ -7,18 +7,19 @@ import type { Status } from './status';
 type Item = {
   key: string; when: string; now: boolean; title: string; detail?: string; body?: string; time?: string; url?: string;
   doneLabel?: string; replied?: boolean; ref?: { repo: string; number: number }; mustRead?: boolean; questions?: Question[];
+  options?: Option[]; intro?: string; tail?: string;
 };
 type Load = { state: 'loading' } | { state: 'live'; items: Item[] } | { state: 'fallback'; msg: string };
 
 const fromNeed = (n: Need): Item => ({
   key: `${n.repo}#${n.number}`, when: n.when ?? 'Когда сможете', now: n.now, title: n.title, detail: n.detail, body: n.body,
-  time: n.time, url: n.url, doneLabel: n.doneLabel, replied: n.replied, mustRead: n.mustRead, questions: n.questions,
+  time: n.time, url: n.url, doneLabel: n.doneLabel, replied: n.replied, mustRead: n.mustRead, questions: n.questions, options: n.options, intro: n.intro, tail: n.tail,
   ref: n.isPr ? undefined : { repo: n.repo, number: n.number },
 });
 const fromStatic = (n: Status['needsYou'][number], i: number): Item => ({ key: `s${i}`, when: n.when, now: !!n.now, title: n.title, detail: n.detail, time: n.time });
 
-async function send(ref: { repo: string; number: number }, action: 'done' | 'reply', text = '') {
-  const r = await fetch('/api/needs', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Dim-Forge': '1' }, body: JSON.stringify({ ...ref, action, text }) });
+async function send(ref: { repo: string; number: number }, action: 'done' | 'reply' | 'pick', text = '', pick?: number) {
+  const r = await fetch('/api/needs', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Dim-Forge': '1' }, body: JSON.stringify({ ...ref, action, text, pick }) });
   if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? `Ошибка ${r.status}`);
 }
 
@@ -51,12 +52,13 @@ function Row({ it, index, open, onToggle, onChanged }: { it: Item; index: number
   const [text, setText] = useDraft(`need:${it.key}`);
   const [replying, setReplying] = useState(text !== '');
   const [err, setErr] = useState('');
-  const act = async (action: 'done' | 'reply') => {
+  const [picked, setPicked] = useState<number>();
+  const act = async (action: 'done' | 'reply' | 'pick', n?: number) => {
     if (!it.ref) return;
-    setState('busy'); setErr('');
+    setState('busy'); setErr(''); setPicked(n);
     try {
-      await send(it.ref, action, text);
-      setState(action === 'done' ? 'done' : 'replied'); setReplying(false); setText('');
+      await send(it.ref, action, action === 'pick' ? '' : text, n);
+      setState(action === 'reply' ? 'replied' : 'done'); setReplying(false); setText('');
       onChanged();
     } catch (e) {
       setErr((e as Error).message); setState('idle');
@@ -78,7 +80,7 @@ function Row({ it, index, open, onToggle, onChanged }: { it: Item; index: number
   const expandable = (!!it.body && it.body !== it.detail) || questions.length > 0;
 
   if (state === 'done') {
-    return <div className="li"><span className="tag ok">Готово</span><div className="grow"><strong>{it.title}</strong><div className="muted">Отмечено. Агент увидит это и продолжит.</div></div></div>;
+    return <div className="li"><span className="tag ok">Готово</span><div className="grow"><strong>{it.title}</strong><div className="muted">{picked === undefined ? 'Отмечено.' : picked === 0 ? 'Вы не выбрали ничего.' : `Вы выбрали: ${it.options?.find((o) => o.n === picked)?.title}.`} Агент увидит это и продолжит.</div></div></div>;
   }
   return (
     <div className="need">
@@ -94,7 +96,15 @@ function Row({ it, index, open, onToggle, onChanged }: { it: Item; index: number
       </div>
       {open && (
         <div className="need-body">
-          {it.body && <Markdown text={it.body} />}
+          {it.options ? it.intro && <Markdown text={it.intro} /> : it.body && <Markdown text={it.body} />}
+          {it.options?.map((o) => (
+            <div key={o.n} className="option">
+              <h3>{o.n}. {o.title}</h3>
+              <Markdown text={o.body} />
+              {it.ref && <button className="btn primary" disabled={state === 'busy'} onClick={() => void act('pick', o.n)}>{state === 'busy' && picked === o.n ? 'Отправляю…' : `Выбрать ${o.n}`}</button>}
+            </div>
+          ))}
+          {it.tail && <Markdown text={it.tail} />}
           {questions.length > 0 && <Questions questions={questions} picks={picks} onPick={pick} />}
           {it.ref && (
             <>
@@ -103,7 +113,8 @@ function Row({ it, index, open, onToggle, onChanged }: { it: Item; index: number
                   placeholder="Что не так, что поменять, или ваш вопрос. Агент ответит и доработает." />
               )}
               <div className="actions">
-                {!replying && <button className="btn primary" disabled={state === 'busy' || !understood} onClick={() => void act('done')}>{state === 'busy' ? 'Отправляю…' : doneText}</button>}
+                {!replying && it.options && <button className="btn" disabled={state === 'busy'} onClick={() => void act('pick', 0)}>{state === 'busy' && picked === 0 ? 'Отправляю…' : 'Ничего из этого'}</button>}
+                {!replying && !it.options && <button className="btn primary" disabled={state === 'busy' || !understood} onClick={() => void act('done')}>{state === 'busy' ? 'Отправляю…' : doneText}</button>}
                 {!replying && <button className="btn" disabled={state === 'busy'} onClick={() => setReplying(true)}>Ответить / нужны правки</button>}
                 {replying && <button className="btn primary" disabled={state === 'busy' || !text.trim()} onClick={() => void act('reply')}>{state === 'busy' ? 'Отправляю…' : 'Отправить агенту'}</button>}
                 {replying && <button className="btn" disabled={state === 'busy'} onClick={() => setReplying(false)}>Отмена</button>}

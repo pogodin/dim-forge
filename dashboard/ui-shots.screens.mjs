@@ -23,6 +23,14 @@ const need = {
   body: '### Что сделать\n\n1. Откройте приложение\n2. Посмотрите на журнал', doneLabel: 'Готово', isPr: false,
 };
 
+const ideas = [
+  { n: 1, title: 'Обновления не трогают ваш экран (6/10)', body: '- **Что изменится:** новая версия ничего не двигает на экране, который вы настроили.\n- **Зачем:** люди сердятся, когда после обновления всё переехало.' },
+  { n: 2, title: 'Введённый подход не теряется (5/10)', body: '- **Что изменится:** вес и повторы сохраняются сразу при вводе.\n- **Зачем:** на потерянные подходы жалуются в отзывах.' },
+];
+const choice = { ...need, number: 3, title: 'Выберите, что улучшить', detail: 'Две идеи, сильные первыми.', now: false, when: 'Когда сможете', time: '3 мин', doneLabel: 'Take proposal 1',
+  intro: 'Две идеи, сильные первыми.', options: ideas, tail: '### Чего исследователь не увидел\n\nReddit был недоступен.' };
+choice.body = [choice.intro, ...ideas.map((o) => `### ${o.n}. ${o.title}\n\n${o.body}`), choice.tail].join('\n\n');
+
 const exam = { since: '2026-12-20', rows: [
   { n: 1, question: 'Сколько предложений фабрика принесла вам и сколько из них вы приняли?', value: 'Предложений: 6, из них с источником и обоснованием: 5. Вы ответили на 3: приняли 2, отклонили 1', target: 'Каждую неделю есть новые предложения, у каждого источник и ожидаемый эффект', state: 'measured' },
   { n: 2, question: 'Сколько проходит от вашего «да» до результата, который можно попробовать?', value: 'Не измерено: решение пока не связано ссылкой с изменением, которое его выполняет', target: 'Известно для каждого вашего решения', state: 'none' },
@@ -64,5 +72,7 @@ export default {
     { name: 'exam', title: 'Factory exam', open: open({ decisions: [], needs: [], exam }, DESKTOP, section(/Экзамен фабрики/)) },
     { name: 'exam-phone', title: 'Factory exam, phone', open: open({ decisions: [], needs: [], exam }, PHONE, section(/Экзамен фабрики/)) },
     { name: 'needs-phone', title: 'Where Sergey is needed, phone', open: open({ decisions: [], needs: [need] }, PHONE, section(/Где нужно ваше участие/)) },
+    { name: 'needs-choice', title: 'Where Sergey is needed, a choice', open: open({ decisions: [], needs: [choice] }, DESKTOP, section(/Где нужно ваше участие/)) },
+    { name: 'needs-choice-phone', title: 'Where Sergey is needed, a choice, phone', open: open({ decisions: [], needs: [choice] }, PHONE, section(/Где нужно ваше участие/)) },
   ],
 };
