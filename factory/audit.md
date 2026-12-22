@@ -34,6 +34,7 @@ One issue a week in this repository, titled "Drift audit DATE: N differences bet
 
 ## Rules
 
+- **Scheduled runs belong to a bot**, so every model step names it in `allowed_bots` ([why](digest.md#rules)).
 - **The reader never sees the spec.** `spec/`, `docs/`, the README and agent instructions are moved outside the workspace before pass 1 and put back before pass 2.
 - **Read-only.** Both passes can only read files and return structured output. The product code is never executed.
 - **Strongest model, with a fallback for pass 1.** If pass 1 fails on it, a mid-size model reads the code. If the comparison fails, the issue says "did not run"; the audit never reports "no differences" when it did not actually compare.
