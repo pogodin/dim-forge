@@ -25,6 +25,7 @@ flowchart LR
 
 ## Rules
 
+- **Scheduled runs belong to a bot.** GitHub starts them as `github-actions[bot]`, and claude-code-action refuses bots unless the workflow names them in `allowed_bots`. Without that line the writer works by hand and fails on schedule (first seen on 21 December 2026).
 - **English on GitHub, Russian on the dashboard.** The issue title and visible lines are English, like all GitHub text. The same lines in Russian sit in a folded block that the dashboard reads, because the dashboard is Sergey's own screen.
 - **Facts are collected by a script, not by the model.** The model only words them. The facts are attached to the issue, folded, so any line can be checked.
 - **Titles and descriptions are data.** The writer has no tools except reading the facts file and returns structured output only.
