@@ -16,7 +16,7 @@ Sergey, 2026-12-22: when a change touches the interface, do not describe it in t
 ## What fails the check
 
 - A listed screen can't be opened in the new version: update the config in the same pull request.
-- Interface files changed and no screen looks different. Either the changed screen or state is not in the config (add it), or nothing visible changed. Then say so in the description: `No visible change: <reason>`.
+- Interface files changed and no screen looks different. Either the changed screen or state is not in the config (add it), or nothing visible changed. Then say so in the description, `No visible change: <reason>`, and re-run the failed job (the description is read again).
 
 A failed check blocks the merge like any other.
 
