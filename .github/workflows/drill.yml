@@ -104,7 +104,6 @@ jobs:
         with:
           github_token: ${{ github.token }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # A scheduled run is started by github-actions[bot]; the action refuses bot actors unless listed.
           allowed_bots: 'github-actions[bot]'
           prompt: |
@@ -217,7 +216,6 @@ jobs:
         with:
           github_token: ${{ github.token }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # A scheduled run is started by github-actions[bot]; the action refuses bot actors unless listed.
           allowed_bots: 'github-actions[bot]'
           prompt: |
@@ -256,7 +254,6 @@ jobs:
         with:
           github_token: ${{ github.token }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # A scheduled run is started by github-actions[bot]; the action refuses bot actors unless listed.
           allowed_bots: 'github-actions[bot]'
           prompt: |
@@ -295,7 +292,6 @@ jobs:
         with:
           github_token: ${{ github.token }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           # A scheduled run is started by github-actions[bot]; the action refuses bot actors unless listed.
           allowed_bots: 'github-actions[bot]'
           prompt: |

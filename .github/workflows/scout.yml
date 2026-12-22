@@ -42,7 +42,6 @@ jobs:
         with:
           github_token: ${{ github.token }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           allowed_bots: 'github-actions[bot]'   # scheduled runs are started by this bot
           prompt: ${{ steps.collect.outputs.prompt }}
           claude_args: |
@@ -81,7 +80,6 @@ jobs:
         with:
           github_token: ${{ github.token }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           allowed_bots: 'github-actions[bot]'
           prompt: Read signals.json, known-ideas.json, product.json and the product under product/, and write the proposals. Follow the instructions in your system prompt exactly.
           claude_args: |
