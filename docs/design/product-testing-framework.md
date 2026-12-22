@@ -1,76 +1,150 @@
-# Product testing framework
+# Testing across the development cycle
 
-Status: **proposed, waiting for Sergey's decision**. Nothing here is a factory rule until he accepts it; he decides which parts become one. The checks he asked for directly in [gym-tracker](https://github.com/pogodin/gym-tracker) are being built there meanwhile.
-Research behind it: [product testing technologies](../research/product-testing-technologies.md).
+Status: **proposed, waiting for Sergey's decision**. Nothing here is a factory rule until he accepts it.
+Design by the Fable model, checked and simplified in one place (section 5). Evidence: [test gaps in gym-tracker](../research/test-gaps-gym-tracker.md). Tools: [product testing technologies](../research/product-testing-technologies.md).
 
-## 1. What Sergey asked for
+## 1. The problem
 
-1. The product is tested without a person. He tests by hand only what no machine can test.
-2. The checks run on every pull request. If something that worked is broken, the pull request cannot merge.
-3. The factory should do this for each new product by itself. Which conclusions become factory rules is his decision.
+Sergey asked who maintains the scenarios and suspected that they lag behind the app. They do. 35 features were broken one at a time, chosen where a gap was suspected; the scenarios noticed 3. No unit test opens a screen. Four causes:
 
-## 2. What went wrong first
+1. Adding a scenario costs Sergey's approval, because all of `spec/` is locked. Leaving it out costs nothing. Six of eight merged pull requests that changed screens came without one.
+2. The coverage check is satisfied when a test merely names a rule.
+3. Screens are exercised only on the emulator, which takes about 18 minutes, so nobody wants more of it.
+4. Nobody owns the scenario set. Agents live for one task.
 
-On 22 December Sergey installed the acceptance build, signed in with Google and saw "Signed in. Your data now syncs." next to a "Sign in" button that was still there. Nothing synced. The unit tests and the emulator scenarios were green. Why:
+## 2. The solution
 
-- **The tested app was not the shipped app.** The emulator scenarios run a test build where accounts are switched off, so no machine had ever opened real sign-in.
-- **The app claimed success without checking it.** The banner appeared as soon as the sign-in call returned, and sync errors were swallowed.
-- **A stand-in was kinder than the real thing.** Server tests used an imitation of the database without its limit of 50 queries per request.
+One mechanism for each cause:
 
-An emulator then ran the same APK and caught the bug by itself (see the research note, section 6).
-
-## 3. Proposed rules for every product
-
-1. **Test what ships.** Before merge, the exact file (or deployment) users get is exercised on a virtual device or browser, with real sign-in and a real server.
-2. **Check the outcome, not the message.** "Synced" is proven by reading the data on a second, empty device, not by a banner.
-3. **Each bug is caught at the cheapest layer that can see it.** Many fast checks, few slow ones.
-4. **A bug found by a person becomes a check** in the same pull request that fixes it. The check is shown to fail on the broken version.
-5. **Imitations are honest.** Imitate only what cannot run in a check, give the imitation the real thing's known limits, and state what it leaves out.
-6. **Builders cannot weaken the checks that judge them.** Scenarios live in the protected `spec/` folder.
-7. **A red check means a broken product.** Outages are reported as outages. A retry that passes is reported as flaky, never hidden.
-8. **What stays manual is a list with a reason for each line**, reviewed at every gate, and it should get shorter.
-
-## 4. Before and after
+1. **Adding tests is free, weakening them is Sergey's.** `spec/features` (what the product does) stays his. Agents add scenarios without asking. Removing one, or lowering a promise, goes to him.
+2. **A test counts only when it was seen to fail.** Each rule is split into **cases**: short statements that can be checked. Each case names its test and a **planted break**: a one-line fault on which that test must fail.
+3. **The same scenario files run in a browser in about a minute**, on every pull request. The emulator keeps running.
+4. **A weekly test keeper**: a scheduled agent that breaks the app in new ways, counts what the tests notice, and adds the missing tests.
 
 ```mermaid
 flowchart LR
   subgraph BEFORE["Before"]
     direction TB
-    B1[Pull request] --> B2[Unit tests]
-    B1 --> B3[Test build,<br/>accounts switched off] --> B4[Virtual Android]
-    B2 --> B5[Merge]
-    B4 --> B5
-    B5 --> B6[Real build] --> B7[Sergey's phone:<br/>first real check]
+    b1[Rule in the spec] --> b2[Code] --> b3[Scenario is optional<br/>and needs an approval] --> b4[Check: some test<br/>names the rule] --> b5[Screens tested only on<br/>the emulator, 18 min] --> b6[Nobody owns the tests]
   end
   subgraph AFTER["After"]
     direction TB
-    A1[Pull request] --> A2[Unit and integration tests]
-    A1 --> A3[Scenarios in browser<br/>and on virtual Android]
-    A1 --> A4[Real build] --> A5[Release check on virtual Android:<br/>real sign-in, second phone]
-    A2 --> A6[Merge]
-    A3 --> A6
-    A5 --> A6
-    A6 --> A7[Same check again,<br/>then published]
+    a1[Rule in the spec] --> a2[Checkable statements] --> a3[Test and planted break,<br/>in the same pull request as the code] --> a4[Check: the test fails<br/>on the broken app] --> a5[Browser in a minute,<br/>then emulator and real build] --> a6[Weekly keeper breaks the app anew<br/>and closes the gaps]
   end
 ```
 
-## 5. The layers
+## 3. Spec-driven development
 
-| # | Layer | What it proves | Tool in gym-tracker | When | Blocks |
-|---|---|---|---|---|---|
-| 0 | Static | Types, import boundaries, every Must rule has a check | TypeScript, ESLint, spec-trace | every PR | merge |
-| 1 | Rules | Business rules, tables of cases, random inputs | Vitest | every PR | merge |
-| 2 | Integration | Database, migrations, sync, server within its real limits, native plugins behaving as they really do | Vitest, SQLite, Worker tests with a query budget | every PR | merge |
-| 3 | Scenarios, test build | Whole journeys with recorded AI answers | Playwright in a browser, Maestro on an Android emulator | every PR | merge |
-| 4 | **Release check** | The exact install file: log a workout, sign in, second phone, delete the account | Maestro on an Android emulator | every PR, and `main` before publishing | merge and publishing |
-| 5 | iPhone | The same scenarios on an iPhone simulator | Maestro on a macOS machine | nightly, once section 7 is done | nothing yet |
-| 6 | Real phone | Only what is on the manual list | a person | at gates | the gate |
+```
+rule (Sergey) -> cases -> test + planted break -> code -> test passes on the app and fails on the break
+```
 
-Layer 3 and layer 4 answer different questions. Layer 3 covers many rules in repeatable conditions. Layer 4 covers one main journey in real conditions. A new product may start with layers 0, 1 and 4 and grow the others.
+- The rule in `spec/features` directs the work. The agent that builds it derives the cases, one for each clause that can break separately. The reviewer checks that no clause is missing.
+- The builder writes the test in the same pull request. A separate tester agent for each pull request was rejected: it doubles sessions and splits responsibility. Independence comes from the approved rule text, the planted break, the reviewer, and the weekly keeper.
+- A bug found by a person becomes a case, with that bug as its planted break.
+- The code is not generated from the spec. [Research](../research/spec-as-source-of-truth.md) found that approach unproven at product scale; a spec that is checked against the code is what works.
 
-An AI agent that explores the app on a virtual phone and files what it finds is a useful later addition. It will never decide a merge, because the same app can get different verdicts.
+Example entry of the **proof map**, the file that replaces the present rule trace:
 
-## 6. What still needs a person
+```yaml
+HI-5:
+  - case: A workout restored from the trash is back in the journal.
+    level: flow
+    check: flows/trash.yaml
+    break: { file: src/ui/screens/Profile.tsx, find: "restoreWorkout(ctx, t.id)", replace: "deleteWorkoutForever(ctx, t.id)" }
+```
+
+## 4. Test levels
+
+| Level | Owns | Does not test | Runs | In gym-tracker |
+|---|---|---|---|---|
+| Static | Types, module limits, a complete proof map | Behaviour | every PR | TypeScript, ESLint, proof check |
+| Logic | Calculations, tables of cases, sync merging | Screens through imitations | every PR, 15 s | Vitest |
+| Integration | Server with database, migrations, two simulated phones | What a user taps | every PR, same run | Vitest |
+| **Flow** | Every rule a user can see or do, on real screens with real storage. The result is read back on another screen | Tables of edge cases, looks | every PR, about a minute | Scenario files in Chromium |
+| Device | What a browser cannot show: app killed and reopened, back button, keyboard, notifications | Each rule again | every PR, 18 min | Maestro on the Android emulator |
+| Release | The exact file people install: real sign-in, second phone, deleting the account; later, updating over an old version | Feature coverage | every PR and `main` | Release check |
+| Pictures | Looks, for Sergey | Behaviour | when screens change | `ui-shots` |
+
+Screens get no separate component tests: those would run against imitations of the data layer and need a second set of tools. Instead, **no logic in screens**; it belongs where the logic level can reach it.
+
+## 5. What is measured
+
+- **Functional coverage** = Must rules whose every case is proven, out of all Must rules. Proven means the test exists at the stated level, passes on the app and, for flows, fails on its planted break. Naming a rule counts for nothing.
+- **Code coverage** has a floor on logic folders only (rules, sync, storage, server: 90 to 96% today). The floor can rise, not fall. There is no single target for the whole code: it is easily met by tests that check nothing.
+- **Mutation testing** (a tool breaks the logic automatically) runs weekly and only reports.
+
+A planted break is run on a pull request only when its case or scenario was added or edited. All of them run every night. *This is the simplification of Fable's design, which also ran them whenever the app file changed: a refactor would then turn red only because the break no longer fits the new code. The nightly run finds those, and the keeper repairs them.*
+
+## 6. How agents are obliged
+
+| Strength | What |
+|---|---|
+| **CI blocks the merge** | Flows fail in the browser. A Must rule has no proven case and is not on the known-gap list, which can only get shorter. A new or edited scenario does not fail on its planted break. A coverage floor falls. A screen changed, the proof map did not, and the description has no `No spec impact: <reason>` line |
+| **Goes to Sergey** | A case or scenario is removed while its rule exists, a level or floor is lowered, a rule moves to "check by hand" |
+| **Reviewer judges** | Every clause has a case; the break is narrow; the result is read back; the "no impact" reason is true; no logic in screens |
+| **Weekly keeper** | New faults, unstable tests, all planted breaks |
+| **Skills (instructions)** | `testing-a-change` for builders: which level, how to write a flow and a break, what is forbidden. `test-keeper`: the keeper's job description |
+
+False alarms: a flow is retried once and reported as unstable; a refactor that changes no behaviour costs one sentence; floors sit one point below the measured value.
+
+## 7. Who owns the tests
+
+- The **proof map** remembers what is promised, what proves it and what is missing.
+- Each **builder** answers for the rules its pull request touches, and CI holds it to that.
+- The **keeper** answers for the whole set. The daily digest shows when it last ran; more than eight days is reported as a problem.
+
+## 8. Every product
+
+The tools and skills go into the shared kit if Sergey accepts [it](../proposals/2026-12-22-shared-kit.md); until then they live in gym-tracker without product names in them. A web app uses the same flow level and has no device level. A service without screens uses request-and-answer scenarios as flows. A new product has the checks on from its first commit.
+
+If accepted, two lines go into `practices.yaml`: "Every Must rule has a test that was seen to fail when the rule is broken" and "Test coverage of logic does not fall".
+
+## 9. Trade-offs
+
+- A pull request that changes behaviour gets longer: a case, a scenario and a break. Fable estimates 10 to 20% more tokens; not measured.
+- One more scheduled agent runs weekly on Sergey's subscription, and one more file is maintained.
+- Agents may edit scenarios that Sergey has not seen. The planted breaks, the reviewer and the weekly faults guard against weakening.
+- A browser is not a phone. The emulator run stays because of that.
+- No money: GitHub's machines are free for a public repository. A private product pays for minutes.
+
+**The strongest argument against:** builders write the breaks too, so they prove only what the builder thought of. A weekly independent run alone might give most of the benefit. Therefore the first steps below deliver exactly that, and the check of breaks on pull requests can be dropped if it adds nothing.
+
+## 10. Alternatives
+
+1. **Only the weekly keeper, and free adding of tests.** Plus: least machinery. Minus: gaps are found up to a week after the merge. Gives up: prevention.
+2. **Classic approach: component tests and 80% code coverage.** Plus: familiar, one number. Minus: the number is easy to satisfy with empty tests and says nothing about the spec. Gives up: the link to the rules.
+3. **Everything on the emulator, a scenario required by a written rule.** Plus: no new tool. Minus: each scenario makes an 18-minute check longer. Gives up: speed.
+
+## 11. How we will know
+
+Three numbers a week:
+
+| Number | Today | Goal in a month |
+|---|---|---|
+| New planted faults the tests notice | 3 of 35, on a sample chosen to find gaps | 70% of a random sample |
+| Pull requests changing behaviour that bring a test | 2 of 8 | 90% |
+| Defects found after merge that a scenario could have caught | not counted | at most one a week |
+
+If the first stays low while functional coverage looks high, the breaks are too easy and the design is failing.
+
+## 12. Rollout
+
+| # | Step | Where | Sergey |
+|---|---|---|---|
+| 1 | This document, two skills, two practices | dim-forge | this decision |
+| 2 | Browser run of the scenario files | gym-tracker | no |
+| 3 | Unlock adding scenarios (`spec-guard`), send weakening to Sergey, start the keeper | gym-tracker | one approval on the dashboard: it changes CI |
+| 4 | Close the 32 gaps, worst first: kg stored as lb, trash, export and import, "Only this time" | gym-tracker | no |
+| 5 | Proof map replaces the rule trace; floors for logic | gym-tracker | no |
+| 6 | First keeper run, numbers in the digest | both | no |
+| 7 | Tools move to the shared kit | kit | part of the kit decision |
+
+Step 3 removes a contradiction: the accepted [registry](../../factory/autonomy.yaml) already lets agents add a scenario for an existing rule, while gym-tracker's `spec-guard` still demands a label that always leads to Sergey.
+
+Later, after four weeks of data, the emulator could run only what needs a phone on each pull request, and everything at night. That is a separate decision.
+
+## 13. What still needs a person
 
 | Item | Why a machine cannot | What covers part of it |
 |---|---|---|
@@ -78,7 +152,7 @@ An AI agent that explores the app on a virtual phone and files what it finds is 
 | Sound and vibration on a locked phone | An emulator has no speaker or motor to observe | The scheduled notification can be checked; the feeling cannot |
 | Whether it feels right | Judgement | Screenshots on the decision card |
 
-## 7. iPhone
+## 14. iPhone
 
 | Step | Paid Apple account ($99 a year) |
 |---|---|
@@ -88,23 +162,15 @@ An AI agent that explores the app on a virtual phone and files what it finds is 
 
 Before the nightly run can start: let the scenarios find elements by visible or spoken label, because the HTML ids they use on Android were not found on iPhone (research note, section 6); regenerate the iPhone project (it still uses the retired CocoaPods), and replace the Android-only `back` step in the scenarios. Accounts on iPhone also need an iOS app registered in Firebase.
 
-## 8. Running it safely
+## 15. Running it safely
 
 - **No secrets.** The release check creates a throwaway account with a random password on each run and deletes it at the end. A run that is cancelled midway can leave an empty account in the test project; that is harmless.
 - **Shared test server.** The release check talks to the deployed test server on purpose. A pull request that changes the app and the server together must keep the server compatible with the old app, which installed apps need anyway.
-- **Scenarios on the test build should use a server started for the run**, so a server bug on `main` stops failing unrelated pull requests. Not done yet.
+- **Scenarios on the test build use a server started for the run** from the pull request's own code, so a server bug on `main` does not fail unrelated pull requests (gym-tracker#69).
 - **Tool versions are pinned.** An update is a reviewed change.
 
-## 9. Cost
+## 16. Not verified
 
-Money: none. GitHub's standard machines, macOS included, are free for public repositories. A private product pays for minutes. Time: the release check adds about 6 minutes, in parallel with the other checks. A paid device cloud is worth considering only before a wide release.
-
-## 10. Rollout
-
-| # | Step | Where |
-|---|---|---|
-| 1 | Release check on every pull request | gym-tracker |
-| 2 | Scenarios on the test build use their own server; retried flows are reported | gym-tracker |
-| 3 | iPhone project regenerated, nightly simulator run | gym-tracker |
-| 4 | Update test: install over the previous version, data stays | gym-tracker |
-| 5 | Only if accepted: the runner and workflow become a reusable part of the factory kit, and the engineering standard checks that each product has them | dim-forge |
+- How long the browser run takes on GitHub's machines. Here 12 scenarios took 20 seconds.
+- Whether Maestro's own browser mode, still in beta, can play the files. If so it replaces our small player.
+- The cost of the keeper and of mutation testing.
