@@ -43,6 +43,18 @@ class Check(unittest.TestCase):
             "if: vars.AGENTS != 'off'", "needs: pick")
         self.assertEqual(self.limits(behind_a_switch), ("ok", ""))
 
+    def test_pinned_tools(self):
+        pinned = lambda text: check.pinned_tools(self.root(**{".github__workflows__a_yml": text}))
+        sha = "a" * 40
+        self.assertEqual(pinned(f"- uses: actions/checkout@v4\n- uses: x/y@{sha} # v1\n# uses: x/y@v1\n"), ("ok", ""))
+        self.assertIn("x/y@v1 is not pinned", pinned("  uses: x/y@v1\n")[1])
+        self.assertIn("straight from the internet", pinned('run: curl -fsSL "https://x" | bash\n')[1])
+
+    def test_main_locked(self):
+        for code, out, expected in ((0, "true\n", "ok"), (0, "false\n", "missing"), (1, "", "missing")):
+            with mock.patch.object(check.subprocess, "run", return_value=mock.Mock(returncode=code, stdout=out)):
+                self.assertEqual(check.main_locked(None, {"repo": "a/b"})[0], expected)
+
     def test_declared(self):
         root = self.root(a_yml="run: guard\n# run: old\n")
         status = lambda text: check.declared(root, {"path": "a.yml", "contains": text})[0]
