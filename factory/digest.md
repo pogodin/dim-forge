@@ -8,7 +8,7 @@ Once a day Sergey gets at most five plain lines: what changed in the app, what c
 <!-- spec: covers=factory/digest/**,.github/workflows/digest.yml -->
 ```mermaid
 flowchart LR
-  CRON["Every day 15:00 UTC<br/>digest.yml"] --> COL["collect.sh<br/>merged PRs, waiting cards, needs-you,<br/>unanswered must-read, problems"]
+  CRON["Every day 08:17 UTC<br/>digest.yml"] --> COL["collect.sh<br/>merged PRs, waiting cards, needs-you,<br/>unanswered must-read, problems"]
   COL --> W["Writer (small model)<br/>at most 5 lines,<br/>English + Russian"]
   W --> PUB["publish.sh<br/>issue labelled digest,<br/>previous one closed"]
   COL -.->|"writer failed:<br/>plain counts instead"| PUB
@@ -25,6 +25,7 @@ flowchart LR
 
 ## Rules
 
+- **Scheduled runs start late.** GitHub does not promise a start time: the first two digests, planned for 15:00 UTC, started at 22:25 and 20:43. So a job is planned 7 to 8 hours before its result is needed, and no job relies on another having finished just before it.
 - **Scheduled runs belong to a bot.** GitHub starts them as `github-actions[bot]`, and claude-code-action refuses bots unless the workflow names them in `allowed_bots`. Without that line the writer works by hand and fails on schedule (first seen on 21 December 2026).
 - **English on GitHub, Russian on the dashboard.** The issue title and visible lines are English, like all GitHub text. The same lines in Russian sit in a folded block that the dashboard reads, because the dashboard is Sergey's own screen.
 - **Facts are collected by a script, not by the model.** The model only words them. The facts are attached to the issue, folded, so any line can be checked.

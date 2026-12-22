@@ -4,8 +4,8 @@ name: memory
 #  - Fridays: asks Sergey which lessons from products should become factory rules.
 on:
   schedule:
-    - cron: '30 14 * * *'    # daily, before the digest
-    - cron: '45 14 * * 5'    # Fridays, before the weekly review
+    - cron: '17 7 * * *'     # daily, an hour before the digest
+    - cron: '47 6 * * 5'     # Fridays, 8 hours before the weekly review
   workflow_dispatch:
     inputs:
       job: { description: 'check or lessons', default: check, required: true }
@@ -22,7 +22,7 @@ env:
 
 jobs:
   check:
-    if: github.event.schedule == '30 14 * * *' || inputs.job == 'check'
+    if: github.event.schedule == '17 7 * * *' || inputs.job == 'check'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -43,7 +43,7 @@ jobs:
           python3 factory/memory/publish.py check "$RUNNER_TEMP"/*.json
 
   lessons:
-    if: github.event.schedule == '45 14 * * 5' || inputs.job == 'lessons'
+    if: github.event.schedule == '47 6 * * 5' || inputs.job == 'lessons'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
