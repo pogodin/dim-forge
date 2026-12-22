@@ -46,7 +46,7 @@ Decision: [0004](../decisions/0004-autonomous-merge.md) · Policy: [review-polic
 
 1. Copy `.github/workflows/ai-review.yml` and `.github/ai-review/act.sh` from dim-forge unchanged; write a repo-specific `.github/ai-review/reviewer-prompt.md`; set `POST_MERGE_DISPATCH`.
 2. Labels: `factory/scripts/sync-labels.sh owner/repo`.
-3. Secrets: `CLAUDE_CODE_OAUTH_TOKEN` (or `ANTHROPIC_API_KEY`), `DECISION_SIGNING_KEY` (same value everywhere), `FACTORY_MERGE_TOKEN` (with Workflows permission).
+3. Secrets: `CLAUDE_CODE_OAUTH_TOKEN` (the reviewer passes only this one: when `ANTHROPIC_API_KEY` is also passed, Claude Code uses the API key instead), `DECISION_SIGNING_KEY` (same value everywhere), `FACTORY_MERGE_TOKEN` (with Workflows permission).
 4. Public repo: the Actions policy from pitfall 3.
 5. Repo settings: squash-only merges, "Automatically delete head branches".
 6. Merge the setup PR by hand, then open a docs-only PR and watch it auto-merge.
