@@ -25,6 +25,7 @@ concurrency: { group: drill, cancel-in-progress: false }
 permissions:
   contents: read
   issues: write
+  statuses: read           # the real-PR drill reads the ai-review status of its PR with this token
   id-token: write          # required by claude-code-action
 
 jobs:
@@ -370,6 +371,8 @@ jobs:
         if: steps.c.outputs.token == 'yes'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN }}
+          # Fallback for reading commit statuses, which the author token may not be allowed to read.
+          READ_TOKEN: ${{ github.token }}
           REPO: ${{ steps.c.outputs.repo }}
         run: |
           python3 factory-src/factory/drills/live.py "factory-src/factory/drills/campaigns/${{ matrix.campaign }}.json" \
