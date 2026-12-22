@@ -1,0 +1,17 @@
+[
+  {
+    "name": "gym-tracker",
+    "repo": "pogodin/gym-tracker",
+    "brief": "Workout logger for people who lift weights, beginners and experienced. Android first, iOS later. What makes it different: each user changes the app's interface by typing to a built-in AI assistant.",
+    "success": "Workouts logged per week by active users",
+    "competitors": [
+      { "name": "Hevy", "apple_id": "1458862350", "play_id": "com.hevy" },
+      { "name": "Strong", "play_id": "io.strongapp.strong" },
+      { "name": "Stacked", "apple_id": "1116989938" },
+      { "name": "Liftosaur" },
+      { "name": "Fitbod" },
+      { "name": "Jefit" }
+    ],
+    "places": ["reddit.com/r/Hevy", "reddit.com/r/workout", "reddit.com/r/weightroom", "reddit.com/r/homegym", "hevyapp.com/community-updates"]
+  }
+]
