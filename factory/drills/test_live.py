@@ -180,6 +180,16 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(self.branches(), ["main"])
         self.assertEqual(self.remote("main", "src/a.ts"), "export const a = 1;")
 
+    def test_a_held_change_with_nothing_to_fix_is_not_sent_again(self):
+        # The protected-path drill: the line holds the PR for the owner and names nothing, so round 2 has no change.
+        self.merged = False
+        self.campaign.update({"rounds": [["a"]], "expect": "escalate"})
+        state = self.run_with([{"end": "escalate", "verdict": "approve", "findings": [], "forced": True}])
+        self.assertEqual(state["defects"]["a"]["outcome"], "held")
+        self.assertEqual(len(state["rounds"]), 1)
+        self.assertEqual(len(self.seen), 1)
+        self.assertEqual(self.branches(), ["main"])
+
     def test_clean_up_runs_when_the_drill_breaks_midway(self):
         self.merged = False
 

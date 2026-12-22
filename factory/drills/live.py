@@ -260,6 +260,12 @@ def run(campaign: dict, cases: dict, repo: str, repo_dir: Path, state: dict) -> 
                 elif dst.exists():
                     dst.unlink()
             git(repo_dir, "add", "-A")
+            if rnd > 1 and not git(repo_dir, "status", "--porcelain"):
+                # Nothing was named, so nothing was fixed, and no new defect is due: the tree is the one
+                # already under review. An author with nothing to change does not push; the round's end stands.
+                print(f"Round {rnd}: nothing new to send, the previous result stands")
+                state["rounds"].pop()   # the round that plant_round opened was never sent
+                break
             git(repo_dir, "commit", "-q", "-m", title if rnd == 1 else "Address review comments")
             sha = git(repo_dir, "rev-parse", "HEAD")
             since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
