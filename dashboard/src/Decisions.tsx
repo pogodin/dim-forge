@@ -3,7 +3,8 @@ import type { PendingDecision } from '../server/decisions';
 import Markdown from './Markdown';
 import { asNumberedList } from './alternatives';
 import { useDraft } from './draft';
-import { cardRows } from './cardRows';
+import { cardRows, type CardRow } from './cardRows';
+import Shots from './Shots';
 
 type Load = { state: 'loading' } | { state: 'error'; msg: string } | { state: 'ok'; items: PendingDecision[] };
 
@@ -18,6 +19,17 @@ async function post(body: object) {
 }
 
 type Action = 'approve' | 'send-back';
+
+function Rows({ rows }: { rows: CardRow[] }) {
+  if (!rows.length) return null;
+  return (
+    <dl>
+      {rows.map((r) => (
+        <div key={r.key} className={`row-${r.key}`}><dt>{r.label}</dt><dd>{r.list ? <Markdown text={asNumberedList(r.text)} /> : r.text.includes('\n') ? <Markdown text={r.text} /> : r.text}</dd></div>
+      ))}
+    </dl>
+  );
+}
 
 function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolean; onChanged: (action: Action) => void }) {
   // 'approved' comes from the server too, so the state survives a reload.
@@ -43,18 +55,19 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
   };
   const busy = state === 'approve' || state === 'send-back';
   const finished = state === 'approved' || state === 'returned';
+  const rows = cardRows(d.decision, d.shots?.state === 'ready');
   const hasText = text.trim().length > 0;
 
   return (
     <div className={finished ? 'decision done' : 'decision'}>
       <strong>{d.decision.title_ru || d.decision.title || d.prTitle}</strong>
-      {!finished && (
-        <dl>
-          {cardRows(d.decision).map((r) => (
-            <div key={r.key} className={`row-${r.key}`}><dt>{r.label}</dt><dd>{r.list ? <Markdown text={asNumberedList(r.text)} /> : r.text.includes("\n") ? <Markdown text={r.text} /> : r.text}</dd></div>
-          ))}
-        </dl>
-      )}
+      {!finished && (d.shots ? (
+        <>
+          <Rows rows={rows.filter((r) => r.key === 'problem')} />
+          <Shots shots={d.shots} repo={d.repo} d={d.decision} />
+          <Rows rows={rows.filter((r) => r.key !== 'problem')} />
+        </>
+      ) : <Rows rows={rows} />)}
       {!finished && d.summary && <div className="muted">Качество кода: {d.summary}</div>}
       {!finished && (
         <label className="comment-box">
