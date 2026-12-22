@@ -8,6 +8,7 @@ The product's files are only read, never executed.
 """
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -33,7 +34,7 @@ def can_be_switched_off(name, jobs):
         can_be_switched_off(n, jobs) for n in ([needs] if isinstance(needs, str) else needs))
 
 
-def agent_limits(root):
+def agent_limits(root, product=None):
     """P-3. An agent works in a job when one of its steps uses claude-code-action."""
     problems = []
     for path in sorted(root.glob(".github/workflows/*.y*ml")):
@@ -48,7 +49,29 @@ def agent_limits(root):
     return ("missing", "; ".join(problems)) if problems else ("ok", "")
 
 
-CHECKS = {"agent_limits": agent_limits}
+def main_locked(root, product):
+    """P-4. Asks GitHub whether main is protected; an answer it could not get is not an "ok"."""
+    run = subprocess.run(["gh", "api", f"repos/{product['repo']}/branches/main", "--jq", ".protected"],
+                         capture_output=True, text=True)
+    if run.returncode:
+        return "missing", "GitHub did not say whether main is locked"
+    return ("ok", "") if run.stdout.strip() == "true" else ("missing", "main is not locked")
+
+
+def pinned_tools(root, product=None):
+    """P-6. GitHub's own actions may stay on a version tag; everybody else's need a full commit hash."""
+    problems = set()
+    for path in sorted(root.glob(".github/workflows/*.y*ml")):
+        text = without_comments(path.read_text())
+        for ref in re.findall(r"^\s*(?:-\s*)?uses:\s*[\"']?([^\s\"'#]+)", text, re.M):
+            if not ref.startswith(("actions/", "github/", "./")) and not re.search(r"@[0-9a-f]{40}$", ref):
+                problems.add(f"{path.name}: {ref} is not pinned to a commit")
+        if re.search(r"(curl|wget)[^\n]*\|\s*(sudo\s+)?(ba)?sh\b", text):
+            problems.add(f"{path.name}: runs an installer straight from the internet")
+    return ("missing", "; ".join(sorted(problems))) if problems else ("ok", "")
+
+
+CHECKS = {"agent_limits": agent_limits, "main_locked": main_locked, "pinned_tools": pinned_tools}
 
 
 def declared(root, item):
@@ -69,7 +92,7 @@ def check(product, root, practices):
         if p["check"] == "declared":
             status, detail = declared(root, (product.get("declared") or {}).get(p["id"]))
         else:
-            status, detail = CHECKS[p["check"]](root)
+            status, detail = CHECKS[p["check"]](root, product)
         rows.append({"id": p["id"], "rule": p["rule"], "status": status, "detail": detail})
     return rows
 
