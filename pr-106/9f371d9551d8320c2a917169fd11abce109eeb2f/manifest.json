@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "pr": 106,
+  "sha": "9f371d9551d8320c2a917169fd11abce109eeb2f",
+  "unchanged": 10,
+  "screens": [
+    {
+      "name": "needs-choice",
+      "title": "Where Sergey is needed, a choice",
+      "share": 0.68619,
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.2181,
+          "w": 1,
+          "h": 0.7819
+        }
+      ],
+      "before": {
+        "file": "needs-choice-before.png",
+        "width": 1192,
+        "height": 513
+      },
+      "after": {
+        "file": "needs-choice-after.png",
+        "width": 1192,
+        "height": 674
+      }
+    },
+    {
+      "name": "needs-choice-phone",
+      "title": "Where Sergey is needed, a choice, phone",
+      "share": 0.62071,
+      "regions": [
+        {
+          "x": 0.0525,
+          "y": 0.1916,
+          "w": 0.8895,
+          "h": 0.584
+        },
+        {
+          "x": 0,
+          "y": 0.7818,
+          "w": 1,
+          "h": 0.2182
+        }
+      ],
+      "before": {
+        "file": "needs-choice-phone-before.png",
+        "width": 362,
+        "height": 797
+      },
+      "after": {
+        "file": "needs-choice-phone-after.png",
+        "width": 362,
+        "height": 976
+      }
+    }
+  ]
+}
