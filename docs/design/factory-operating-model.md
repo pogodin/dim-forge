@@ -334,7 +334,7 @@ Agents converge on the average answer unless the process pushes them apart.
 - **Diverge, then converge.** For anything visual or strategic, three agents get different briefs (safe, bold, unusual) and do not see each other's work. A separate critic compares. Sergey picks from pictures, not text.
 - **Fresh context.** Creative agents get the goal and the user, not the current solution, to avoid anchoring.
 - **Simulated users.** Persona agents (beginner, powerlifter, returning after injury) walk through a prototype and report friction. Cheap, and a source of scenarios.
-- **Outside scan.** Monthly: competitors, store reviews of similar apps, new platform capabilities. Output goes to the idea bank.
+- **Outside scan.** Monthly, the [product scout](../../factory/scout.md) reads competitors, store reviews and forums. Scored proposals go to the idea bank, the best three to Sergey ([0006](../decisions/0006-product-scout.md)).
 - **Creativity budget.** About 10 to 15 percent of tokens reserved for experiments that may be thrown away. Without a reserved share, urgent work always wins.
 - **Failed experiments are recorded** in `docs/experiments/` so they are not repeated.
 

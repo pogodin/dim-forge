@@ -1,0 +1,101 @@
+name: scout
+# Product scout: finds what people want from products like ours and proposes changes to Sergey.
+# How it works: factory/scout.md. The one model that reads the web sees no code and cannot write;
+# the one that reads the code has no web; a script scores and publishes.
+
+on:
+  schedule:
+    - cron: '0 13 1 * *'   # the 1st of the month, 13:00 UTC
+  workflow_dispatch:
+
+concurrency: { group: scout, cancel-in-progress: false }
+
+permissions:
+  contents: read
+  id-token: write          # required by claude-code-action
+
+env:
+  PRODUCT: gym-tracker               # a name in factory/scout/products.json; one product for now
+  SCOUT_MODEL: claude-fable-5-2      # finding ideas needs the strongest model; once a month
+
+jobs:
+  research:                # reads the web: its own machine, only the scout's own files, no right to write
+    if: vars.FACTORY_AGENTS != 'off'   # one off switch for all agents: factory/memory.md
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      signals: ${{ steps.research.outputs.structured_output }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, sparse-checkout: factory/scout }
+
+      - name: Collect the brief and store reviews
+        id: collect
+        run: |
+          python3 factory/scout/collect.py "$PRODUCT" . reviews
+          eof="EOF_$(openssl rand -hex 16)"
+          { echo "prompt<<$eof"; cat prompt.txt; echo; echo "$eof"; } >> "$GITHUB_OUTPUT"
+
+      - name: Researcher (web only, no files, no commands)
+        id: research
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          github_token: ${{ github.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          allowed_bots: 'github-actions[bot]'   # scheduled runs are started by this bot
+          prompt: ${{ steps.collect.outputs.prompt }}
+          claude_args: |
+            --model ${{ env.SCOUT_MODEL }}
+            --append-system-prompt-file factory/scout/researcher-prompt.md
+            --allowedTools "WebSearch,WebFetch"
+            --disallowedTools "Read,Glob,Grep,Bash,Edit,Write,NotebookEdit,Agent,Task"
+            --json-schema '{"type":"object","required":["signals","limits"],"properties":{"limits":{"type":"string"},"signals":{"type":"array","maxItems":40,"items":{"type":"object","required":["id","source","where","url","quote"],"properties":{"id":{"type":"string"},"source":{"enum":["competitor","store-review","forum","vendor-claim"]},"where":{"type":"string"},"url":{"type":"string"},"quote":{"type":"string"},"strength":{"type":"string"},"date":{"type":"string"}}}}}}'
+
+  propose:
+    needs: research
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+
+      - name: Put the signals and known ideas next to the product code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SIGNALS: ${{ needs.research.outputs.signals }}
+        run: |
+          python3 factory/scout/collect.py "$PRODUCT" . ideas
+          printf '%s' "$SIGNALS" | jq -e 'select(.signals | length > 0)' > signals.json
+          jq '.repo' -r product.json | xargs -I{} git clone --quiet --depth 1 "https://github.com/{}.git" product
+          rm -rf product/.git
+
+      - name: Architect (reads the code, no web)
+        id: design
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          github_token: ${{ github.token }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          allowed_bots: 'github-actions[bot]'
+          prompt: Read signals.json, known-ideas.json, product.json and the product under product/, and write the proposals. Follow the instructions in your system prompt exactly.
+          claude_args: |
+            --model ${{ env.SCOUT_MODEL }}
+            --append-system-prompt-file factory/scout/architect-prompt.md
+            --allowedTools "Read,Glob,Grep"
+            --disallowedTools "WebSearch,WebFetch,Bash,Edit,Write,NotebookEdit,Agent,Task"
+            --json-schema '{"type":"object","required":["proposals"],"properties":{"proposals":{"type":"array","maxItems":8,"items":{"type":"object","required":["title","kind","what","why","reach","need","fit","why_score","effort","how","cost","measure","signals"],"properties":{"title":{"type":"string"},"kind":{"enum":["add","change","remove"]},"what":{"type":"string"},"why":{"type":"string"},"reach":{"type":"integer","minimum":0,"maximum":4},"need":{"type":"integer","minimum":0,"maximum":4},"fit":{"type":"integer","minimum":0,"maximum":2},"why_score":{"type":"string"},"effort":{"enum":["S","M","L"]},"how":{"type":"string"},"cost":{"type":"string"},"measure":{"type":"string"},"signals":{"type":"array","minItems":1,"items":{"type":"string"}}}}}}}'
+
+      - name: Score and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PROPOSALS: ${{ steps.design.outputs.structured_output }}
+        run: |
+          printf '%s' "$PROPOSALS" > proposals.json
+          python3 factory/scout/publish.py "$PRODUCT" signals.json proposals.json

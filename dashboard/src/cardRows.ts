@@ -4,20 +4,21 @@ export interface CardRow { key: string; label: string; text: string; list?: bool
 
 /** Russian text for Sergey, falling back to the English field GitHub shows. */
 function ru(d: Decision, k: string): string {
-  const r = d as Record<string, string | undefined>;
-  return (r[`${k}_ru`] || r[k] || '').trim();
+  const r = d as Record<string, unknown>;
+  return String(r[`${k}_ru`] || r[k] || '').trim();
 }
 
 /**
  * The rows of a decision card, in reading order: problem first, then the solution, then the details
  * (Sergey, 2026-12-21: problem, solution, benefits, trade-offs, alternatives; "Было / Станет" only as
  * optional context after them, never first).
+ * With before/after pictures the "Было / Станет" text is left out: the pictures say it (Sergey, 2026-12-22).
  * Older cards have no problem/solution; their "why" stands in for the problem.
  */
-export function cardRows(d: Decision): CardRow[] {
+export function cardRows(d: Decision, pictures = false): CardRow[] {
   const problem = ru(d, 'problem') || ru(d, 'why');
-  const before = ru(d, 'before');
-  const after = ru(d, 'after');
+  const before = pictures ? '' : ru(d, 'before');
+  const after = pictures ? '' : ru(d, 'after');
   const rows: CardRow[] = [
     { key: 'problem', label: 'Проблема', text: problem },
     { key: 'solution', label: 'Решение', text: ru(d, 'solution') },

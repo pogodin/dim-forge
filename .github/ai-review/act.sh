@@ -21,8 +21,16 @@ wait_for_ci() {
   local deadline=$(( $(date +%s) + 1800 ))
   while :; do
     local runs pending failed
-    runs=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" \
-      --jq '[.check_runs[] | select(.app.slug != "github-actions" or (.name | test("^(review|approved)$") | not))]')
+    # Only the latest attempt counts: a workflow that ran again for the same commit (e.g. spec-sync
+    # after a PR description edit) supersedes its older, possibly failed, check runs. Actions runs
+    # are grouped by workflow via their check suite; other apps by (app, check name).
+    local suites
+    suites=$(gh api "repos/$REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100" \
+      --jq '[.workflow_runs | group_by(.workflow_id)[] | max_by(.created_at) | .check_suite_id]')
+    runs=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" --jq '.check_runs' | jq --argjson suites "$suites" '
+      [ .[] | select(.app.slug != "github-actions" or (.name | test("^(review|approved)$") | not)) ]
+      | [ .[] | select(.app.slug == "github-actions" and (.check_suite.id | IN($suites[]))) ]
+        + ([ .[] | select(.app.slug != "github-actions") ] | group_by([.app.slug, .name]) | map(max_by(.started_at)))')
     pending=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
     failed=$(jq -r '[.[] | select(.status == "completed" and (.conclusion | IN("success","skipped","neutral") | not)) | .name] | join(", ")' <<<"$runs")
     if [ -n "$failed" ]; then echo "Checks failed: $failed"; return 1; fi
@@ -84,11 +92,12 @@ if [ "$mode" = approved ]; then
   fi
   status pending "Approved by Sergey, waiting for checks"
   if wait_for_ci; then
+    # Success goes on before the merge: branch protection may require the ai-review status.
+    status success "Approved by Sergey"
     if merge; then
-      status success "Approved by Sergey"
       label_rm "needs-decision"
     else
-      status failure "Approved, merge failed"
+      status error "Approved, merge failed"
       label_rm "decision:approved"
       printf 'Decision approved and checks passed, but the merge failed (see the workflow log). Press Approve again on the dashboard to retry the merge.%s' "$footer" | comment
       exit 1
@@ -125,7 +134,14 @@ case "$verdict" in
     printf '✅ **AI review: approved.** Will merge automatically once checks pass.\n\n%s\n%s%s' \
       "$summary" "${findings:+$'\n'Minor notes (not blocking):$'\n'$findings}" "$footer" | comment
     status pending "AI approved, waiting for checks"
-    if wait_for_ci; then status success "AI approved"; merge
+    if wait_for_ci; then
+      # Success goes on before the merge: branch protection may require the ai-review status.
+      status success "AI approved"
+      if ! merge; then
+        status error "AI approved, merge failed"
+        printf 'AI review approved and checks passed, but the merge failed (see the workflow log). A new push re-runs the review.%s' "$footer" | comment
+        exit 1
+      fi
     else status failure "AI approved, but checks failed"; exit 1; fi
     ;;
   changes)

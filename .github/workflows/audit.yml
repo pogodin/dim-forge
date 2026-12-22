@@ -23,6 +23,7 @@ env:
 
 jobs:
   audit:
+    if: vars.FACTORY_AGENTS != 'off'   # one off switch for all agents: factory/memory.md
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -42,9 +43,10 @@ jobs:
       - name: Read the code back into rules (spec hidden)
         id: read
         continue-on-error: true
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           github_token: ${{ github.token }}
+          allowed_bots: 'github-actions[bot]'   # scheduled runs are started by this bot, not by a person
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: Read the code under product/ and write down the rules it implements. Follow the instructions in your system prompt exactly.
@@ -58,9 +60,10 @@ jobs:
         id: read_fallback
         if: steps.read.outcome == 'failure' || !steps.read.outputs.structured_output
         continue-on-error: true
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           github_token: ${{ github.token }}
+          allowed_bots: 'github-actions[bot]'   # scheduled runs are started by this bot, not by a person
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: Read the code under product/ and write down the rules it implements. Follow the instructions in your system prompt exactly.
@@ -85,9 +88,10 @@ jobs:
         id: compare
         if: steps.rules.outputs.count > 0
         continue-on-error: true
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           github_token: ${{ github.token }}
+          allowed_bots: 'github-actions[bot]'   # scheduled runs are started by this bot, not by a person
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: Compare code-rules.json with the spec under product/spec. Follow the instructions in your system prompt exactly.

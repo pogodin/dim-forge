@@ -1,6 +1,10 @@
 # dim-forge
 
-A **dim software factory**: AI agents do the building, Sergey decides at four gates (spec, architecture, acceptance, release). This repo holds everything factory-wide: principles, research, decisions, the pipeline definition and the factory's own code (dashboard). Each product lives in its own repo; the pilot is [pogodin/gym-tracker](https://github.com/pogodin/gym-tracker).
+> **Main goal (Sergey, 22 December 2026).** Build a factory that is very good at producing products: any products, any startups. The gym app ([gym-tracker](https://github.com/pogodin/gym-tracker)) is a means to that end, not the goal. We build it to develop and test the factory. When the two compete, the factory comes first.
+>
+> **Who decides.** The factory does not run by itself. It does as much of the work as it can and brings Sergey ideas, including ones from studying competitors. Sergey decides everything with a large impact: product, features, money and direction.
+
+A **dim software factory**: AI agents do the building, Sergey decides at four gates (spec, architecture, acceptance, release). This repo holds everything factory-wide: principles, research, decisions, the pipeline definition and the factory's own code (dashboard). Each product lives in its own repo; the first one, used to try the factory out, is [pogodin/gym-tracker](https://github.com/pogodin/gym-tracker).
 
 ## Where things are
 
@@ -19,8 +23,12 @@ A **dim software factory**: AI agents do the building, Sergey decides at four ga
 | [factory/pipeline.md](factory/pipeline.md) | The same pipeline explained for humans |
 | [factory/gates.md](factory/gates.md) | The four gates: labels, what Sergey sees, how to approve or send back |
 | [factory/autonomy.md](factory/autonomy.md) | Who decides what: critical decisions go to Sergey, the rest the agents decide and report or decide silently; the six tests for "critical"; registry in `autonomy.yaml` |
+| [.claude/skills/working-with-code/](.claude/skills/working-with-code/SKILL.md) | Skill with the accepted rules for changing code; agents read it before the first commit |
+| [factory/before-first-users.md](factory/before-first-users.md) | Checklist a product passes before people outside the project use it |
+| [factory/memory.md](factory/memory.md) | Factory memory: lessons from products, Sergey's weekly choice of which become practices, and the daily check that products follow the accepted ones |
 | [factory/problems.md](factory/problems.md) | How problems are reported (`problem` issues), sorted and closed with a lesson |
 | [factory/ideas.md](factory/ideas.md) | Idea bank: `idea` issues feeding the weekly direction card |
+| [factory/scout.md](factory/scout.md) | Product scout: once a month reads competitors, reviews and forums and brings Sergey scored proposals to pick from |
 | [factory/digest.md](factory/digest.md) | Daily digest: five plain lines a day, published as a `digest` issue and shown on the dashboard |
 | [factory/attention.md](factory/attention.md) | The three labels that open every message to Sergey: FYI, decision needed, must read (with check questions) |
 | [factory/audit.md](factory/audit.md) | Weekly drift audit: a reader that cannot see the spec reads the code back into rules, and the differences are published as an issue |

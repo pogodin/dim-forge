@@ -39,6 +39,8 @@ npm run dev        # http://localhost:5173
 
 Live, not from `status.json`: the page calls `GET /api/decisions`, a Cloudflare Pages Function (`functions/api/`, logic in `server/decisions.ts`) that lists open PRs labeled `needs-decision` in both factory repos and reads the decision card the AI reviewer left. PRs whose base branch is `integration/...` are skipped: those are fire-drill PRs against a throwaway branch ([factory/drills.md](../factory/drills.md)), not decisions. `src/cardRows.ts` lays the card out in reading order: Проблема, Решение, Плюсы, Trade-offs (what we give up by choosing this option), Альтернативы (always a numbered list, each with a short Плюс / Минус / Чем жертвуем; `src/alternatives.ts`), Было / Станет (only when given), Совет ревьюера. Older cards show their «Зачем» as the problem.
 
+When the PR changes a screen, before/after screenshots stand side by side right after the problem, with the changes framed and «Что поменялось» underneath (`server/shots.ts`, `src/Shots.tsx`, [factory/ui-shots.md](../factory/ui-shots.md)); the Было / Станет text is then left out.
+
 Every card has a comment box, always visible, and two buttons. Unsent text is kept in `localStorage` (`src/draft.ts`), so refreshes and new commits never wipe it; cards are keyed by PR, not commit.
 
 - **Одобрить** → `POST /api/decide`: posts a comment with an HMAC signature of `repo#pr@sha` and adds `decision:approved`. Any text in the box goes into the same comment as Sergey's note (it does not block the merge). The ai-review workflow checks the signature and merges once CI is green. Agents don't have the key, so they can't fake an approval. A second press posts nothing new.
