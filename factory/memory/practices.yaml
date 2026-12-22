@@ -1,0 +1,74 @@
+# Practices Sergey accepted for every product of the factory. Nothing gets in here without his decision:
+# proposals wait in docs/proposals/ or as `lesson` issues (factory/memory.md).
+# Checked daily by factory/memory/check.py.
+#
+# needs:    applies only to products with this capability (factory/memory/products/<name>.yaml); empty = all.
+# check:    a function in check.py that finds the answer by itself, or
+#           declared = the product file names the place that implements it and the script sees that it is still there.
+# decided:  when Sergey accepted it, and where it was proposed.
+capabilities:
+  modules: Has code split into modules with limits between them
+  agents: AI agents work in its CI
+  public: Its repository is public, so GitHub can lock its main branch for free
+  database: Keeps users' data in a database
+  versions_meet: Old and new versions of the app share data, for example phones that sync
+  outside_users: People outside the project use it
+  interface: People see and use it on a screen
+
+practices:
+  - id: P-1
+    rule: "Limits between code modules are enforced by a tool, not only by a document"
+    needs: modules
+    check: declared
+    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 5.3"
+  - id: P-2
+    rule: "Documents and diagrams are tied to the code they describe, and CI fails when they lag behind"
+    check: declared
+    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 5.3"
+  - id: P-3
+    rule: "Agents working in CI have a spending limit and an off switch"
+    needs: agents
+    check: agent_limits     # a time limit stands in for a spending limit; the switch is a repository variable
+    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 5.4"
+  - id: P-4
+    rule: "The main branch is locked on GitHub: changes get in only through a pull request with green checks"
+    needs: public           # private dim-forge follows the written rule in .claude/skills/working-with-code
+    check: main_locked
+    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 1.2"
+  - id: P-5
+    rule: "A bot proposes dependency updates once a week and security fixes at once"
+    check: declared
+    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 2.3"
+  - id: P-6
+    rule: "Third-party CI components are pinned to an exact commit, and no installer runs straight from the internet"
+    check: pinned_tools
+    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 2.2"
+  - id: P-7
+    rule: "CI fails when a key or password is in the code or its history"
+    check: declared
+    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 2.4 (his yes covers secrets in code, not limits on each agent's keys)"
+  - id: P-8
+    rule: "Every database change is a numbered file merged with its code, applied automatically and never edited after the merge"
+    needs: database
+    check: declared
+    decided: "2026-12-22, docs/proposals/2026-12-22-database-versioning.md, 3.9"
+  - id: P-9
+    rule: "CI proves that an old and a new app version can share data without losing fields"
+    needs: versions_meet
+    check: declared
+    decided: "2026-12-22, docs/proposals/2026-12-22-database-versioning.md, 3.14"
+  - id: P-10
+    rule: "Before the first outside user the product passed the checklist factory/before-first-users.md"
+    needs: outside_users
+    check: declared
+    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 4.1 to 4.4"
+  - id: P-11
+    rule: "No interface change goes in until Sergey has looked at its before and after screenshots and approved it; without them there is no review"
+    needs: interface
+    check: declared
+    decided: "2026-12-22, his answers on pogodin/dim-forge#102 and pogodin/gym-tracker#76"
+  - id: P-12
+    rule: "A pull request that starts to conflict with main is reported to the agent that wrote it, by a script"
+    needs: agents
+    check: declared
+    decided: "2026-12-22, docs/proposals/2026-12-22-git-rules.md, part 2"

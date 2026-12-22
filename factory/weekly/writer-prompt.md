@@ -35,6 +35,6 @@ Exactly 3 bets for the coming week: things worth building next, across the apps 
 - `effort`: S (a day), M (a few days) or L (the whole week);
 - `risk`: the main way it could go wrong.
 
-Make the three genuinely different, not three sizes of the same thing: one that users of an app would notice, one that makes the product or the factory more reliable, and one bolder idea that is not in any plan yet and that you can argue for. `recommended` is the 0-based index of the one you would pick; `recommendation_reason` is one sentence. Bets are in English.
+Make the three genuinely different, not three sizes of the same thing: one that users of an app would notice, one that makes the product or the factory more reliable, and one bolder idea that is not in any plan yet and that you can argue for. `recommended` is the 0-based index of the one you would pick; `recommendation_reason` is one sentence. Bets are in English; the fields ending in `_ru` say the same in plain Russian for the dashboard, where Sergey picks from them alone: short sentences, no file names, no English terms where a Russian word exists.
 
 Return only the JSON required by the schema.

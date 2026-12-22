@@ -26,7 +26,7 @@ flowchart LR
 
 ## What comes out
 
-One issue a week in this repository, titled "Drift audit DATE: N differences between spec and code (H high)", replacing the previous one. Each difference has a kind (`missing-in-spec`, `missing-in-code`, `contradiction`), a severity, one plain sentence, and where to look in the spec and the code.
+One issue a week in this repository, titled "Drift audit DATE: N differences between spec and code (H high)", replacing the previous one. Each difference has a kind (`missing-in-spec`, `missing-in-code`, `contradiction`), a severity, one plain sentence that opens with the auditor's guess of the work it needs (`[code bug]`, `[spec gap]` or `[product choice]`), and where to look: the spec rule and the code file and line. Differences that are one decision, such as several undocumented numeric limits, come as one row.
 
 - **High severity** (data loss, security, money, a Must rule broken) adds the `problem` label, so the issue is triaged like any problem ([problems.md](problems.md)) and shows up in the weekly review's numbers and the daily digest.
 - Every row is resolved one of two ways: the spec was incomplete (fix it through the spec gate) or the code is wrong (fix the code, add the missing check). The agent of the product line does the sorting; Sergey sees only what needs his decision.
@@ -34,6 +34,7 @@ One issue a week in this repository, titled "Drift audit DATE: N differences bet
 
 ## Rules
 
+- **Scheduled runs belong to a bot**, so every model step names it in `allowed_bots` ([why](digest.md#rules)).
 - **The reader never sees the spec.** `spec/`, `docs/`, the README and agent instructions are moved outside the workspace before pass 1 and put back before pass 2.
 - **Read-only.** Both passes can only read files and return structured output. The product code is never executed.
 - **Strongest model, with a fallback for pass 1.** If pass 1 fails on it, a mid-size model reads the code. If the comparison fails, the issue says "did not run"; the audit never reports "no differences" when it did not actually compare.
@@ -46,3 +47,11 @@ One issue a week in this repository, titled "Drift audit DATE: N differences bet
 - A model reading code misses things and can misread them. A difference is a lead to check, not a verdict; "missing in code" is confirmed against the code in pass 2 for that reason.
 - At most 80 rules and 30 differences per run, so a large product is sampled, not covered.
 - Two runs of the most expensive model each week.
+
+## Lessons from the first audit (2026-12-21, 16 leads)
+
+All 16 leads were real or arguable: 4 code bugs, 1 missing feature, 2 product choices for Sergey, the rest spec gaps. The sorter's feedback led to the guess of the kind of work, the file and line, and the grouping above. Two things are not done yet:
+
+- **Rules that an open spec PR already changes are reported again.** Skipping them needs the list of open `gate:spec` pull requests in the workflow, which is a workflow change for Sergey.
+- **A fix that comes out of an audit can break something else.** One did (signing out wiped data that had never been uploaded). An audit-driven fix is a behaviour change like any other and needs the same end-to-end coverage as a feature.
+

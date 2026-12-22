@@ -15,6 +15,7 @@
 - { name: "needs-decision",     color: "fbca04", description: "AI reviewer escalated: Sergey decides (before/after on the PR and dashboard)" }
 - { name: "decision:approved",  color: "0e8a16", description: "Sergey approved the escalated change; the PR merges automatically" }
 - { name: "status:changes-requested", color: "e99695", description: "AI reviewer asked the author agent for changes" }
+- { name: "status:conflict",    color: "e99695", description: "Conflicts with main: the author agent merges main in (factory/conflicts.md)" }
 - { name: "problem",            color: "b60205", description: "Something went wrong or looks wrong: bug, spec gap or factory gap (factory/problems.md)" }
 - { name: "problem:product-bug",color: "e99695", description: "Triage: code disagrees with the spec" }
 - { name: "problem:spec-gap",   color: "e99695", description: "Triage: the spec did not say" }
@@ -23,5 +24,9 @@
 - { name: "digest",             color: "d4c5f9", description: "Daily digest for Sergey; the newest one is shown on the dashboard (factory/digest.md)" }
 - { name: "weekly",             color: "d4c5f9", description: "Weekly review for Sergey; the newest one is shown on the dashboard (factory/weekly.md)" }
 - { name: "direction",          color: "fbca04", description: "Weekly request to pick what the factory builds next (factory/weekly.md)" }
+- { name: "scout",              color: "a2eeef", description: "Product scout: request to pick what to improve in a product (factory/scout.md)" }
 - { name: "audit",              color: "5319e7", description: "Weekly drift audit: differences between spec and code (factory/audit.md)" }
 - { name: "drill",              color: "b60205", description: "Fire drill report: planted defects caught or missed by the reviewer (factory/drills.md)" }
+- { name: "lesson",             color: "c2e0c6", description: "Learned on one product, may help others; Sergey decides (factory/memory.md)" }
+- { name: "lesson:accepted",    color: "0e8a16", description: "Sergey accepted the lesson; an agent makes it a practice" }
+- { name: "lessons-request",    color: "fbca04", description: "Weekly request to choose which lessons become factory rules (factory/memory.md)" }

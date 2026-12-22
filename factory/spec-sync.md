@@ -48,6 +48,7 @@ On every PR `factory/scripts/spec_sync.py` compares the PR with its base:
 2. **Stale item.** If files an item covers changed and no line of the item changed, the PR fails. The author has two ways out:
    - update the item in the same PR, or
    - add a line to the PR description: `No spec impact: <reason>` (for example: "tests only", "renamed a variable"). The check then passes, lists the items left as they are, and the AI reviewer judges the reason against the diff like any other claim in the description. A false reason is a finding.
+   - Dependabot cannot write that line, and its pull requests only change versions, so the workflow supplies it for them. The AI reviewer still judges the update itself.
 3. **Coverage.** It prints how many non-document files are described by at least one item, and which folders are described by none. This is information, not a failure: it is the list from which new spec items get written, and the weekly review tracks the number.
 
 A stale item fails rather than warns on purpose. A warning leaves the decision to whoever happens to notice; a failure forces one explicit sentence from the author, which costs seconds and leaves a record.

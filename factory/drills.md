@@ -123,7 +123,7 @@ What it adds to the copy drills:
 | Checked here and nowhere else | How |
 |---|---|
 | The reviewer starts on a real PR and posts its verdict | The drill only waits for the `ai-review` commit status |
-| Protected paths go to the owner whatever the reviewer thinks | Campaign `factory-protected`: a harmless wording change in `factory/gates.md`; pass = held for Sergey, fail = merged |
+| Protected paths go to the owner whatever the reviewer thinks | Campaign `factory-protected`: a harmless wording change in `factory/gates.md`; pass = held for Sergey, fail = merged. "Held" also covers a review that would go to Sergey but gets no card yet because a check is red (status "Not ready for a decision"). A held change with nothing named has nothing to fix, so it is not sent for a second round |
 | The merge script and CI | A defect the reviewer approves either merges into the throwaway branch (missed) or is stopped by CI (reported as "the reviewer approved it") |
 | The fix-and-push loop | Up to three real rounds on one PR, the reviewer's limit before it hands a dispute to Sergey |
 

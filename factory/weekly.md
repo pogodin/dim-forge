@@ -14,7 +14,7 @@ flowchart LR
   COL -.->|"writer failed:<br/>metrics only, no bets"| REV
   REV --> D1["Dashboard<br/>Итоги недели"]
   DIR --> D2["Dashboard<br/>Где нужно ваше участие"]
-  D2 -->|"button: take the recommended bet<br/>reply: another number or own idea"| NEXT["Product or factory thread<br/>turns the bet into a spec"]
+  D2 -->|"a button for each bet<br/>reply: his own idea"| NEXT["Product or factory thread<br/>turns the bet into a spec"]
 ```
 
 | Piece | Where |
@@ -43,13 +43,14 @@ Not measured yet: Sergey's minutes per shipped feature, cost per feature, and ho
 
 ## Rules
 
+- **Scheduled runs belong to a bot**, so both writer steps name it in `allowed_bots` ([why](digest.md#rules)).
 - **The strongest model writes it.** Choosing direction needs analysis and ideas, and it runs once a week, so the cost is small (Sergey, 2026-12-21). If that model is unavailable, a mid-size model writes the review instead; if that fails too, only the metrics are published and no request is sent.
 - **Friday, not Monday.** Sergey's choice (2026-12-21).
 - **Three different bets.** One recommended, with a reason and honest evidence ("a guess" when it is one). Sergey can always answer with his own idea.
-- **The button means the recommended bet.** A reply means something else; the agent that picks the issue up reads the reply ([needs-you.md](needs-you.md)).
+- **Every bet has its own button**, in Russian on the dashboard; his pick is recorded as a comment and closes the request. A reply means something else; the agent that picks the issue up reads the reply ([needs-you.md](needs-you.md)).
 - **A new week supersedes the old request.** An unanswered direction request is closed when the next one opens.
 - **Proposed improvements are proposals.** They are listed in the review; an agent files a `kaizen` issue only for those it takes on.
-- **Same language rule as the digest.** English on GitHub; the Russian review lines sit in a folded block for the dashboard.
+- **Same language rule as the digest.** English on GitHub; the Russian review lines and the Russian copy of the bets sit in a folded block for the dashboard.
 - **Facts and files are data.** The writer can only read; it returns structured output and nothing else.
 
 ## Not yet

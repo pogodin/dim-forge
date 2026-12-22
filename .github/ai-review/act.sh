@@ -6,6 +6,9 @@ set -euo pipefail
 mode="$1"
 : "${REPO:?}" "${PR:?}" "${HEAD_SHA:?}"
 NEEDS_SERGEY="Needs Sergey's decision"
+WAITING_CARD="Review done, card waits for checks"
+BASE_REF="${BASE_REF:-main}"
+WHY=""   # why the PR can't merge right now; set by wait_for_ci, conflicts and merge
 
 status() { # state description
   gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state="$1" -f context=ai-review \
@@ -18,26 +21,60 @@ footer=$'\n\n---\n_Independent AI review ([policy](https://github.com/pogodin/di
 
 # Wait until every other check on the head commit has finished; fail if any failed.
 wait_for_ci() {
-  local deadline=$(( $(date +%s) + 1800 ))
+  # Before a card there is more to wait for: gym-tracker's emulator run alone takes over 20 minutes. Both
+  # limits fit the job timeouts in ai-review.yml (review 80 minutes, approved 40).
+  local minutes=30; if [ "$mode" = review ]; then minutes=45; fi
+  local deadline=$(( $(date +%s) + minutes * 60 ))
   while :; do
     local runs pending failed
-    runs=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" \
-      --jq '[.check_runs[] | select(.app.slug != "github-actions" or (.name | test("^(review|approved)$") | not))]')
+    # Only the latest attempt counts: a workflow that ran again for the same commit (e.g. spec-sync
+    # after a PR description edit) supersedes its older, possibly failed, check runs. Actions runs
+    # are grouped by workflow via their check suite; other apps by (app, check name).
+    local suites
+    suites=$(gh api "repos/$REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100" \
+      --jq '[.workflow_runs | group_by(.workflow_id)[] | max_by(.created_at) | .check_suite_id]')
+    runs=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" --jq '.check_runs' | jq --argjson suites "$suites" '
+      [ .[] | select(.app.slug != "github-actions" or (.name | test("^(review|approved)$") | not)) ]
+      | [ .[] | select(.app.slug == "github-actions" and (.check_suite.id | IN($suites[]))) ]
+        + ([ .[] | select(.app.slug != "github-actions") ] | group_by([.app.slug, .name]) | map(max_by(.started_at)))')
     pending=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
     failed=$(jq -r '[.[] | select(.status == "completed" and (.conclusion | IN("success","skipped","neutral") | not)) | .name] | join(", ")' <<<"$runs")
-    if [ -n "$failed" ]; then echo "Checks failed: $failed"; return 1; fi
+    if [ -n "$failed" ]; then WHY="checks failed: $failed"; echo "$WHY"; return 1; fi
     if [ "$pending" = 0 ]; then echo "All checks green ($(jq length <<<"$runs") runs)."; return 0; fi
-    if [ "$(date +%s)" -gt "$deadline" ]; then echo "Timed out waiting for checks"; return 1; fi
+    if [ "$(date +%s)" -gt "$deadline" ]; then WHY="the checks did not finish in $minutes minutes"; echo "$WHY"; return 1; fi
     echo "Waiting for $pending check(s)..."; sleep 30
   done
 }
 
+# True if the PR conflicts with its base branch. GitHub computes this in the background, so ask a few times.
+conflicts() {
+  local m
+  for _ in 1 2 3 4 5 6; do
+    m=$(gh api "repos/$REPO/pulls/$PR" --jq '.mergeable')
+    case "$m" in
+      true) return 1 ;;
+      false) WHY="the branch conflicts with $BASE_REF"; echo "$WHY"; return 0 ;;
+    esac
+    sleep "${RETRY_S:-5}"
+  done
+  return 1   # unknown: let the merge itself decide
+}
+
 merge() {
-  local title
+  local title err merged=false
   title=$(gh api "repos/$REPO/pulls/$PR" --jq '.title')
-  # sha= makes GitHub refuse the merge if anything was pushed after the review.
-  GH_TOKEN="$MERGE_TOKEN" gh api -X PUT "repos/$REPO/pulls/$PR/merge" \
-    -f merge_method=squash -f sha="$HEAD_SHA" -f commit_title="$title (#$PR)" >/dev/null || return 1
+  for _ in 1 2 3; do
+    # sha= makes GitHub refuse the merge if anything was pushed after the review.
+    if err=$(GH_TOKEN="$MERGE_TOKEN" gh api -X PUT "repos/$REPO/pulls/$PR/merge" \
+      -f merge_method=squash -f sha="$HEAD_SHA" -f commit_title="$title (#$PR)" 2>&1 >/dev/null); then merged=true; break; fi
+    echo "Merge refused: $err"
+    if conflicts; then return 1; fi
+    WHY="GitHub refused the merge: ${err//$'\n'/ }"
+    # A short hiccup ("Base branch was modified", "Merge already in progress") passes by itself.
+    sleep "${RETRY_S:-5}"
+    if [ "$(gh api "repos/$REPO/pulls/$PR" --jq '.merged')" = true ]; then merged=true; break; fi
+  done
+  [ "$merged" = true ] || return 1
   echo "Merged #$PR at $HEAD_SHA."
   # Merges made with GITHUB_TOKEN don't fire push workflows: dispatch the ones that matter.
   if [ "$MERGE_TOKEN" = "${GH_TOKEN}" ] && [ -n "${POST_MERGE_DISPATCH:-}" ]; then
@@ -52,9 +89,89 @@ merge() {
   return 0
 }
 
+# ---- Sergey's approvals ----
+# The dashboard signs each approval: an HMAC of "repo#pr@sha" that agents cannot make, because they
+# don't have the key.
+sign() { printf '%s' "$REPO#$PR@$1" | openssl dgst -sha256 -hmac "$DECISION_SIGNING_KEY" -r | cut -d' ' -f1; }
+
+# The commit of his newest validly signed approval. Nothing if there is none, or if he sent the PR back after it.
+approved_sha() {
+  [ -n "${DECISION_SIGNING_KEY:-}" ] || return 0
+  local sha sig found=""
+  while read -r sha sig; do
+    if [ "$sha" = back ]; then found=""; elif [ "$sig" = "$(sign "$sha")" ]; then found="$sha"; fi
+  # A send-back counts only from the owner's account (the dashboard posts as it); approvals carry a signature.
+  done < <(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[] | .user.login as $who | .body
+    | if startswith("↩️ **Sent back by Sergey") then (if $who == env.OWNER_LOGIN then "back" else empty end)
+      else capture("<!-- decision:approved sha=(?<sha>[0-9a-f]{40}) sig=(?<sig>[0-9a-f]{64}) -->") | "\(.sha) \(.sig)" end')
+  echo "$found"
+}
+
+# What the PR itself changes at commit $2, compared with where it left the base branch: every added and
+# removed line, in order, with its file and the heading or function it is under. Line numbers are left out,
+# because they move when the base branch moves.
+own_changes() { # git-dir commit
+  local from; from=$(git -C "$1" merge-base base "$2") || return 1
+  git -C "$1" diff --no-ext-diff --no-textconv --no-renames --no-color --full-index --binary -U0 "$from" "$2" \
+    | sed -E '/^index [0-9a-f]+\.\.[0-9a-f]+/d; s/^@@ [^@]* @@/@@/'
+}
+
+# git with read access to this repository, in a bare directory of its own: git-dir arguments...
+git_auth() {
+  local dir="$1" auth; shift
+  auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
+    git -C "$dir" "$@"
+}
+new_dir() {
+  local dir; dir=$(mktemp -d)
+  git init -q --bare "$dir" && git -C "$dir" remote add origin "${GIT_URL:-https://github.com/$REPO.git}" && echo "$dir"
+}
+
+# True if HEAD_SHA carries exactly the changes Sergey approved at commit $1, so only the base branch moved.
+same_changes() {
+  local dir old new
+  dir=$(new_dir) || return 1
+  git_auth "$dir" fetch -q --no-tags origin \
+    "+refs/heads/$BASE_REF:refs/heads/base" "+$1:refs/heads/old" "+$HEAD_SHA:refs/heads/new" || return 1
+  old=$(own_changes "$dir" old) && new=$(own_changes "$dir" new) || return 1
+  [ -n "$old" ] && [ "$old" = "$new" ]
+}
+
+# The before and after pictures the ui-shots check stored for commit $2: "<content hash> <file>" lines, or
+# nothing. Pictures of older commits are only in the history of the ui-shots branch.
+pictures() { # git-dir commit
+  local at; at=$(git -C "$1" log -1 --diff-filter=A --format=%H shots -- "pr-$PR/$2/manifest.json") || return 1
+  [ -n "$at" ] || return 0
+  git -C "$1" ls-tree "$at:pr-$PR/$2" | awk '$4 ~ /-(before|after)\.png$/ {print $3, $4}'
+}
+
+# True if the screens look exactly as in the pictures Sergey approved at commit $1. Another PR may have
+# changed the interface in the base branch, and then these are not the screens he looked at (Sergey, 2026-12-22).
+same_pictures() {
+  local dir found old new
+  dir=$(new_dir) || return 1
+  found=$(git_auth "$dir" ls-remote origin refs/heads/ui-shots) || return 1
+  if [ -z "$found" ]; then [ "${SCREENS_CHANGED:-0}" = 0 ]; return; fi
+  git_auth "$dir" fetch -q --no-tags --filter=blob:none origin "+refs/heads/ui-shots:refs/heads/shots" || return 1
+  old=$(pictures "$dir" "$1") && new=$(pictures "$dir" "$HEAD_SHA") || return 1
+  [ "$old" = "$new" ]
+}
+
+# The PR can't merge and Sergey can't help with that: no card, the author agent takes it.
+back_to_author() { # status-description text
+  if [ "$(gh api "repos/$REPO/pulls/$PR" --jq '.head.sha')" != "$HEAD_SHA" ]; then
+    echo "A newer commit is already there, its own review decides what happens next."; return 0
+  fi
+  label_rm "needs-decision"; label_rm "decision:approved"; label_add "status:changes-requested"
+  status failure "$1"
+  printf '<!-- ai-review:not-ready -->\n🔧 **%s:** %s.\n\n%s%s' "$1" "$WHY" "$2" "$footer" | comment
+}
+KEEPS="Author agent: fix it and push. Sergey's approval stays valid if the PR's own added and removed lines are the same after merging \`$BASE_REF\` in and its screens look the same; any other change needs a new decision. If a check only needed another run, re-run it and then the failed job of this workflow."
+
 if [ "$mode" = approved ]; then
   desc=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses" --jq '[.[]|select(.context=="ai-review")][0].description // ""')
-  if [ "$desc" = "AI review in progress" ]; then
+  if [ "$desc" = "AI review in progress" ] || [ "$desc" = "$WAITING_CARD" ]; then
     # Sergey pressed Approve while a re-review of this commit was still running. Keep his
     # approval: the review run checks for it when it escalates and merges then.
     echo "::notice::Approval recorded while the AI review of $HEAD_SHA is still running; the review will apply it when it finishes."
@@ -70,53 +187,65 @@ if [ "$mode" = approved ]; then
     echo "::error::decision:approved was added, but the latest AI review of $HEAD_SHA is '$desc', not an escalation. Not merging."
     label_rm "decision:approved"; exit 1
   fi
-  # With DECISION_SIGNING_KEY set, only a dashboard approval counts: it carries an HMAC of
-  # "repo#pr@sha" that agents cannot make, because they don't have the key.
+  # With DECISION_SIGNING_KEY set, only a dashboard approval counts.
   if [ -n "${DECISION_SIGNING_KEY:-}" ]; then
-    want=$(printf '%s' "$REPO#$PR@$HEAD_SHA" | openssl dgst -sha256 -hmac "$DECISION_SIGNING_KEY" -r | cut -d' ' -f1)
-    have=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
-      --jq "[.[].body | capture(\"<!-- decision:approved sha=$HEAD_SHA sig=(?<s>[0-9a-f]{64}) -->\").s] | last // \"\"")
-    if [ "$have" != "$want" ]; then
+    if [ "$(approved_sha)" != "$HEAD_SHA" ]; then
       echo "::error::decision:approved has no valid dashboard signature for $HEAD_SHA. Not merging."
       label_rm "decision:approved"; exit 1
     fi
     echo "Dashboard approval signature verified."
   fi
   status pending "Approved by Sergey, waiting for checks"
-  if wait_for_ci; then
-    if merge; then
-      status success "Approved by Sergey"
-      label_rm "needs-decision"
-    else
-      status failure "Approved, merge failed"
-      label_rm "decision:approved"
-      printf 'Decision approved and checks passed, but the merge failed (see the workflow log). Press Approve again on the dashboard to retry the merge.%s' "$footer" | comment
-      exit 1
-    fi
-  else
-    status failure "Approved, but checks failed"
-    label_rm "decision:approved"
-    printf 'Decision approved, but checks failed, so the PR was not merged. The author agent will fix it.%s' "$footer" | comment
-    exit 1
-  fi
+  if ! wait_for_ci; then back_to_author "Approved, but checks failed" "$KEEPS"; exit 1; fi
+  # Success goes on before the merge: branch protection may require the ai-review status.
+  status success "Approved by Sergey"
+  if ! merge; then back_to_author "Approved, merge failed" "$KEEPS"; exit 1; fi
+  label_rm "needs-decision"; label_rm "status:changes-requested"
   exit 0
 fi
 
 # ---- mode: review ----
+# Sergey, 2026-12-22: an interface change without its before/after pictures does not go forward.
+if [ -n "${NO_PICTURES:-}" ]; then
+  label_rm "needs-decision"; label_add "status:changes-requested"
+  status failure "No before/after pictures, not reviewed"
+  printf '🖼️ **Not reviewed: no before/after pictures.** Reason: %s.\n\nAn interface change does not go forward without them. Author agent: fix the `ui-shots` check and push. If the check only needed another run, re-run it and then this `review` job.%s' "$NO_PICTURES" "$footer" | comment
+  echo "::error::Not reviewed: $NO_PICTURES"; exit 1
+fi
 if [ -z "${RESULT:-}" ]; then
-  status error "AI reviewer returned no verdict"
-  echo "::error::No structured output from the reviewer (secret missing or run failed)."; exit 1
+  # Say why. Only the final result text of the run is read (an error message such as a usage limit or
+  # a rejected token), never the transcript, which can hold tool output.
+  why=""
+  if [ -n "${AI_EXECUTION_FILE:-}" ] && [ -f "$AI_EXECUTION_FILE" ]; then
+    why=$(jq -r '[.[]? | select(.type=="result")] | last | .result // empty' "$AI_EXECUTION_FILE" 2>/dev/null \
+      | tr '\n' ' ' | cut -c1-200 || true)
+  fi
+  echo "::error::No structured output from the reviewer. Claude Code said: ${why:-nothing (secret missing or run failed)}"
+  if grep -qiE 'usage limit|rate.?limit|quota|overloaded|credit balance|authenticat|unauthori[sz]ed|invalid (api key|.*token)|oauth|\b(401|403|429|529)\b' <<<"$why"; then
+    # The service, not the PR: don't send the author agent to fix its code. Re-run the review job later.
+    status error "Reviewer unavailable: $(cut -c1-90 <<<"$why")"
+  else
+    label_add "status:changes-requested"   # a new push took the card off, so the author agent must see this
+    status error "AI reviewer returned no verdict"   # exact text: factory/drills/live.py reads it; the reason is in the log
+  fi
+  exit 1
 fi
 verdict=$(jq -r .verdict <<<"$RESULT")
 summary=$(jq -r .summary <<<"$RESULT")
 findings=$(jq -r '.findings[]? | "- **\(.severity)** \(if .file then "`\(.file)\(if .line then ":\(.line)" else "" end)` " else "" end)\(.text)"' <<<"$RESULT")
 
+model_verdict="$verdict"
+
 # Deterministic rules beat the model.
+# An interface change goes in only after Sergey has looked at the pictures and approved it (Sergey, 2026-12-22).
+if [ "${SCREENS_CHANGED:-0}" != 0 ]; then FORCE_REASON="${FORCE_REASON:+$FORCE_REASON; }Screens that look different: $SCREENS_CHANGED"; fi
 if [ -n "${FORCE_REASON:-}" ] && [ "$verdict" = approve ]; then verdict=escalate; fi
 if [ "$verdict" = changes ] && [ "${ROUNDS:-0}" -ge "${MAX_REVIEW_ROUNDS:-3}" ]; then
   verdict=escalate
   RESULT=$(jq '.decision = (.decision // {}) + {kind:"dispute", title:"The author and the reviewer did not agree after several review rounds", title_ru:"Агенты не сошлись после нескольких кругов ревью"}' <<<"$RESULT")
 fi
+# Last, so that neither a forced escalation nor the round limit puts a card without pictures before Sergey.
+if [ "$(jq -r '.missing_pictures // false' <<<"$RESULT")" = true ]; then verdict=changes; label_rm "needs-decision"; fi
 echo "Verdict: $verdict"
 
 case "$verdict" in
@@ -125,7 +254,14 @@ case "$verdict" in
     printf '✅ **AI review: approved.** Will merge automatically once checks pass.\n\n%s\n%s%s' \
       "$summary" "${findings:+$'\n'Minor notes (not blocking):$'\n'$findings}" "$footer" | comment
     status pending "AI approved, waiting for checks"
-    if wait_for_ci; then status success "AI approved"; merge
+    if wait_for_ci; then
+      # Success goes on before the merge: branch protection may require the ai-review status.
+      status success "AI approved"
+      if ! merge; then
+        status error "AI approved, merge failed"
+        printf 'AI review approved and checks passed, but the merge failed (see the workflow log). A new push re-runs the review.%s' "$footer" | comment
+        exit 1
+      fi
     else status failure "AI approved, but checks failed"; exit 1; fi
     ;;
   changes)
@@ -135,6 +271,30 @@ case "$verdict" in
       "$(( ${ROUNDS:-0} + 1 ))" "${MAX_REVIEW_ROUNDS:-3}" "$summary" "$findings" "$footer" | comment
     ;;
   escalate)
+    # Sergey's approval still counts if he approved this very commit while the review was running, or if
+    # only the base branch moved since. Not when the reviewer now asks for changes.
+    ok=""; [ "$model_verdict" = changes ] || ok=$(approved_sha)
+    if [ -n "$ok" ] && [ "$ok" != "$HEAD_SHA" ]; then
+      if ! same_changes "$ok"; then
+        echo "The PR's own changes differ from what Sergey approved at $ok: a new decision."; ok=""
+      elif ! same_pictures "$ok"; then
+        echo "The screens look different from the pictures Sergey approved at $ok: a new decision."; ok=""
+      else
+        printf '<!-- decision:approved sha=%s sig=%s -->\n✅ **Approval kept.** Sergey approved %s. Since then only `%s` moved: the lines this PR itself adds and removes are the same, and so are the pictures of its screens.\n\n**Code quality:** %s\n%s%s' \
+          "$HEAD_SHA" "$(sign "$HEAD_SHA")" "$ok" "$BASE_REF" "$summary" "${findings:+$'\n'$findings}" "$footer" | comment
+      fi
+    fi
+    if [ -n "$ok" ]; then
+      echo "Sergey already approved this change; continuing as approved."
+      status pending "Approved by Sergey, waiting for checks"
+      exec bash "$0" approved
+    fi
+    # A card is worth his time only if his approval can lead to a merge (Sergey, 2026-12-22).
+    status pending "$WAITING_CARD"
+    if conflicts || ! wait_for_ci; then
+      back_to_author "Not ready for a decision" "${FORCE_REASON:+_Automatic rule: ${FORCE_REASON}_$'\n\n'}**Code quality:** $summary${findings:+$'\n\n'$findings}"$'\n\n'"Author agent: fix it and push. Sergey gets the card once everything is green. If a check only needed another run, re-run it and then this \`review\` job."
+      exit 1
+    fi
     label_rm "status:changes-requested"; label_add "needs-decision"
     status pending "$NEEDS_SERGEY"
     d() { jq -r --arg k "$1" '.decision[$k] // empty' <<<"$RESULT"; }
@@ -152,17 +312,8 @@ case "$verdict" in
       [ -n "$findings" ] && printf '\n%s\n' "$findings"
       printf '\nApprove: the dashboard button (or the `decision:approved` label until signing is on). Send back: a comment with the reason.%s' "$footer"
     } | comment
-    # Sergey may have approved this exact commit while the review was running (the approved job
-    # then leaves it to us). If a valid dashboard signature for HEAD_SHA exists, act on it now.
-    if [ -n "${DECISION_SIGNING_KEY:-}" ]; then
-      want=$(printf '%s' "$REPO#$PR@$HEAD_SHA" | openssl dgst -sha256 -hmac "$DECISION_SIGNING_KEY" -r | cut -d' ' -f1)
-      have=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
-        --jq "[.[].body | capture(\"<!-- decision:approved sha=$HEAD_SHA sig=(?<s>[0-9a-f]{64}) -->\").s] | last // \"\"")
-      if [ "$have" = "$want" ]; then
-        echo "Sergey already approved $HEAD_SHA during the review; continuing as approved."
-        exec bash "$0" approved
-      fi
-    fi
+    # He may have pressed Approve in an open tab while the checks were running.
+    if [ "$(approved_sha)" = "$HEAD_SHA" ]; then exec bash "$0" approved; fi
     ;;
   *) status error "Unknown verdict: $verdict"; exit 1 ;;
 esac

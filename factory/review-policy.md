@@ -12,22 +12,48 @@ author agent ──opens PR──▶ ai-review (separate Claude session, differe
          ┌──────────────────────┼──────────────────────────┐
      approve                 changes                    escalate
          │                      │                          │
- wait for CI green      comment with findings      label needs-decision,
- → squash-merge         → author fixes, pushes     "before / after" on PR + dashboard
-                        → review runs again        → Sergey approves (decision:approved)
-                        (after 3 rounds: escalate     → wait for CI → squash-merge
-                         as a dispute)              → or Sergey comments why not
+ wait for CI green      comment with findings      wait for CI green, no conflict with main
+ → squash-merge         → author fixes, pushes     (red or conflict → author fixes, no card)
+                        → review runs again        → label needs-decision,
+                        (after 3 rounds: escalate    "before / after" on PR + dashboard
+                         as a dispute)             → Sergey approves (decision:approved)
+                                                     → squash-merge
+                                                   → or Sergey comments why not
 ```
 
 ## What goes to Sergey
 
-Always, whatever the AI says (deterministic rule in the workflow):
-- changes to `.github/` (CI, this reviewer), `spec/`, `factory/review-policy.md`, `factory/pipeline.yaml`, `factory/gates.md`;
-- any PR with a `gate:*` label.
+Always, whatever the AI says, by what the change **does** (`.github/ai-review/escalate.py`, run from `main`; Sergey chose this over path lists on 2026-12-22):
+
+| # | Condition | Result |
+|---|---|---|
+| 1 | Screens look different (`ui-shots`), or a `gate:*` label | Sergey |
+| 2 | The trust core changes: files listed in `.github/ai-review/trust-core.txt` (this reviewer, its workflow, review policy, gates, pipeline, `autonomy.yaml`, agent rules, the dashboard's signing code, the screenshot tool). A trust-core workflow whose only change is action versions does not count. | Sergey |
+| 3 | A workflow gains power: a new secret reference, wider `permissions`, changed triggers, a new third-party action, an action that loses its commit pin, a new workflow holding secrets or write access, or a `.github/` script that such a job runs. Anything the script cannot read counts as a gain. | Sergey |
+| 4 | A check is weakened: a check workflow (runs on pull requests or pushes) loses a job, a step or the workflow itself, or gets a new condition or `continue-on-error` | Sergey |
+| 5 | Product behaviour (`spec/features/**`), a data migration, or a decision record (`docs/decisions/**`) | Sergey |
+| 6 | The reviewer names an owner decision (below) | Sergey |
+| 7 | Otherwise | The AI review and green checks decide |
+
+The AI can only add a reason to ask Sergey, never remove one, so PR text cannot argue its way past him. Each run lists what it found in the job summary ("What the change does"). Tests: [test_escalate.py](scripts/test_escalate.py). Shadow run over the 117 PRs since the reviewer went live: every one of Sergey's 44 real decisions goes to him, against 34 under the old path rule.
+
+Not yet built (design: escalation by effect, 2026-12-22): reusing his signature for the same change in the twin repo, precedents he confirms once ("this didn't need me"), and digest lines for what merged without him.
 
 By the reviewer's judgement: architecture (new service, storage, queue, external or paid dependency, data flow), what Sergey or users see (UI, dashboard), cost, security and access, decision records, and disputes the two AIs could not settle in 3 rounds.
 
+**An interface change is impossible until Sergey has looked at its before and after pictures and approved it.** Without the pictures there is no review, no card and no merge ([ui-shots.md](ui-shots.md)).
+
 Everything else merges without him: bug fixes, refactors, tests, research and docs that decide nothing, status updates, implementation of already accepted decisions.
+
+## One decision, one press
+
+Between 2026-12-20 and 2026-12-22 Sergey pressed Approve 98 times on 64 PRs. 34 of those were repeats: 23 after red checks, 9 after a conflict with `main`, 2 for other reasons. So:
+
+- **A card appears only when his approval can lead to a merge**: every other check is green and the branch does not conflict with `main`. Otherwise the PR gets `status:changes-requested` and goes to the author agent. A new push takes an old card off until the new commit is reviewed and green.
+- **An approval stays valid when only `main` moved.** The workflow compares the approved commit with the new one: every line the PR itself adds or removes, in order, with its file and the heading or function above it. It also compares the before and after pictures of the screens, which the `ui-shots` check retakes against the current `main` on every push: if another PR changed the interface meanwhile, they differ. If the lines and the pictures are all the same, the workflow signs the new commit itself and merges after green checks. The AI review still runs on the new commit first. If any own line or picture differs, the reviewer asks for changes, or Sergey sent the PR back after approving, he decides again.
+- **After Approve, a red check or a conflict is the author agent's job.** Sergey is not asked to press again. If a check only needed another run, re-run it and then the failed `ai-review` job: the approval of that commit still counts. Short GitHub merge errors are retried automatically.
+
+Tests: [test_ai_review.py](scripts/test_ai_review.py).
 
 ## Rules for author agents
 
@@ -46,9 +72,14 @@ Everything else merges without him: bug fixes, refactors, tests, research and do
 
 - The workflow runs on `pull_request_target`, so the reviewer and merge rules always come from `main`. A PR cannot weaken its own review; changing the reviewer is itself escalated.
 - The PR's code is checked out read-only into `pr-head/` and never executed by the reviewer job. CI runs it separately as before.
-- Only PRs from branches of this repo opened by `pogodin` (the account agents use) are handled. Forks are ignored.
+- Only PRs from branches of this repo opened by `pogodin` (the account agents use) or by `dependabot[bot]` are handled. Forks are ignored. Dependabot can't answer review findings or fix red checks: on "changes requested" an agent picks the PR up, or it is closed. Changes that give a workflow more power still go to Sergey.
+- The `ai-review` status turns `success` just before the merge call and `error` if the merge fails, so branch protection may require `ai-review`.
+- Dependabot updates of action versions (Sergey, dim-forge#88, 2026-12-22) need no exception any more: a version change of an action the workflow already uses is not a gain, unless the action loses its commit pin.
+- The repository variable `FACTORY_AGENTS=off` stops the review job (the off switch for all CI agents). While it is off nothing is reviewed, so nothing merges.
+- `anthropics/claude-code-action` is pinned to a commit (it runs with our keys); bump it deliberately.
 - The merge passes the reviewed commit SHA, so anything pushed after the review cannot slip in.
-- A new push removes `decision:approved`. An approval only counts if the latest review of that exact commit was an escalation.
+- Comments are read by author: decision cards and review rounds only from the workflow (`github-actions[bot]`), a send-back only from the owner's account (the dashboard posts as it), and an approval only with a valid signature. Text from any other account on a PR is never treated as a card, a round, a send-back or an approval.
+- A new push removes `decision:approved` and the card. An approval counts for the commit it was given for, or for one with the same own changes and pictures (see "One decision, one press"). Known limit: a line moved within the same section of a file is not noticed by that comparison; the AI review of the new commit is the safeguard.
 - Agents and Sergey share one GitHub account, so GitHub can't tell who added a label. The dashboard button signs each approval (HMAC of `repo#pr@sha` with `DECISION_SIGNING_KEY`, a secret agents don't have) and the workflow verifies it. Once that secret is set, a bare label no longer approves. If Sergey approves while a re-review of the same commit is still running, the approval is kept: the review checks for a valid signature when it escalates and merges then (before 2026-12-21 such an approval was silently dropped).
 
 ## Setup (once per repo)

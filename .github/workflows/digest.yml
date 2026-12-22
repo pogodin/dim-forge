@@ -23,13 +23,14 @@ env:
 
 jobs:
   digest:
+    if: vars.FACTORY_AGENTS != 'off'   # one off switch for all agents: factory/memory.md
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       # DASHBOARD_GITHUB_TOKEN can read both factory repos; the workflow token sees only this one and public repos.
       GH_TOKEN: ${{ secrets.DASHBOARD_GITHUB_TOKEN || github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Collect facts
         run: bash factory/digest/collect.sh > facts.json && jq 'map_values(if type == "array" then length else . end)' facts.json
@@ -37,11 +38,11 @@ jobs:
       - name: Write the digest
         id: ai
         continue-on-error: true   # a failed writer falls back to a plain summary in the next step
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           github_token: ${{ github.token }}
+          allowed_bots: 'github-actions[bot]'   # scheduled runs are started by this bot, not by a person
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: Read facts.json and write today's digest. Follow the instructions in your system prompt exactly.
           claude_args: |
             --model ${{ env.DIGEST_MODEL }}

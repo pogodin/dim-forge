@@ -9,7 +9,7 @@ One screen, top to bottom: goal and progress, **where Sergey is needed** (what, 
 
 ## Where the data comes from
 
-Two sections are **live** from GitHub through Pages Functions (`functions/api/*`, token kept server-side): **Нужно ваше решение** (PRs labelled `needs-decision`) and **Где нужно ваше участие** (open issues/PRs labelled `status:needs-sergey`, shown in full with screenshots and buttons, see [factory/needs-you.md](../factory/needs-you.md)). Images from the factory repos are served by `/api/file`. Everything else comes from [`factory/status.json`](../factory/status.json), rebuilt and redeployed on every merge to `main` that touches that file.
+Two sections are **live** from GitHub through Pages Functions (`functions/api/*`, token kept server-side): **Нужно ваше решение** (PRs labelled `needs-decision`) and **Где нужно ваше участие** (open issues/PRs labelled `status:needs-sergey`, shown in full with screenshots and buttons, in Russian when the issue carries a Russian copy, with a button per option when it offers a choice, see [factory/needs-you.md](../factory/needs-you.md)). Images from the factory repos are served by `/api/file`. Everything else comes from [`factory/status.json`](../factory/status.json), rebuilt and redeployed on every merge to `main` that touches that file.
 
 **Rule for agents:** when you finish a step, start one, need Sergey, or a decision is made, update `factory/status.json` in the same PR. Keep the text plain Russian, short, no jargon. Fields:
 
@@ -37,7 +37,9 @@ npm run dev        # http://localhost:5173
 
 ## Decisions section ("Нужно ваше решение")
 
-Live, not from `status.json`: the page calls `GET /api/decisions`, a Cloudflare Pages Function (`functions/api/`, logic in `server/decisions.ts`) that lists open PRs labeled `needs-decision` in both factory repos and reads the decision card the AI reviewer left. PRs whose base branch is `integration/...` are skipped: those are fire-drill PRs against a throwaway branch ([factory/drills.md](../factory/drills.md)), not decisions. `src/cardRows.ts` lays the card out in reading order: Проблема, Решение, Плюсы, Trade-offs (what we give up by choosing this option), Альтернативы (always a numbered list, each with a short Плюс / Минус / Чем жертвуем; `src/alternatives.ts`), Было / Станет (only when given), Совет ревьюера. Older cards show their «Зачем» as the problem.
+Live, not from `status.json`: the page calls `GET /api/decisions`, a Cloudflare Pages Function (`functions/api/`, logic in `server/decisions.ts`) that lists open PRs labeled `needs-decision` in both factory repos and reads the decision card the AI reviewer left. The label is set only when the other checks are green and the PR has no conflict, so a card in the list can be merged ([review policy](../factory/review-policy.md), "One decision, one press"). PRs whose base branch is `integration/...` are skipped: those are fire-drill PRs against a throwaway branch ([factory/drills.md](../factory/drills.md)), not decisions. `src/cardRows.ts` lays the card out in reading order: Проблема, Решение, Плюсы, Trade-offs (what we give up by choosing this option), Альтернативы (always a numbered list, each with a short Плюс / Минус / Чем жертвуем; `src/alternatives.ts`), Было / Станет (only when given), Совет ревьюера. Older cards show their «Зачем» as the problem.
+
+When the PR changes a screen, before/after screenshots stand side by side right after the problem, with the changes framed and «Что поменялось» underneath (`server/shots.ts`, `src/Shots.tsx`, [factory/ui-shots.md](../factory/ui-shots.md)); the Было / Станет text is then left out.
 
 Every card has a comment box, always visible, and two buttons. Unsent text is kept in `localStorage` (`src/draft.ts`), so refreshes and new commits never wipe it; cards are keyed by PR, not commit.
 
@@ -50,6 +52,10 @@ The GitHub token lives only in Cloudflare (Pages secrets, set by `deploy-dashboa
 ## Digest section ("Что изменилось")
 
 Live: `GET /api/digest` returns the newest issue labelled `digest` (written daily by `.github/workflows/digest.yml`, see [factory/digest.md](../factory/digest.md)). The section is hidden when there is no digest yet or the API is unreachable. The same component shows the weekly review as **Итоги недели** (`GET /api/digest?kind=weekly`, issues labelled `weekly`, see [factory/weekly.md](../factory/weekly.md)). and the latest fire-drill report as **Учебные тревоги** (`?kind=drill`, issues labelled `drill`, see [factory/drills.md](../factory/drills.md)).
+
+## Exam section ("Экзамен фабрики")
+
+Live: `GET /api/exam` (`server/exam.ts`) counts six numbers from GitHub at request time: proposals (`idea` issues), pull requests merged into `main`, dashboard approvals and send-backs, issues by label, the newest fire-drill report and scheduled digest runs. What each row means and what it cannot see yet: [factory/exam.md](../factory/exam.md). The section is hidden when the API is unreachable.
 
 ## Map section ("Карта")
 

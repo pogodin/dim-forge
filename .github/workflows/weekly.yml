@@ -25,12 +25,13 @@ env:
 
 jobs:
   weekly:
+    if: vars.FACTORY_AGENTS != 'off'   # one off switch for all agents: factory/memory.md
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ secrets.DASHBOARD_GITHUB_TOKEN || github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check out product repos (read-only, never executed)
         run: |
@@ -45,33 +46,33 @@ jobs:
       - name: Write the review and the bets
         id: ai
         continue-on-error: true   # on failure the fallback model tries next
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           github_token: ${{ github.token }}
+          allowed_bots: 'github-actions[bot]'   # scheduled runs are started by this bot, not by a person
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: Read facts.json and write this week's review and bets. Follow the instructions in your system prompt exactly.
           claude_args: |
             --model ${{ env.WEEKLY_MODEL }}
             --append-system-prompt-file factory/weekly/writer-prompt.md
             --allowedTools "Read,Glob,Grep"
-            --json-schema '{"type":"object","required":["review_en","review_ru","bets","recommended"],"properties":{"review_en":{"type":"array","maxItems":8,"items":{"type":"string"}},"review_ru":{"type":"array","maxItems":8,"items":{"type":"string"}},"kaizen":{"type":"array","maxItems":3,"items":{"type":"object","required":["title","why"],"properties":{"title":{"type":"string"},"why":{"type":"string"}}}},"bets":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"object","required":["title","what","why","evidence","effort","risk"],"properties":{"title":{"type":"string"},"what":{"type":"string"},"why":{"type":"string"},"evidence":{"type":"string"},"effort":{"enum":["S","M","L"]},"risk":{"type":"string"}}}},"recommended":{"type":"integer","minimum":0,"maximum":2},"recommendation_reason":{"type":"string"}}}'
+            --json-schema '{"type":"object","required":["review_en","review_ru","bets","recommended"],"properties":{"review_en":{"type":"array","maxItems":8,"items":{"type":"string"}},"review_ru":{"type":"array","maxItems":8,"items":{"type":"string"}},"kaizen":{"type":"array","maxItems":3,"items":{"type":"object","required":["title","why"],"properties":{"title":{"type":"string"},"why":{"type":"string"}}}},"bets":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"object","required":["title","what","why","evidence","effort","risk","title_ru","what_ru","why_ru","evidence_ru","risk_ru"],"properties":{"title_ru":{"type":"string"},"what_ru":{"type":"string"},"why_ru":{"type":"string"},"evidence_ru":{"type":"string"},"risk_ru":{"type":"string"},"title":{"type":"string"},"what":{"type":"string"},"why":{"type":"string"},"evidence":{"type":"string"},"effort":{"enum":["S","M","L"]},"risk":{"type":"string"}}}},"recommended":{"type":"integer","minimum":0,"maximum":2},"recommendation_reason":{"type":"string"},"recommendation_reason_ru":{"type":"string"}}}'
 
       - name: Write the review and the bets (fallback model)
         id: ai_fallback
         if: steps.ai.outcome == 'failure' || !steps.ai.outputs.structured_output
         continue-on-error: true   # if this fails too, a plain metrics review is published
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           github_token: ${{ github.token }}
+          allowed_bots: 'github-actions[bot]'   # scheduled runs are started by this bot, not by a person
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: Read facts.json and write this week's review and bets. Follow the instructions in your system prompt exactly.
           claude_args: |
             --model ${{ env.WEEKLY_FALLBACK_MODEL }}
             --append-system-prompt-file factory/weekly/writer-prompt.md
             --allowedTools "Read,Glob,Grep"
-            --json-schema '{"type":"object","required":["review_en","review_ru","bets","recommended"],"properties":{"review_en":{"type":"array","maxItems":8,"items":{"type":"string"}},"review_ru":{"type":"array","maxItems":8,"items":{"type":"string"}},"kaizen":{"type":"array","maxItems":3,"items":{"type":"object","required":["title","why"],"properties":{"title":{"type":"string"},"why":{"type":"string"}}}},"bets":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"object","required":["title","what","why","evidence","effort","risk"],"properties":{"title":{"type":"string"},"what":{"type":"string"},"why":{"type":"string"},"evidence":{"type":"string"},"effort":{"enum":["S","M","L"]},"risk":{"type":"string"}}}},"recommended":{"type":"integer","minimum":0,"maximum":2},"recommendation_reason":{"type":"string"}}}'
+            --json-schema '{"type":"object","required":["review_en","review_ru","bets","recommended"],"properties":{"review_en":{"type":"array","maxItems":8,"items":{"type":"string"}},"review_ru":{"type":"array","maxItems":8,"items":{"type":"string"}},"kaizen":{"type":"array","maxItems":3,"items":{"type":"object","required":["title","why"],"properties":{"title":{"type":"string"},"why":{"type":"string"}}}},"bets":{"type":"array","minItems":3,"maxItems":3,"items":{"type":"object","required":["title","what","why","evidence","effort","risk","title_ru","what_ru","why_ru","evidence_ru","risk_ru"],"properties":{"title_ru":{"type":"string"},"what_ru":{"type":"string"},"why_ru":{"type":"string"},"evidence_ru":{"type":"string"},"risk_ru":{"type":"string"},"title":{"type":"string"},"what":{"type":"string"},"why":{"type":"string"},"evidence":{"type":"string"},"effort":{"enum":["S","M","L"]},"risk":{"type":"string"}}}},"recommended":{"type":"integer","minimum":0,"maximum":2},"recommendation_reason":{"type":"string"},"recommendation_reason_ru":{"type":"string"}}}'
 
       - name: Publish
         env:

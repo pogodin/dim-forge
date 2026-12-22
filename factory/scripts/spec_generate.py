@@ -43,16 +43,15 @@ def pipeline_diagram() -> str:
 
 
 LEVELS = {
-    "L0": "Sergey decides (card, work waits)",
-    "L1": "Agent decides, Sergey can veto",
-    "L2": "Agent decides, reported in the digest",
-    "L3": "Silent",
+    "owner": "Sergey decides (a card, the work waits)",
+    "report": "The agent decides and tells Sergey in the digest",
+    "silent": "The agent decides, nothing is reported",
 }
 
 
 def autonomy_table() -> str:
     data = yaml.safe_load((ROOT / "factory/autonomy.yaml").read_text())
-    rows = ["| Level | Type | What it covers | Can be promoted |", "|---|---|---|---|"]
+    rows = ["| Who decides | Type | What it covers | Can move |", "|---|---|---|---|"]
     for level in LEVELS:
         for t in data["types"]:
             if t["level"] == level:
