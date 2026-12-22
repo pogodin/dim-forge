@@ -1,0 +1,5 @@
+# The factory follows its own rules.
+repo: pogodin/dim-forge
+capabilities: [agents]
+declared:
+  P-2: { path: .github/workflows/spec-sync.yml, contains: "factory/scripts/spec_sync.py" }

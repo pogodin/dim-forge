@@ -1,0 +1,51 @@
+<!-- spec: covers=factory/memory/**,factory/scripts/test_memory.py,.github/workflows/memory.yml -->
+# Factory memory
+
+How the factory keeps what it learns, so the next product starts with it and Sergey does not have to say it twice. Decision: [0007](../docs/decisions/0007-factory-memory.md).
+
+**The rule above all others: nothing becomes a factory practice until Sergey accepts it.** Research and lessons are proposals.
+
+```mermaid
+flowchart LR
+  WORK["Work on a product:<br/>defect, setup trouble,<br/>research"] --> LES["Issue labelled<br/>lesson"]
+  LES --> ASK["Fridays: request<br/>to Sergey, up to 5"]
+  ASK -->|"declined"| NO["Closed with<br/>his reason"]
+  ASK -->|"accepted"| PRA["Practice in<br/>practices.yaml"]
+  PRA --> CHK["Daily check of<br/>every product"]
+  CHK -->|"missing"| ISS["One issue<br/>per product"]
+```
+
+## Lessons
+
+When something learned on a product would help other products, open an issue labelled `lesson` in the repository where it was learned. Worth a lesson: a defect the checks missed, a setup step that took several tries, a tool that worked unusually well. Not worth one: anything about the features of that product. Search open and closed `lesson` issues first; a declined one is not proposed again without new facts.
+
+```
+Title: the general rule, one plain sentence without the product's name
+Learned from: what happened, with a link
+Applies to: which products (all, those with a server, ...)
+Would become: a check, a practice, a template or a playbook, and what it costs
+```
+
+On Fridays `memory.yml` puts up to five waiting lessons in one request under "Где нужно ваше участие" on the dashboard. The agent that picks up his answer ([needs-you.md](needs-you.md)):
+
+- **accepted**: adds the label `lesson:accepted`, opens the pull request that makes it real, and closes the lesson when that merges;
+- **declined**: closes the lesson as not planned, with his reason.
+
+## Accepted practices
+
+[`memory/practices.yaml`](memory/practices.yaml) holds them, each with the date and place of his decision; the tests refuse one without it. Every product has a file in [`memory/products/`](memory/products/). The factory itself is on the list too.
+
+Every day the check compares each product with the practices that apply to it:
+
+| Result | Meaning |
+|---|---|
+| ok | A script looked and it is there |
+| declared | The product file names the place that implements it, and the text is still there. This does not prove that it works well |
+| missing | Listed in one issue per product, labelled `problem` and `problem:factory-gap`, updated in place and closed when nothing is missing |
+
+A new product starts with a file here. What the first check lists is its first work.
+
+## Limits
+
+- The check reports. It does not block a merge, and nothing starts an agent when an issue appears: it waits for the next working session.
+- Lessons are written by agents who notice them. The weekly drift audit and closed `problem` issues are good places to look, but no script finds lessons by itself.

@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Compares products with the practices Sergey accepted (factory/memory.md).
+
+    check.py --validate          practices.yaml and the product files are consistent
+    check.py PRODUCT DIR         compare the product checked out in DIR; prints the result as JSON
+
+The product's files are only read, never executed.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+
+
+def load(path):
+    return yaml.safe_load(Path(path).read_text())
+
+
+def without_comments(text):
+    """Drops whole-line comments, so that text left only in a comment does not count as evidence."""
+    return "\n".join(line for line in text.splitlines() if not re.match(r"\s*(#|//|\*|/\*|<!--)", line))
+
+
+def can_be_switched_off(name, jobs):
+    """True when the job, or a job it waits for, runs only if a repository variable says so."""
+    job = jobs.get(name) or {}
+    needs = job.get("needs") or []
+    return "vars." in str(job.get("if", "")) or any(
+        can_be_switched_off(n, jobs) for n in ([needs] if isinstance(needs, str) else needs))
+
+
+def agent_limits(root):
+    """P-3. An agent works in a job when one of its steps uses claude-code-action."""
+    problems = []
+    for path in sorted(root.glob(".github/workflows/*.y*ml")):
+        jobs = (load(path) or {}).get("jobs") or {}
+        for name, job in jobs.items():
+            if not any("claude-code-action" in str(step.get("uses", "")) for step in job.get("steps") or []):
+                continue
+            missing = [what for what, there in (("time limit", "timeout-minutes" in job),
+                                                ("off switch", can_be_switched_off(name, jobs))) if not there]
+            if missing:
+                problems.append(f"{path.name} ({name}): no {' and no '.join(missing)}")
+    return ("missing", "; ".join(problems)) if problems else ("ok", "")
+
+
+CHECKS = {"agent_limits": agent_limits}
+
+
+def declared(root, item):
+    if not item:
+        return "missing", "the product file does not say what implements it"
+    path = root / item["path"]
+    if not path.is_file() or item["contains"] not in without_comments(path.read_text(errors="replace")):
+        return "missing", f"`{item['contains']}` is no longer in {item['path']}"
+    return "declared", item["path"]
+
+
+def check(product, root, practices):
+    """One row per practice that applies: ok (found by a script), declared (only seen to exist) or missing."""
+    rows = []
+    for p in practices:
+        if p.get("needs") and p["needs"] not in product["capabilities"]:
+            continue
+        if p["check"] == "declared":
+            status, detail = declared(root, (product.get("declared") or {}).get(p["id"]))
+        else:
+            status, detail = CHECKS[p["check"]](root)
+        rows.append({"id": p["id"], "rule": p["rule"], "status": status, "detail": detail})
+    return rows
+
+
+def validate(registry, products):
+    errors, seen = [], {}
+    for p in registry["practices"]:
+        if p["id"] in seen:
+            errors.append(f"{p['id']} is used twice")
+        seen[p["id"]] = p
+        if not p.get("decided"):
+            errors.append(f"{p['id']}: no record of Sergey's decision")
+        if p["check"] != "declared" and p["check"] not in CHECKS:
+            errors.append(f"{p['id']}: unknown check {p['check']}")
+        if p.get("needs") and p["needs"] not in registry["capabilities"]:
+            errors.append(f"{p['id']}: unknown capability {p['needs']}")
+    for name, product in products.items():
+        errors += [f"{name}: unknown capability {c}" for c in product["capabilities"] if c not in registry["capabilities"]]
+        for i, item in (product.get("declared") or {}).items():
+            if seen.get(i, {}).get("check") != "declared":
+                errors.append(f"{name}: {i} is not a declared practice")
+            if not (item.get("path") and item.get("contains")):
+                errors.append(f"{name}: {i} needs path and contains")
+    return errors
+
+
+def main(args):
+    registry = load(HERE / "practices.yaml")
+    products = {f.stem: load(f) for f in sorted((HERE / "products").glob("*.yaml"))}
+    errors = validate(registry, products)
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    if args == ["--validate"]:
+        print("Consistent.")
+        return 0
+    name, root = args
+    print(json.dumps({"product": name, "rows": check(products[name], Path(root), registry["practices"])}, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
