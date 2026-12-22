@@ -47,7 +47,7 @@ Every card has a comment box, always visible, and two buttons. Unsent text is ke
 - **Отклонить** (text required) → comment with Sergey's reason + `status:sent-back`; the author agent revises.
 - If the agent pushed after the card was shown, the button refuses and asks to reload.
 
-The GitHub token lives only in Cloudflare (Pages secrets, set by `deploy-dashboard.yml` from GitHub secrets). Access protects `/api` like the rest of the site; the function also refuses requests without the Access identity header. Setup: [factory secrets](../ops/factory-secrets.md).
+The GitHub token lives only in Cloudflare (Pages secrets, set by `deploy-dashboard.yml` from GitHub secrets). Access protects `/api` like the rest of the site; before any function runs, `functions/api/_middleware.ts` verifies the token Access signs for each request (`server/access.ts`), because the plain email header alone could be forged by a request that did not pass Access. Setup: [factory secrets](../ops/factory-secrets.md).
 
 ## Digest section ("Что изменилось")
 
