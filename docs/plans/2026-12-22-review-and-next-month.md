@@ -11,7 +11,7 @@ Where the factory and its pilot app stand after the first three days, and what c
 | **App** | All first-version features merged. Two-device sync test passes on 100 random runs. The server went live on 22 December (`/health` answers). The Android build publishes itself. | A real workout logged by a person. Sync against the live database. A second phone. The production server (never deployed). Restoring lost data. Crash reports and a "report a problem" entry do not exist yet. |
 | **Factory** | AI review and merging without the owner. Fire drills: 5 of 5 planted defects caught. The drift audit found 16 differences and led to fixes in code. | Scheduled AI jobs: the only scheduled digest so far fell back to plain counts, and the weekly review and audit share the cause. Two of three drills with real pull requests did not run. Starting a second product. |
 
-The first real test on a phone found in minutes what the checks had missed: signing in with Google did not start sync (gym-tracker#46). That is the strongest argument for the order below.
+The first real test on a phone found in minutes what the checks had missed: signing in with Google did not start sync (gym-tracker#46). That is why every escaped defect now becomes an automatic check (section 5, step 4).
 
 ## 2. What the review found
 
@@ -23,8 +23,8 @@ The first real test on a phone found in minutes what the checks had missed: sign
 | Importing a file over existing data lost newer sets | Fix ready, follows #47 |
 | Scheduled AI jobs refuse to start because a bot, not a person, starts them | Fix ready, needs the owner (`.github/`) |
 | The dashboard showed the state of 21 December | Fixed in #48 |
-| The only build is signed with a debug key that is public in the repository, so anyone could sign an "update" to it | Before the beta, step 4 |
-| `main` is not protected in either repository, so the review rules hold only by agreement | Step 5 |
+| The only build is signed with a debug key that is public in the repository, so anyone could sign an "update" to it | Before any outside tester installs it (section 7) |
+| `main` is not protected in either repository, so the review rules hold only by agreement | Steps 5 and 10 |
 | The AI build loop runs its guard script from the tree it is checking, with the merge token in reach | The loop stays off until fixed |
 
 ## 3. What "the factory works" means
