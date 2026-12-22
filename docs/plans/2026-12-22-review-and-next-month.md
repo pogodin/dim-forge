@@ -2,7 +2,7 @@
 
 Where the factory and its pilot app stand after the first three days, and what comes next. Based on an independent review by a separate model, with its main findings checked against code and logs before they were written here.
 
-**Status: proposed.** The two-week freeze in section 3 needs Sergey's decision. Everything else follows from decisions already made.
+**Status: current plan.** On 22 December Sergey decided to keep developing the factory and the app side by side (section 3).
 
 ## 1. Where we are
 
@@ -29,10 +29,9 @@ The first real test on a phone found in minutes what the checks had missed: sign
 
 ## 3. Balance
 
-Most of the owner's approvals so far were about the factory changing itself, while nobody had logged a workout. Proposal: **no new factory features for two weeks.** Fixes to what exists continue. The testing framework the owner asked for on 22 December is product work and continues.
+Most of the owner's approvals so far were about the factory changing itself, while nobody had logged a workout. The review proposed a two-week pause on new factory features. **Sergey declined it on 22 December: both lines continue.**
 
-- Paused: new dashboard features, new kinds of drills, the AI build loop, more kinds of spec checks.
-- Kept: AI review, the drift audit, the existing drills, the digest.
+The AI build loop still stays off until its guard is fixed (section 2). That is a safety condition, not part of the pause.
 
 ## 4. Next week
 
