@@ -31,7 +31,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.DASHBOARD_GITHUB_TOKEN || github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check out product repos (read-only, never executed)
         run: |

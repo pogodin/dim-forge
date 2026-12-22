@@ -37,7 +37,7 @@ jobs:
       campaigns: ${{ steps.ls.outputs.campaigns }}
       live: ${{ steps.ls.outputs.live }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: ls
         run: |
           cd factory/drills
@@ -58,7 +58,7 @@ jobs:
         case: ${{ fromJson(needs.list.outputs.cases) }}
     steps:
       - name: Check out the factory (drill scripts and cases)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with: { path: factory-src }
 
       - name: Read the case
@@ -69,7 +69,7 @@ jobs:
           echo "check=$(jq -r '.check // ""' "$f")" >> "$GITHUB_OUTPUT"
 
       - name: Check out the target repository as "main"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ steps.c.outputs.repo }}
           path: main
@@ -123,7 +123,7 @@ jobs:
             --allowedTools "Read,Grep,Glob"
             --json-schema '${{ steps.plant.outputs.schema }}'
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.plant.outputs.stale != 'true' && steps.c.outputs.check != ''
         with: { node-version: 22 }
 
@@ -158,7 +158,7 @@ jobs:
              findings: [($r.findings // [])[] | {severity, text}][0:3]}' > "out/${{ matrix.case }}.json"
           cat "out/${{ matrix.case }}.json"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: drill-${{ matrix.case }}
@@ -175,7 +175,7 @@ jobs:
         campaign: ${{ fromJson(needs.list.outputs.campaigns) }}
     steps:
       - name: Check out the factory (drill scripts, cases and campaigns)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with: { path: factory-src }
 
       - name: Read the campaign
@@ -183,7 +183,7 @@ jobs:
         run: echo "repo=$(jq -r .repo "factory-src/factory/drills/campaigns/${{ matrix.campaign }}.json")" >> "$GITHUB_OUTPUT"
 
       - name: Check out the target repository as "main"
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ steps.c.outputs.repo }}
           path: main
@@ -330,7 +330,7 @@ jobs:
           jq --arg model "${MODEL:-}" '. + {model: $model}' "$RUNNER_TEMP/state.json" > "out/campaign-${{ matrix.campaign }}.json"
           cat "out/campaign-${{ matrix.campaign }}.json"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: drill-campaign-${{ matrix.campaign }}
@@ -350,7 +350,7 @@ jobs:
         campaign: ${{ fromJson(needs.list.outputs.live) }}
     steps:
       - name: Check out the factory (drill scripts, cases and campaigns)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with: { path: factory-src }
 
       - name: Read the campaign
@@ -369,7 +369,7 @@ jobs:
 
       - name: Check out the target repository (with the token, so the drill can push its two branches)
         if: steps.c.outputs.token == 'yes'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: ${{ steps.c.outputs.repo }}
           token: ${{ secrets.FACTORY_MERGE_TOKEN }}
@@ -387,7 +387,7 @@ jobs:
           python3 factory-src/factory/drills/live.py "factory-src/factory/drills/campaigns/${{ matrix.campaign }}.json" \
             factory-src/factory/drills/cases target "out/live-${{ matrix.campaign }}.json"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: drill-live-${{ matrix.campaign }}
@@ -398,8 +398,8 @@ jobs:
     if: always() && needs.list.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: { path: results, pattern: drill-*, merge-multiple: true }
       - name: Publish
         env:

@@ -30,7 +30,7 @@ jobs:
       # DASHBOARD_GITHUB_TOKEN can read both factory repos; the workflow token sees only this one and public repos.
       GH_TOKEN: ${{ secrets.DASHBOARD_GITHUB_TOKEN || github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Collect facts
         run: bash factory/digest/collect.sh > facts.json && jq 'map_values(if type == "array" then length else . end)' facts.json
