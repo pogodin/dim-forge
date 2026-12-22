@@ -43,7 +43,6 @@ jobs:
           github_token: ${{ github.token }}
           allowed_bots: 'github-actions[bot]'   # scheduled runs are started by this bot, not by a person
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: Read facts.json and write today's digest. Follow the instructions in your system prompt exactly.
           claude_args: |
             --model ${{ env.DIGEST_MODEL }}
