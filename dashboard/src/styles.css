@@ -106,3 +106,8 @@ h2 + .decision { border-top: 0; padding-top: 4px; }
 .zoom-bar .on { background: #111827; border-color: #111827; color: #fff; }
 .zoom-bar .close { margin-left: auto; }
 @media (max-width: 600px) { .pair-sides { gap: 8px; } }
+/* Exam of the factory: question, today's number, target. */
+.tbl.exam td { vertical-align: top; }
+.tbl.exam td:first-child { width: 36%; }
+.exam-measured { color: #1a7f37; }
+.exam-none { color: #b35900; }

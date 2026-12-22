@@ -33,6 +33,7 @@ A **dim software factory**: AI agents do the building, Sergey decides at four ga
 | [factory/attention.md](factory/attention.md) | The three labels that open every message to Sergey: FYI, decision needed, must read (with check questions) |
 | [factory/audit.md](factory/audit.md) | Weekly drift audit: a reader that cannot see the spec reads the code back into rules, and the differences are published as an issue |
 | [factory/drills.md](factory/drills.md) | Fire drills: known defects are planted in a copy of a repo to measure whether the AI reviewer and the tests catch them |
+| [factory/exam.md](factory/exam.md) | The factory's exam: six questions that say whether the factory works, and where each number on the dashboard comes from |
 | [factory/spec-sync.md](factory/spec-sync.md) | How the whole spec (rules, documents, diagrams) is kept in step with the code: generate, link, execute, audit; checked by `factory/scripts/spec_generate.py` and `spec_sync.py` in CI |
 | [factory/weekly.md](factory/weekly.md) | Weekly review with factory metrics, and the request to pick one of three bets for next week |
 | [factory/labels.yaml](factory/labels.yaml) | GitHub labels used by the factory (synced by `factory/scripts/sync-labels.sh`) |

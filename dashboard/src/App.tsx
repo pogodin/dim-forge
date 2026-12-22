@@ -1,6 +1,7 @@
 import raw from '../../factory/status.json';
 import Decisions from './Decisions';
 import Digest from './Digest';
+import Exam from './Exam';
 import FactoryMap from './Map';
 import NeedsYou from './NeedsYou';
 import { formatUpdated, progress, validate, type Status } from './status';
@@ -51,6 +52,8 @@ export default function App() {
 
       <Digest kind="weekly" title="Итоги недели" />
       <Digest kind="drill" title="Учебные тревоги: ловит ли ревьюер дефекты" />
+
+      <Exam />
 
       <section className="card">
         <h2>План и где мы сейчас</h2>

@@ -53,6 +53,10 @@ The GitHub token lives only in Cloudflare (Pages secrets, set by `deploy-dashboa
 
 Live: `GET /api/digest` returns the newest issue labelled `digest` (written daily by `.github/workflows/digest.yml`, see [factory/digest.md](../factory/digest.md)). The section is hidden when there is no digest yet or the API is unreachable. The same component shows the weekly review as **Итоги недели** (`GET /api/digest?kind=weekly`, issues labelled `weekly`, see [factory/weekly.md](../factory/weekly.md)). and the latest fire-drill report as **Учебные тревоги** (`?kind=drill`, issues labelled `drill`, see [factory/drills.md](../factory/drills.md)).
 
+## Exam section ("Экзамен фабрики")
+
+Live: `GET /api/exam` (`server/exam.ts`) counts six numbers from GitHub at request time: pull requests merged into `main`, dashboard approvals and send-backs, issues by label, the newest fire-drill report and scheduled digest runs. What each row means and what it cannot see yet: [factory/exam.md](../factory/exam.md). The section is hidden when the API is unreachable.
+
 ## Map section ("Карта")
 
 Draws the factory's diagrams from [`docs/design/factory-operating-model.md`](../docs/design/factory-operating-model.md), read at build time. A Mermaid block appears on the dashboard only if the line before its code fence is `<!-- map: id -->`. Docs stay in English; the Russian title Sergey sees for each id is in `TITLES` in `src/diagrams.ts` (a test fails if one is missing). Logic: `src/diagrams.ts`, view: `src/Map.tsx`. Mermaid loads lazily, when a diagram is first opened. A change under `docs/design/` rebuilds and redeploys the dashboard.
