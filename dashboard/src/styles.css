@@ -107,7 +107,9 @@ h2 + .decision { border-top: 0; padding-top: 4px; }
 .zoom-bar .close { margin-left: auto; }
 @media (max-width: 600px) { .pair-sides { gap: 8px; } }
 /* Exam of the factory: question, today's number, target. */
-.tbl.exam td { vertical-align: top; }
-.tbl.exam td:first-child { width: 36%; }
+ol.exam { margin: 0; padding-left: 1.4em; }
+ol.exam li { padding: 10px 0; border-top: 1px solid var(--line, #e5e7eb); }
+ol.exam li:first-child { border-top: 0; }
+.exam-q { font-weight: 600; margin-bottom: 2px; }
 .exam-measured { color: #1a7f37; }
 .exam-none { color: #b35900; }

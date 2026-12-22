@@ -16,20 +16,15 @@ export default function Exam() {
   return (
     <section className="card">
       <h2>Экзамен фабрики <span className="muted">· с {since(d.since)}</span></h2>
-      <div className="scroll">
-        <table className="tbl exam">
-          <thead><tr><th>Вопрос</th><th>Сейчас</th><th>Цель на месяц</th></tr></thead>
-          <tbody>
-            {d.rows.map((r) => (
-              <tr key={r.n}>
-                <td><b>{r.n}.</b> {r.question}</td>
-                <td>{r.value}<div className={`muted exam-${r.state}`}>{MARK[r.state]}</div></td>
-                <td className="muted">{r.target}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ol className="exam">
+        {d.rows.map((r) => (
+          <li key={r.n} value={r.n}>
+            <div className="exam-q">{r.question}</div>
+            <div>{r.value} <span className={`muted exam-${r.state}`}>· {MARK[r.state]}</span></div>
+            <div className="muted">Цель на месяц: {r.target}</div>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
