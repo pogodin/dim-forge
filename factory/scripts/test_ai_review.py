@@ -1,0 +1,270 @@
+"""Tests for .github/ai-review/act.sh: when Sergey gets a card, and when his approval stays valid.
+
+Run: python3 -m unittest discover -s factory/scripts -p 'test_*.py'
+The real script runs against a local git repository and a stand-in for the `gh` command.
+"""
+import hashlib
+import hmac
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+ACT = ROOT / ".github/ai-review/act.sh"
+KEY = "test-key"
+REPO = "o/r"
+
+# Answers `gh api` from a JSON state file and applies labels, comments, statuses and merges to it.
+FAKE_GH = r'''#!/usr/bin/env python3
+import json, os, re, subprocess, sys
+args = sys.argv[2:]
+method, jq, path, fields, i = "GET", None, None, {}, 0
+while i < len(args):
+    a = args[i]
+    if a == "-X": method = args[i + 1]; i += 2
+    elif a == "--jq": jq = args[i + 1]; i += 2
+    elif a in ("-f", "-F"):
+        k, v = args[i + 1].split("=", 1); fields[k] = sys.stdin.read() if v == "@-" else v; i += 2
+    elif a == "--paginate": i += 1
+    else: path = a; i += 1
+f = os.environ["STATE"]; s = json.load(open(f)); path = path.split("?")[0].replace("repos/o/r/", "")
+out = {}
+if method == "GET":
+    if path == "pulls/1": out = {"title": "T", "merged": s["merged"], "mergeable": s["mergeable"], "head": {"sha": s["head"]}}
+    elif path.endswith("/comments"): out = [{"body": b} for b in s["comments"]]
+    elif path.endswith("/statuses"): out = [{"context": "ai-review", "description": d} for d in reversed(s["statuses"])]
+    elif path == "actions/runs": out = {"workflow_runs": [{"workflow_id": 1, "created_at": "1", "check_suite_id": 1}]}
+    elif path.endswith("/check-runs"):
+        out = {"check_runs": [{"name": "check", "status": "completed", "conclusion": s["ci"], "started_at": "1",
+                               "app": {"slug": "github-actions"}, "check_suite": {"id": 1}}]}
+elif path.endswith("/comments"): s["comments"].append(fields["body"])
+elif path.startswith("statuses/"): s["statuses"].append(fields["description"])
+elif path.endswith("/labels"): s["labels"] = sorted({*s["labels"], fields["labels[]"]})
+elif "/labels/" in path:
+    name = path.split("/labels/")[1].replace("%3A", ":"); s["labels"] = [l for l in s["labels"] if l != name]
+elif path.endswith("/merge"):
+    if s["merge_errors"]:
+        e = s["merge_errors"].pop(0); json.dump(s, open(f, "w")); sys.exit("gh: " + e)
+    if s["mergeable"] is False: sys.exit("gh: Pull Request has merge conflicts (HTTP 405)")
+    s["merged"] = True
+json.dump(s, open(f, "w"))
+if jq: sys.stdout.write(subprocess.run(["jq", "-r", jq], input=json.dumps(out), text=True, capture_output=True, check=True).stdout)
+'''
+
+
+class ActSh(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.repo, self.state = self.tmp / "repo", self.tmp / "state.json"
+        (self.tmp / "bin").mkdir()
+        gh = self.tmp / "bin/gh"
+        gh.write_text(FAKE_GH)
+        gh.chmod(0o755)
+        self.repo.mkdir()
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "uploadpack.allowAnySHA1InWant", "true")
+        self.commit({"list.md": "Rules\n- one\n- two\nNotes\n- three\n", "other.md": "x\n"})
+        self.git("checkout", "-q", "-b", "pr")
+        self.approved = self.commit({"list.md": "Rules\n- one\n- two\nNotes\n- three\n- mine\n"})
+        self.s = {"merged": False, "mergeable": True, "head": self.approved, "ci": "success", "labels": [],
+                  "comments": [], "statuses": ["AI review in progress"], "merge_errors": []}
+
+    def git(self, *args, check=True):
+        env = {**os.environ, **{f"GIT_{w}_{k}": "t" for w in ("AUTHOR", "COMMITTER") for k in ("NAME", "EMAIL")}}
+        return subprocess.run(["git", "-C", str(self.repo), *args], capture_output=True, text=True, check=check, env=env).stdout.strip()
+
+    def commit(self, files):
+        for name, text in files.items():
+            (self.repo / name).write_text(text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "c")
+        return self.git("rev-parse", "HEAD")
+
+    def main_moves(self, files):
+        self.git("checkout", "-q", "main")
+        self.commit(files)
+        self.git("checkout", "-q", "pr")
+
+    def merge_main(self, resolved=None):
+        self.git("merge", "-q", "--no-edit", "main", check=False)
+        self.s["head"] = self.commit(resolved) if resolved else self.git("rev-parse", "HEAD")
+
+    def approve(self, sha, key=KEY):
+        sig = hmac.new(key.encode(), f"{REPO}#1@{sha}".encode(), hashlib.sha256).hexdigest()
+        self.s["comments"].append(f"<!-- decision:approved sha={sha} sig={sig} -->\n✅ **Approved by Sergey** on the dashboard.")
+
+    def act(self, mode, verdict="escalate", **env):
+        self.state.write_text(json.dumps(self.s))
+        result = {"verdict": verdict, "summary": "ok", "findings": [], "missing_pictures": False, "decision": {"title": "t"}}
+        r = subprocess.run(["bash", str(ACT), mode], capture_output=True, text=True, env={
+            **os.environ, "PATH": f"{self.tmp / 'bin'}:{os.environ['PATH']}", "STATE": str(self.state), "GH_TOKEN": "t",
+            "MERGE_TOKEN": "m", "REPO": REPO, "PR": "1", "HEAD_SHA": self.s["head"], "RETRY_S": "0", "BASE_REF": "main",
+            "GIT_URL": str(self.repo), "DECISION_SIGNING_KEY": KEY, "RESULT": json.dumps(result), **env})
+        self.s = json.loads(self.state.read_text())
+        self.log = r.stdout + r.stderr
+        return r.returncode
+
+    def assert_card(self):
+        self.assertFalse(self.s["merged"], self.log)
+        self.assertIn("needs-decision", self.s["labels"], self.log)
+        self.assertIn("<!-- ai-review:decision ", self.s["comments"][-1])
+
+    def assert_back_to_author(self, status, why):
+        self.assertFalse(self.s["merged"], self.log)
+        self.assertEqual(self.s["labels"], ["status:changes-requested"], self.log)
+        self.assertEqual(self.s["statuses"][-1], status)
+        self.assertIn(why, self.s["comments"][-1])
+
+    # When there is a card
+
+    def test_card_when_checks_are_green(self):
+        self.assertEqual(self.act("review"), 0, self.s)
+        self.assert_card()
+
+    def test_no_card_while_a_check_is_red(self):
+        self.s["ci"] = "failure"
+        self.assertEqual(self.act("review"), 1)
+        self.assert_back_to_author("Not ready for a decision", "checks failed: check")
+
+    def test_no_card_while_the_branch_conflicts(self):
+        self.s["mergeable"] = False
+        self.assertEqual(self.act("review"), 1)
+        self.assert_back_to_author("Not ready for a decision", "conflicts with main")
+
+    # When an approval stays valid
+
+    def test_approval_survives_a_clean_merge_of_main(self):
+        self.approve(self.approved)
+        self.main_moves({"other.md": "y\n", "list.md": "Zero\n- zero\nRules\n- one\n- two\nNotes\n- three\n"})
+        self.merge_main()
+        self.assertEqual(self.act("review"), 0, self.s)
+        self.assertTrue(self.s["merged"], self.log)
+        self.assertIn(f"sha={self.s['head']} ", self.s["comments"][-1])
+
+    def test_approval_survives_a_resolved_conflict_that_keeps_the_own_lines(self):
+        self.approve(self.approved)
+        self.main_moves({"list.md": "Rules\n- one\n- two\nNotes\n- three\n- theirs\n"})
+        self.merge_main({"list.md": "Rules\n- one\n- two\nNotes\n- three\n- theirs\n- mine\n"})
+        self.assertEqual(self.act("review"), 0, self.s)
+        self.assertTrue(self.s["merged"], self.log)
+
+    def test_approval_survives_two_merges_in_a_row(self):
+        self.test_approval_survives_a_clean_merge_of_main()
+        self.s["merged"] = False
+        self.main_moves({"other.md": "z\n"})
+        self.merge_main()
+        self.assertEqual(self.act("review"), 0, self.s)
+        self.assertTrue(self.s["merged"], self.log)
+
+    def test_new_card_when_the_merge_changes_an_own_line(self):
+        self.approve(self.approved)
+        self.main_moves({"other.md": "y\n"})
+        self.merge_main()
+        self.s["head"] = self.commit({"list.md": "Rules\n- one\n- two\nNotes\n- three\n- mine, but different\n"})
+        self.act("review")
+        self.assert_card()
+
+    def test_new_card_when_the_merge_moves_an_own_line_elsewhere(self):
+        self.approve(self.approved)
+        self.main_moves({"other.md": "y\n"})
+        self.merge_main()
+        self.s["head"] = self.commit({"list.md": "Rules\n- one\n- two\n- mine\nNotes\n- three\n"})
+        self.act("review")
+        self.assert_card()
+
+    def test_new_card_when_the_merge_undoes_something_in_main(self):
+        self.approve(self.approved)
+        self.main_moves({"other.md": "important fix\n"})
+        self.merge_main()
+        self.s["head"] = self.commit({"other.md": "x\n"})
+        self.act("review")
+        self.assert_card()
+
+    def test_new_card_when_a_file_only_becomes_executable(self):
+        self.approve(self.approved)
+        (self.repo / "other.md").chmod(0o755)
+        self.s["head"] = self.commit({})
+        self.act("review")
+        self.assert_card()
+
+    def test_forged_approval_is_not_carried_over(self):
+        self.approve(self.approved, key="guess")
+        self.main_moves({"other.md": "y\n"})
+        self.merge_main()
+        self.act("review")
+        self.assert_card()
+
+    def test_approval_is_void_after_he_sent_the_pr_back(self):
+        self.approve(self.approved)
+        self.s["comments"].append("↩️ **Sent back by Sergey:**\n\nno")
+        self.main_moves({"other.md": "y\n"})
+        self.merge_main()
+        self.act("review")
+        self.assert_card()
+
+    def test_approval_does_not_beat_new_findings(self):
+        self.approve(self.approved)
+        self.main_moves({"other.md": "y\n"})
+        self.merge_main()
+        self.act("review", verdict="changes")
+        self.assertFalse(self.s["merged"])
+        self.act("review", verdict="changes", ROUNDS="3")   # a dispute after the round limit is a new question
+        self.assert_card()
+
+    # After Approve
+
+    def press(self):
+        self.s.update(statuses=["Needs Sergey's decision"], labels=["decision:approved", "needs-decision"])
+        self.approve(self.s["head"])
+        return self.act("approved")
+
+    def test_approve_merges(self):
+        self.assertEqual(self.press(), 0, self.s)
+        self.assertTrue(self.s["merged"], self.log)
+        self.assertEqual(self.s["labels"], ["decision:approved"])
+
+    def test_short_merge_hiccup_is_retried_without_him(self):
+        self.s["merge_errors"] = ["Base branch was modified (HTTP 405)"]
+        self.assertEqual(self.press(), 0, self.s)
+        self.assertTrue(self.s["merged"], self.log)
+
+    def test_conflict_after_approve_goes_to_the_author(self):
+        self.s["mergeable"] = False
+        self.assertEqual(self.press(), 1)
+        self.assert_back_to_author("Approved, merge failed", "conflicts with main")
+
+    def test_red_check_after_approve_goes_to_the_author_and_a_rerun_merges(self):
+        self.s["ci"] = "failure"
+        self.assertEqual(self.press(), 1)
+        self.assert_back_to_author("Approved, but checks failed", "checks failed: check")
+        self.s["ci"] = "success"
+        self.assertEqual(self.act("approved"), 0, self.s)
+        self.assertTrue(self.s["merged"], self.log)
+
+    def test_approve_without_a_valid_signature_is_refused(self):
+        self.s.update(statuses=["Needs Sergey's decision"], labels=["decision:approved", "needs-decision"])
+        self.approve(self.approved, key="guess")
+        self.assertEqual(self.act("approved"), 1)
+        self.assertFalse(self.s["merged"])
+
+    def test_approve_pressed_during_the_review_counts(self):
+        self.approve(self.approved)
+        self.assertEqual(self.act("approved"), 0)
+        self.assertFalse(self.s["merged"])
+        self.assertEqual(self.act("review"), 0, self.s)
+        self.assertTrue(self.s["merged"], self.log)
+
+    def test_an_outdated_run_leaves_the_newer_commit_alone(self):
+        self.s["ci"] = "failure"
+        self.s["head"] = "f" * 40
+        self.act("review", HEAD_SHA=self.approved)
+        self.assertEqual((self.s["labels"], self.s["comments"]), ([], []))
+
+
+if __name__ == "__main__":
+    unittest.main()

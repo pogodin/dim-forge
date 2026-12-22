@@ -51,7 +51,7 @@ export interface PendingDecision {
   summary?: string;
   since: string;
   /** Sergey already approved this exact commit and the merge is in progress (the label is still on).
-   *  If the merge or the checks failed, the workflow removes the label and the buttons come back. */
+   *  If the merge or the checks fail, the workflow takes the card off and the author agent fixes it. */
   approved: boolean;
   /** Before/after pictures of the screens this PR changes. */
   shots?: Shots;
