@@ -288,7 +288,7 @@ flowchart TB
   Q1 -->|"no"| Q2{"Would Sergey or users<br/>notice the result?"}
   Q2 -->|"yes"| REP["Agent decides and does it<br/>one line in the daily digest"]
   Q2 -->|"no"| SIL["Agent decides<br/>visible in history only"]
-  CHK["Checked three times:<br/>the author names the type,<br/>the independent reviewer verifies it,<br/>protected paths always go to Sergey"] -.-> Q1
+  CHK["Checked three times:<br/>the author names the type,<br/>the independent reviewer verifies it,<br/>escalate.py sends trust and power changes to Sergey"] -.-> Q1
   REP -.->|"Sergey overturns it, or an incident:<br/>that type becomes his"| OWN
 ```
 
