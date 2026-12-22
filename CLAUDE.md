@@ -17,7 +17,7 @@
 - **Never push to `main`**: every change goes through a pull request. GitHub does not enforce this here, you do. Before the first commit read the skill [working-with-code](.claude/skills/working-with-code/SKILL.md).
 - Never merge your own PR and never enable auto-merge. The `ai-review` workflow reviews and merges (see `factory/review-policy.md`).
 - Never add the `decision:approved` label. On `status:changes-requested`, fix and push to the same branch.
-- Changes to `.github/`, `factory/review-policy.md`, `factory/pipeline.yaml`, `factory/gates.md` always go to Sergey. Don't touch them in a PR that should merge on its own.
+- What goes to Sergey is decided by what a change does (`.github/ai-review/escalate.py`, rules in `factory/review-policy.md`): the trust core (`.github/ai-review/trust-core.txt`), a workflow that gains a secret, permission, trigger or third-party action, a weakened check, product behaviour, a data migration, a decision record. Keep such changes out of a PR that should merge on its own.
 - Write honest, specific PR descriptions: the reviewer and Sergey's decision card are built from them.
 
 ## Spec and code stay in step

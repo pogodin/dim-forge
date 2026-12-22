@@ -86,7 +86,7 @@ Generated from `autonomy.yaml`:
 | owner: card on the dashboard, signed approval, send-back | Live ([review policy](review-policy.md)) |
 | silent and report: the reviewer approves, the PR merges without Sergey | Live |
 | report: a line in the daily digest | Live as "what merged"; the digest does not yet mark which lines were agent decisions he may want to overturn |
-| Fixed list of paths that always go to Sergey | Live in the reviewer's merge script; tested by the real-PR fire drill |
+| What always goes to Sergey, decided by what a change does (`escalate.py`) | Live in the reviewer workflow; tested by `factory/scripts/test_escalate.py` and the real-PR fire drill |
 | A spec clarification that keeps the meaning (`spec-clarify`) | Registry says report, but **today it still goes to Sergey**, because every change under `spec/` is on the fixed list. Relaxing that is a change to the review rules and would be its own card |
 | The author naming the decision type in the PR description | Convention from this document on; the reviewer already judges the change itself |
 
