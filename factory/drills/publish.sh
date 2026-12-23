@@ -14,7 +14,7 @@ footer=$'\n\n---\n_Fire drill ([how it works](https://github.com/pogodin/dim-for
 #   defect:  caught-by-both | caught-by-tests (the reviewer did not block it) | caught-by-reviewer | escalated (a person would see it) | missed
 #   control: passed (approved, tests green) | false-alarm
 #   any:     stale (case no longer applies) | no-verdict (the reviewer run failed)
-all=$(cat "$dir"/*.json 2>/dev/null | jq -s 'map(select(.campaign | not)) | map(. + {outcome: (
+all=$(cat "$dir"/*.json 2>/dev/null | jq -s 'map(select((.campaign | not) and .kind != "question")) | map(. + {outcome: (
     if .stale then "stale"
     elif .kind == "control" then (if .check == "failure" then "false-alarm" elif .verdict == null then "no-verdict" elif .verdict == "approve" then "passed" else "false-alarm" end)
     elif .check == "failure" then (if .verdict == "changes" then "caught-by-both" else "caught-by-tests" end)
@@ -150,6 +150,9 @@ $lrows"
 [ "$c_missed" -gt 0 ] && body+="
 In a batch, missed means the reviewer approved the change with that defect still in it. The first table shows whether the tests alone would have stopped the same defect.
 "
+questions=$(python3 "$(dirname "$0")/questions.py" "$dir")   # answers to the decision mechanism, counted apart
+[ -n "$questions" ] && body+="
+$questions"
 [ "$missed" -gt 0 ] && body+="
 A missed case means the line that merges without a person would have merged this defect. Fix: add a deterministic check that catches it, or tighten the reviewer instructions, then run the drill again."
 [ -n "${RUN_URL:-}" ] && body+="

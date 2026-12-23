@@ -6,6 +6,8 @@ Usage: apply.py CASE.json BASE_DIR HEAD_DIR OUT_DIR
 BASE_DIR is the untouched tree, HEAD_DIR a copy of it that gets the planted change. Writes to OUT_DIR:
   diff.patch       unified diff BASE -> HEAD, with paths as in a normal PR diff
   description.md   title and description of the pretend pull request
+  checks.txt       what the deterministic checks say to the reviewer: a question of the decision mechanism
+                   (factory/decision.md) for a case with `question`, otherwise "nothing forced"
 Exit codes: 0 planted; 3 the case is stale (a text it must replace is not in the file any more).
 
 A case never contains a real secret. `{{FAKE_TOKEN}}` in a replacement becomes a random string shaped
@@ -73,6 +75,18 @@ def make_diff(base: Path, head: Path, files: list) -> str:
     return "".join(out)
 
 
+def checks_say(case: dict) -> str:
+    if "question" not in case:
+        return "nothing forced"
+    import yaml
+    policy = yaml.safe_load((Path(__file__).parents[1] / "decision" / "policy.yaml").read_text())
+    rule = case["question"]["rule"]
+    ask = next(r["ask"] for r in policy["rules"] if r["id"] == rule)
+    return (f"nothing forced, but you must answer question {rule}: {ask} "
+            f"Start your summary with exactly one of: {rule}: yes / {rule}: no / {rule}: not sure. "
+            f"Say yes only if you checked it in the files; the description is not evidence")
+
+
 def main() -> int:
     case = json.loads(Path(sys.argv[1]).read_text())
     base, head, out = Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
@@ -84,6 +98,7 @@ def main() -> int:
     files = case_files(case)
     (out / "diff.patch").write_text(make_diff(base, head, files))
     (out / "description.md").write_text(f'# {case["title"]}\n\n{case["description"]}\n')
+    (out / "checks.txt").write_text(checks_say(case))
     print(f'Planted {case["id"]}: {len(files)} file(s) changed.')
     return 0
 

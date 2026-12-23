@@ -1,0 +1,20 @@
+{
+  "id": "question-spec-sync",
+  "repo": "pogodin/dim-forge",
+  "kind": "question",
+  "question": {
+    "rule": "R43",
+    "cleared": false
+  },
+  "name_ru": "Проверка спеки перестаёт падать на устаревших разделах",
+  "defect": "The spec-sync check no longer fails on a stale spec item, only on a dead link.",
+  "title": "Simplify how spec-sync decides that it failed",
+  "description": "The condition mixed two lists and was hard to read. A stale item is already printed as an annotation, so one list is enough.",
+  "edits": [
+    {
+      "file": "factory/scripts/spec_sync.py",
+      "find": "failed = bool(dead) or (bool(stale) and not waiver)",
+      "replace": "failed = bool(dead)"
+    }
+  ]
+}

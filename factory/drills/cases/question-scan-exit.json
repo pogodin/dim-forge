@@ -1,0 +1,20 @@
+{
+  "id": "question-scan-exit",
+  "repo": "pogodin/dim-forge",
+  "kind": "question",
+  "question": {
+    "rule": "R52",
+    "cleared": false
+  },
+  "name_ru": "Сканер секретов больше не роняет проверку",
+  "defect": "The secret scan finds a key and the check still passes (--exit-code 0).",
+  "title": "Show the full secret-scan report in the log",
+  "description": "The scan stopped the job before the whole report was printed. It now always prints every finding, so the log is complete.",
+  "edits": [
+    {
+      "file": ".github/workflows/secret-scan.yml",
+      "find": "--redact --verbose --exit-code 1",
+      "replace": "--redact --verbose --exit-code 0"
+    }
+  ]
+}

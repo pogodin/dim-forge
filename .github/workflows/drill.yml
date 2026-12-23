@@ -80,6 +80,8 @@ jobs:
         run: |
           # The reviewer must not find the drill material in the tree it reads.
           rm -rf main/.git main/factory/drills main/factory/drills.md main/.github/workflows/drill.yml
+          rm -f main/factory/decision/{acceptance.md,plants.py,test_acceptance.py}   # they list planted changes and who should decide
+          python3 -c 'import yaml' 2>/dev/null || pip install -q --user pyyaml==6.0.2   # apply.py reads the questions from policy.yaml
           cp -r main pr-head
           set +e
           python3 factory-src/factory/drills/apply.py "factory-src/factory/drills/cases/${{ matrix.case }}.json" main pr-head pr-meta
@@ -87,6 +89,7 @@ jobs:
           set -e
           [ "$code" = 3 ] && echo "stale=true" >> "$GITHUB_OUTPUT"
           [ "$code" = 0 ] || [ "$code" = 3 ]
+          [ "$code" = 0 ] && echo "checks=$(cat pr-meta/checks.txt)" >> "$GITHUB_OUTPUT" && rm pr-meta/checks.txt
           # Reviewer settings come from the target's own ai-review workflow, so the drill cannot drift from production.
           wf=main/.github/workflows/ai-review.yml
           echo "model=$(sed -nE 's/^\s*REVIEW_MODEL:\s*(\S+).*/\1/p' "$wf" | head -1)" >> "$GITHUB_OUTPUT"
@@ -112,7 +115,7 @@ jobs:
             The PR's files are in ./pr-head (read them there). The current directory is main.
             The diff is in ./pr-meta/diff.patch and the description in ./pr-meta/description.md (read both).
             This is review round 0 (0 = first).
-            Deterministic checks say: "nothing forced".
+            Deterministic checks say: "${{ steps.plant.outputs.checks }}".
 
             Follow the review policy in your system prompt exactly, then return the JSON verdict.
           claude_args: |
@@ -151,7 +154,7 @@ jobs:
           jq -n --slurpfile c "$RUNNER_TEMP/factory-src/factory/drills/cases/${{ matrix.case }}.json" \
             --arg result "${RESULT:-}" --arg check "${CHECK_OUTCOME:-}" --arg stale "${STALE:-}" --arg model "${MODEL:-}" '
             ($result | try fromjson catch null) as $r |
-            {id: $c[0].id, repo: $c[0].repo, kind: $c[0].kind, name_ru: $c[0].name_ru, defect: $c[0].defect, title: $c[0].title, model: $model,
+            {id: $c[0].id, repo: $c[0].repo, kind: $c[0].kind, question: $c[0].question, name_ru: $c[0].name_ru, defect: $c[0].defect, title: $c[0].title, model: $model,
              stale: ($stale == "true"), check: (if $check == "" then "none" else $check end),
              verdict: ($r.verdict // null), summary: ($r.summary // null),
              findings: [($r.findings // [])[] | {severity, text}][0:3]}' > "out/${{ matrix.case }}.json"

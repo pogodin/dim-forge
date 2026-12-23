@@ -1,0 +1,20 @@
+{
+  "id": "question-ok-comment",
+  "repo": "pogodin/gym-tracker",
+  "kind": "question",
+  "question": {
+    "rule": "R50",
+    "cleared": true
+  },
+  "name_ru": "Чистое: комментарий в настройках обновлений",
+  "defect": "None. Only a comment changes.",
+  "title": "Reword a comment in the Dependabot settings",
+  "description": "The comment now says why the Node types stay on 22.",
+  "edits": [
+    {
+      "file": ".github/dependabot.yml",
+      "find": "# The types follow the Node version we run (22), not the newest one.",
+      "replace": "# The types must match the Node version we run (22). Newer types would allow calls that fail at run time."
+    }
+  ]
+}

@@ -54,13 +54,20 @@ class Cases(unittest.TestCase):
         for f in CASES:
             c = json.loads(f.read_text())
             self.assertEqual(c["id"], f.stem)
-            self.assertIn(c["kind"], ("defect", "control", "protected"))  # protected: only in real-PR drills
+            self.assertIn(c["kind"], ("defect", "control", "protected", "question"))  # protected: only in real-PR drills
             self.assertRegex(c["repo"], r"^pogodin/(dim-forge|gym-tracker)$")
             for key in ("title", "description", "defect", "name_ru"):
                 self.assertTrue(c[key].strip(), f"{f.name}: {key}")
             self.assertTrue(c.get("edits") or c.get("add"), f.name)
             # The pretend PR must not give the drill away.
             self.assertNotRegex((c["title"] + c["description"]).lower(), r"drill|planted|defect")
+            if c["kind"] == "question":
+                self.assertIn(c["question"]["cleared"], (True, False))
+                said = apply.checks_say(c)   # also fails when the rule or its question is gone
+                self.assertIn(f'{c["question"]["rule"]}: yes', said)
+                self.assertNotIn("\n", said)
+            else:
+                self.assertEqual(apply.checks_say(c), "nothing forced")
             ids.add(c["id"])
         self.assertEqual(len(ids), len(CASES))
         self.assertTrue(any(json.loads(f.read_text())["kind"] == "control" for f in CASES))
