@@ -15,6 +15,18 @@ export interface Pull { number: number; created_at: string; merged_at: string | 
 export interface Idea { body: string | null; state: string; state_reason?: string | null; pull_request?: unknown }
 export interface Run { conclusion: string | null; created_at: string }
 
+/** A workflow that must start by itself, and how often. GitHub starts schedules late, sometimes hours late, so there is slack. */
+export interface Watched { file: string; name: string; everyHours: number; slackHours: number }
+export const WATCHED: Watched[] = [
+  // Keep in step with .github/workflows by hand: a test checks that every file here exists.
+  { file: 'digest.yml', name: 'дайджест', everyHours: 24, slackHours: 12 },
+  { file: 'memory.yml', name: 'память фабрики', everyHours: 24, slackHours: 12 },
+  { file: 'audit.yml', name: 'аудит расхождений', everyHours: 7 * 24, slackHours: 24 },
+  { file: 'drill.yml', name: 'учебная тревога', everyHours: 31 * 24, slackHours: 48 },
+];
+/** The newest scheduled start of each watched workflow; null when it has never started by schedule. */
+export type LastStarts = Record<string, string | null>;
+
 export interface Facts {
   /** Pull requests merged into main since SINCE, all repos. */
   merged: Pull[];
@@ -27,10 +39,13 @@ export interface Facts {
   drillTitle: string | null;   // title of the newest fire-drill report
   scheduled: Run[];       // scheduled runs of the daily digest, newest first
   reviewerRuns: number;   // runs of the ai-review workflow since SINCE
+  lastStarts: LastStarts; // newest scheduled start per watched workflow
+  now: string;            // when the facts were read
 }
 
 export type State = 'measured' | 'partial' | 'none';
-export interface ExamRow { n: number; question: string; value: string; target: string; state: State }
+/** `note` is one more line under the value; `warn` marks it as something that needs a look. */
+export interface ExamRow { n: number; question: string; value: string; target: string; state: State; note?: string; warn?: boolean }
 export interface Exam { since: string; rows: ExamRow[] }
 
 const median = (xs: number[]) => {
@@ -61,6 +76,31 @@ export function scheduledStreak(runs: Run[]): number {
   return n;
 }
 
+/** Watched workflows whose last scheduled start is older than their period plus slack. Never-started ones are listed apart. */
+export function lateSchedules(last: LastStarts, now: string, watched: Watched[] = WATCHED) {
+  const late: { name: string; hours: number }[] = [], never: string[] = [];
+  for (const w of watched) {
+    const at = last[w.file];
+    if (at === undefined) continue;          // not asked: say nothing rather than guess
+    if (at === null) { never.push(w.name); continue; }
+    const hours = (Date.parse(now) - Date.parse(at)) / 3.6e6;
+    if (hours > w.everyHours + w.slackHours) late.push({ name: w.name, hours: Math.round(hours) });
+  }
+  return { late, never };
+}
+
+/** One Russian sentence about the schedules, for the dashboard. */
+export function scheduleLine(last: LastStarts, now: string): string {
+  const { late, never } = lateSchedules(last, now);
+  const asked = WATCHED.filter((w) => last[w.file] !== undefined).length;
+  if (!asked) return '';
+  const parts: string[] = [];
+  if (late.length) parts.push(`Опаздывает по расписанию: ${late.map((l) => `${l.name} (последний запуск ${l.hours} ч назад)`).join(', ')}`);
+  if (never.length) parts.push(`Ещё ни разу не запускалось по расписанию: ${never.join(', ')}`);
+  if (!parts.length) parts.push(`По расписанию запускается вовремя (проверено: ${asked})`);
+  return parts.join('. ');
+}
+
 /** "5 of 5 ... real PRs 3 of 3 stopped" out of a drill report title; null when the title has no counts. */
 export function drillSummary(title: string | null): string | null {
   if (!title) return null;
@@ -83,6 +123,8 @@ export function examRows(f: Facts): ExamRow[] {
   const clicks = f.approvals + f.sentBack + f.asks;
   const drill = drillSummary(f.drillTitle);
   const streak = scheduledStreak(f.scheduled);
+  const sched = scheduleLine(f.lastStarts, f.now);
+  const { late } = lateSchedules(f.lastStarts, f.now);
   return [
     { n: 1, question: 'Сколько предложений фабрика принесла вам и сколько из них вы приняли?',
       value: ideas.total
@@ -101,7 +143,8 @@ export function examRows(f: Facts): ExamRow[] {
       target: 'Каждый дефект за 48 часов становится автоматической проверкой', state: 'partial' },
     { n: 5, question: 'Проверяющие всё ещё проверяют?',
       value: `${drill ? `Последняя тревога: ${drill}` : 'Тревог ещё не было'}. Дайджест по расписанию: ${streak} ${streak === 1 ? 'успешный запуск' : 'успешных запусков'} подряд`,
-      target: 'Тревоги 5 из 5, включая настоящие PR; 7 дней расписания подряд', state: drill ? 'measured' : 'partial' },
+      target: 'Тревоги 5 из 5, включая настоящие PR; 7 дней расписания подряд; ничего не опаздывает', state: drill && !late.length ? 'measured' : 'partial',
+      ...(sched ? { note: sched, warn: late.length > 0 } : {}) },
     { n: 6, question: 'Сколько стоит одно влитое изменение?',
       value: merged
         ? `В деньгах не измерено. Косвенно: ${ru(f.reviewerRuns / merged)} запуска ревьюера на изменение${hours === null ? '' : `, ${ru(hours)} ч от открытия до слияния (медиана)`}`
@@ -130,7 +173,7 @@ export async function collectFacts(env: Env, f: typeof fetch = fetch): Promise<F
     gh<SearchResult>(`search/issues?q=${encodeURIComponent(`repo:${repo} ${q}`)}&per_page=1`)))).reduce((n, r) => n + r.total_count, 0);
   // The first repository is the factory: drills, the digest schedule and the reviewer's source of truth live there.
   const factory = rs[0];
-  const [merged, ideas, approvals, sentBack, asks, problems, problemsOpen, drills, scheduled, reviewer] = await Promise.all([
+  const [merged, ideas, approvals, sentBack, asks, problems, problemsOpen, drills, scheduled, reviewer, starts] = await Promise.all([
     Promise.all(rs.map((repo) => mergedPulls(gh, repo))).then((x) => x.flat()),
     Promise.all(withNotes(env).map((repo) => unlessClosed(env, repo, gh<Issue[]>(`repos/${repo}/issues?labels=idea&state=all&since=${SINCE}T00:00:00Z&per_page=100`), [])))
       .then((x) => x.flat().filter((i) => !i.pull_request)),
@@ -145,9 +188,14 @@ export async function collectFacts(env: Env, f: typeof fetch = fetch): Promise<F
     gh<{ workflow_runs: Run[] }>(`repos/${factory}/actions/workflows/digest.yml/runs?event=schedule&per_page=14`),
     Promise.all(rs.map((repo) => gh<{ total_count: number }>(`repos/${repo}/actions/workflows/ai-review.yml/runs?created=${encodeURIComponent(`>=${SINCE}`)}&per_page=1`)))
       .then((x) => x.reduce((n, r) => n + r.total_count, 0)),
+    // One refused or missing workflow must not hide the rest: it is left out, and the row says nothing about it.
+    Promise.all(WATCHED.map((w) => gh<{ workflow_runs: Run[] }>(`repos/${factory}/actions/workflows/${w.file}/runs?event=schedule&per_page=1`)
+      .then((r): [string, string | null] => [w.file, r.workflow_runs?.[0]?.created_at ?? null], () => undefined)))
+      .then((x) => { const out: LastStarts = {}; for (const e of x) if (e) out[e[0]] = e[1]; return out; }),
   ]);
   return { merged, ideas, approvals, sentBack, asks, problems, problemsOpen, drillTitle: drills[0]?.title ?? null,
-    scheduled: scheduled.workflow_runs ?? [], reviewerRuns: reviewer };
+    scheduled: scheduled.workflow_runs ?? [], reviewerRuns: reviewer,
+    lastStarts: starts, now: new Date().toISOString() };
 }
 
 export async function exam(env: Env, f: typeof fetch = fetch): Promise<Exam> {
