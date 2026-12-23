@@ -31,7 +31,7 @@ Computed by the collector, not by the model:
 
 | Metric | Meaning |
 |---|---|
-| Changes merged | Pull requests merged into `main` in all factory repos (fire-drill PRs, which target a throwaway branch, are not counted) |
+| Changes merged | Pull requests merged into `main` in all factory repos (fire-drill PRs, which target a throwaway branch, and private repositories are not counted) |
 | Typical time from opening to merging | Median hours between a PR being opened and merged |
 | Problems found / fixed / still open | Issues labelled `problem` ([problems.md](problems.md)) |
 | Problems that escaped into an app | New problems triaged `problem:product-bug` |
@@ -45,6 +45,7 @@ Not measured yet: Sergey's minutes per shipped feature, cost per feature, and ho
 
 - **Scheduled runs belong to a bot**, so both writer steps name it in `allowed_bots` ([why](digest.md#rules)).
 - **The strongest model writes it.** Choosing direction needs analysis and ideas, and it runs once a week, so the cost is small (Sergey, 2026-12-21). If that model is unavailable, a mid-size model writes the review instead; if that fails too, only the metrics are published and no request is sent.
+- **No empty week by mistake.** The facts are read from plain lists, not from GitHub's search, for [the reason the digest has](digest.md#rules). A refused call stops the run. The workflow's token may not list pull requests of a private repository, so for `dim-forge-notes` only issues are read, and the facts name it under `pull_requests_not_read`. Test: `factory/scripts/test_weekly_collect.py`.
 - **Friday, not Monday.** Sergey's choice (2026-12-21).
 - **Three different bets.** One recommended, with a reason and honest evidence ("a guess" when it is one). Sergey can always answer with his own idea.
 - **Every bet has its own button**, in Russian on the dashboard; his pick is recorded as a comment and closes the request. A reply means something else; the agent that picks the issue up reads the reply ([needs-you.md](needs-you.md)).

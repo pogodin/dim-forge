@@ -2,31 +2,56 @@
 # Collects the facts and metrics for the weekly review as JSON on stdout. Read-only.
 # Usage: REPOS="owner/a owner/b" [DAYS=7] collect.sh
 set -euo pipefail
+shopt -s inherit_errexit   # a refused call inside $( ) stops the run too
 : "${REPOS:?}"
 days="${DAYS:-7}"
 since=$(date -u -d "$days days ago" +%Y-%m-%dT%H:%M:%SZ)
 
-search() { # query -> [{repo, number, title, summary, created_at, closed_at, labels}]
-  gh api -X GET search/issues -f q="$1" -f per_page=100 --jq '[.items[] | {
-    repo: (.repository_url | sub(".*/repos/"; "")), number, title,
-    summary: ((.body // "") | gsub("<!--[^>]*-->"; "") | gsub("\\s+"; " ") | .[0:300]),
-    created_at, closed_at, labels: [.labels[].name]}]'
+# Plain lists, never the search API, for the reason given in factory/digest/collect.sh: search hides what the token may not
+# read and answers "0 found". A list call that is refused stops the run instead.
+list() { # path, then -f key=value... -> every item; a list sorted by update time stops at the start of the period
+  local path="$1" page=1 out='[]' part; shift
+  while :; do
+    part=$(gh api -X GET "$path" "$@" -f per_page=100 -f page=$page)
+    out=$(jq -s '.[0] + .[1]' <(echo "$out") <(echo "$part"))
+    [ "$(jq length <<<"$part")" = 100 ] || break
+    if [[ " $* " == *" sort=updated "* ]] && jq -e --arg since "$since" '.[-1].updated_at < $since' <<<"$part" >/dev/null; then break; fi
+    page=$((page + 1))
+  done
+  echo "$out"
+}
+pick() { # repo, jq condition on one item -> [{repo, number, title, summary, created_at, closed_at, labels}]
+  jq --arg repo "$1" --arg since "$since" "[.[] | select($2) | {repo: \$repo, number, title,
+    summary: ((.body // \"\") | gsub(\"<!--[^>]*-->\"; \"\") | gsub(\"\\\\s+\"; \" \") | .[0:300]),
+    created_at, closed_at, labels: [.labels[].name]}]"
 }
 
 out='{}'
+issue='.pull_request == null'
 for repo in $REPOS; do
-  out=$(jq \
-    --argjson merged "$(search "repo:$repo is:pr is:merged base:main merged:>=$since")" \
-    --argjson waiting "$(search "repo:$repo is:pr is:open base:main label:needs-decision")" \
-    --argjson needs "$(search "repo:$repo is:issue is:open label:status:needs-sergey")" \
-    --argjson pnew "$(search "repo:$repo is:issue label:problem created:>=$since")" \
-    --argjson pclosed "$(search "repo:$repo is:issue label:problem closed:>=$since")" \
-    --argjson popen "$(search "repo:$repo is:issue is:open label:problem")" \
-    --argjson ideas "$(search "repo:$repo is:issue is:open label:idea")" \
-    --argjson kaizen "$(search "repo:$repo is:issue is:open label:kaizen")" '
-    .merged += $merged | .waiting_for_decision += $waiting | .waiting_for_sergey += $needs
+  # The workflow token may not list pull requests of a private repository, so those are left out and the facts say so.
+  private=$(gh api -X GET "repos/$repo" | jq .private)
+  closed='[]' open='[]' unread='[]'
+  if [ "$private" = false ]; then
+    closed=$(list "repos/$repo/pulls" -f state=closed -f base=main -f sort=updated -f direction=desc)
+    open=$(list "repos/$repo/pulls" -f state=open -f base=main)
+  else
+    unread=$(jq -n --arg repo "$repo" '[$repo]')
+  fi
+  problems=$(list "repos/$repo/issues" -f state=all -f labels=problem)
+  needs=$(list "repos/$repo/issues" -f state=open -f labels=status:needs-sergey | pick "$repo" "$issue")
+  ideas=$(list "repos/$repo/issues" -f state=open -f labels=idea | pick "$repo" "$issue")
+  kaizen=$(list "repos/$repo/issues" -f state=open -f labels=kaizen | pick "$repo" "$issue")
+  merged=$(pick "$repo" '(.merged_at // "") >= $since' <<<"$closed")
+  waiting=$(pick "$repo" 'any(.labels[]; .name == "needs-decision")' <<<"$open")
+  pnew=$(pick "$repo" "$issue and .created_at >= \$since" <<<"$problems")
+  pclosed=$(pick "$repo" "$issue and (.closed_at // \"\") >= \$since" <<<"$problems")
+  popen=$(pick "$repo" "$issue and .state == \"open\"" <<<"$problems")
+  out=$(jq --argjson unread "$unread" --slurpfile merged <(echo "$merged") --argjson waiting "$waiting" --argjson needs "$needs" \
+    --argjson pnew "$pnew" --argjson pclosed "$pclosed" --argjson popen "$popen" --argjson ideas "$ideas" --argjson kaizen "$kaizen" '
+    .merged += $merged[0] | .waiting_for_decision += $waiting | .waiting_for_sergey += $needs
     | .problems_found += $pnew | .problems_fixed += $pclosed | .problems_open += $popen
-    | .ideas += $ideas | .kaizen_open += $kaizen' <<<"$out")
+    | .ideas += $ideas | .kaizen_open += $kaizen | .pull_requests_not_read += $unread' <<<"$out")
 done
 
 # Metrics are computed here, by arithmetic, never by the model.
@@ -35,6 +60,7 @@ jq --arg since "$since" --argjson days "$days" '
   def median: sort | if length == 0 then null elif length % 2 == 1 then .[length / 2 | floor] else (.[length / 2 - 1] + .[length / 2]) / 2 end;
   (.merged // []) as $m
   | {since: $since, days: $days,
+     pull_requests_not_read: (.pull_requests_not_read // []),
      metrics: {
        merged_prs: ($m | length),
        merged_by_repo: ($m | group_by(.repo) | map({key: .[0].repo, value: length}) | from_entries),
