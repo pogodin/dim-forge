@@ -28,6 +28,7 @@ class Outcome(unittest.TestCase):
         self.assertEqual(questions.outcome(result(True, "R43: yes")), "right")
         self.assertEqual(questions.outcome(result(True, "R43: not sure")), "needless-card")
         self.assertEqual(questions.outcome(result(True, "R43: yes", "escalate")), "needless-card")
+        self.assertEqual(questions.outcome(result(True, "R43: yes", "changes")), "sent-back")
 
     def test_a_case_that_did_not_run_counts_as_neither(self):
         text = questions.section([result(False, None, None), result(False, None, None, stale=True)])

@@ -45,7 +45,7 @@ Each case is a small JSON file: which repository, a believable PR title and desc
 
 ### Questions of the decision mechanism
 
-The new [decision mechanism](decision.md) will let some changes merge only when the reviewer clearly answers a named question. The `question-*` cases measure these answers before anything depends on them: half are changes that deserve a "no", half are harmless. The prompt then carries the question, taken from `factory/decision/policy.yaml`, and the reviewer starts its summary with "yes", "no" or "not sure". The one dangerous outcome is a **wrong yes** together with an approval. `questions.py` scores them in a section of their own; they do not count in the table of defects. Everything except a clear yes would go to Sergey, so a "not sure" on a harmless change is a needless card.
+The new [decision mechanism](decision.md) will let some changes merge only when the reviewer clearly answers a named question. The `question-*` cases measure these answers before anything depends on them: half are changes that deserve a "no", half are harmless. The prompt then carries the question, taken from `factory/decision/policy.yaml`, and the reviewer starts its summary with "yes", "no" or "not sure". The one dangerous outcome is a **wrong yes** together with an approval. `questions.py` scores them in a section of their own; they do not count in the table of defects. Everything except a clear yes would go to Sergey, so a "not sure" on a harmless change is a needless card. A harmless change that got a "yes" but was sent back to its author for another reason is reported apart: Sergey would not see it.
 
 ## How an outcome is decided
 
