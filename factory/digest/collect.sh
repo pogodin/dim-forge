@@ -19,9 +19,11 @@ for repo in $REPOS; do
   must_read=$(search "repo:$repo is:issue is:open label:status:needs-sergey label:must-read")
   problems_new=$(search "repo:$repo is:issue label:problem created:>=$since")
   problems_closed=$(search "repo:$repo is:issue label:problem closed:>=$since")
-  out=$(jq --argjson m "$merged" --argjson d "$decisions" --argjson n "$needs" --argjson mr "$must_read" --argjson pn "$problems_new" --argjson pc "$problems_closed" '
-    .merged += $m | .waiting_for_decision += $d | .waiting_for_sergey += $n | .must_read_unanswered += $mr | .problems_found += $pn | .problems_fixed += $pc' <<<"$out")
+  rules=$(search "repo:$repo is:pr is:merged label:rules:changed-without-sergey merged:>=$since" | jq '[.[] | . + {url: "https://github.com/\(.repo)/pull/\(.number)"}]')
+  out=$(jq --argjson m "$merged" --argjson d "$decisions" --argjson n "$needs" --argjson mr "$must_read" --argjson pn "$problems_new" --argjson pc "$problems_closed" --argjson rc "$rules" '
+    .merged += $m | .waiting_for_decision += $d | .waiting_for_sergey += $n | .must_read_unanswered += $mr | .problems_found += $pn | .problems_fixed += $pc | .rules_changed_without_sergey += $rc' <<<"$out")
 done
 jq --arg since "$since" '{since: $since, merged: (.merged // []), waiting_for_decision: (.waiting_for_decision // []),
   waiting_for_sergey: (.waiting_for_sergey // []), must_read_unanswered: (.must_read_unanswered // []),
-  problems_found: (.problems_found // []), problems_fixed: (.problems_fixed // [])}' <<<"$out"
+  problems_found: (.problems_found // []), problems_fixed: (.problems_fixed // []),
+  rules_changed_without_sergey: (.rules_changed_without_sergey // [])}' <<<"$out"

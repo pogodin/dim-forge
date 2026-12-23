@@ -69,10 +69,10 @@ class Case(unittest.TestCase):
             p.parent.mkdir(parents=True, exist_ok=True)
             (p.write_bytes if isinstance(text, bytes) else p.write_text)(text)
 
-    def pr(self, files, labels=(), ai_kind=''):
+    def pr(self, files, labels=(), ai_kind='', rules_proof=''):
         self.git('checkout', '-q', '-B', 'pr', 'main')
         self.write(files); self.git('add', '-A'); self.git('commit', '-qm', 'pr')
-        return E.classify(E.Repo(self.dir), 'main', 'pr', TRUST, list(labels), 0, ai_kind)
+        return E.classify(E.Repo(self.dir), 'main', 'pr', TRUST, list(labels), 0, ai_kind, rules_proof=rules_proof)
 
     def assertMerges(self, out):
         self.assertFalse(out['to_sergey'], out); self.assertEqual(out['rule'], 6, out)
@@ -110,6 +110,29 @@ class TrustCore(Case):
 
     def test_other_change_in_trust_core_workflow(self):
         self.assertSergey(self.pr({'.github/workflows/ai-review.yml': REVIEW + '      - run: echo\n'}), 3, 'trust core')
+
+
+class RuleChanges(Case):
+    RULES = {'.github/ai-review/escalate.py': '# rules v2\n'}
+
+    def test_proven_rule_change_merges(self):
+        out = self.pr(self.RULES, rules_proof='pass')
+        self.assertMerges(out)
+        self.assertTrue(any('escalation rules changed; proven' in n for n in out['notes']), out['notes'])
+
+    def test_unproven_rule_change_goes_to_sergey(self):
+        self.assertSergey(self.pr(self.RULES), 3, 'no proof was run')
+        self.assertSergey(self.pr(self.RULES, rules_proof='fail'), 3, 'the proof failed')
+
+    def test_other_trust_core_file_still_goes_to_sergey(self):
+        out = self.pr(dict(self.RULES, **{'.github/ai-review/act.sh': 'merge\n'}), rules_proof='pass')
+        self.assertSergey(out, 3, 'act.sh: trust core')
+        for anchor in ('.github/ai-review/prove_rules.py', '.github/ai-review/escalation-corpus.json', '.github/ai-review/trust-core.txt'):
+            self.assertSergey(self.pr(dict(self.RULES, **{anchor: 'x\n'}), rules_proof='pass'), 3, anchor)
+
+    def test_proof_does_not_hide_other_signals(self):
+        out = self.pr(dict(self.RULES, **{'docs/decisions/0009-x.md': '# X\n'}), rules_proof='pass')
+        self.assertSergey(out, 3, 'records a decision')
 
 
 class Workflows(Case):

@@ -48,7 +48,7 @@ jobs:
             --model ${{ env.DIGEST_MODEL }}
             --append-system-prompt-file factory/digest/writer-prompt.md
             --allowedTools "Read"
-            --json-schema '{"type":"object","required":["lines_en","lines_ru"],"properties":{"lines_en":{"type":"array","maxItems":5,"items":{"type":"string"}},"lines_ru":{"type":"array","maxItems":5,"items":{"type":"string"}}}}'
+            --json-schema '{"type":"object","required":["lines_en","lines_ru"],"properties":{"lines_en":{"type":"array","maxItems":8,"items":{"type":"string"}},"lines_ru":{"type":"array","maxItems":8,"items":{"type":"string"}}}}'
 
       - name: Publish
         env:

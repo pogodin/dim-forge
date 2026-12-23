@@ -37,7 +37,18 @@ Always, whatever the AI says, by what the change **does** (`.github/ai-review/es
 
 The AI can only add a reason to ask Sergey, never remove one, so PR text cannot argue its way past him. Each run lists what it found in the job summary ("What the change does"). Tests: [test_escalate.py](scripts/test_escalate.py). Shadow run over the 117 PRs since the reviewer went live: every one of Sergey's 44 real decisions goes to him, against 34 under the old path rule.
 
-Not yet built (design: escalation by effect, 2026-12-22): reusing his signature for the same change in the twin repo, precedents he confirms once ("this didn't need me"), and digest lines for what merged without him.
+Not yet built (design: escalation by effect, 2026-12-22): precedents he confirms once ("this didn't need me") and digest lines for everything that merged without him. Reusing his signature in the twin repo is dropped: gym-tracker will call the shared reviewer from dim-forge.
+
+### Changes to the escalation rules
+
+Sergey's decision (2026-12-23): a refinement of the rules above need not wait for him when it is proven safe. A PR whose only trust-core change is `.github/ai-review/escalate.py` is not sent to him for rule 2 if `prove_rules.py`, run from `main`, passes:
+
+- every case in `.github/ai-review/escalation-corpus.json` still goes to him: past PRs that were his kind of decision and that the rules sent to him (40 on 2026-12-23; append only);
+- every invariant still goes to him: synthetic changes for each signal of rules 1 to 6 (new secret, wider permissions, new trigger, more frequent schedule, third-party action, lost pin, weakened check, trust-core file, spec feature, migration, decision record, gate label, changed screen, owner kind).
+
+The PR's `escalate.py` never runs in the job itself: it runs in a container with no network, no environment and read-only copies of the repositories. The PR is still classified by `main`'s rules, so a loosening cannot vouch for itself, and every other signal still applies. The AI reviewer still escalates a rule change that recognises particular PRs or test cases, adds a new kind of rule or removes a signal. A rule change merged this way gets the label `rules:changed-without-sergey` and a line in his digest with the PR link, where the Revert button undoes it.
+
+Always his, never proven: `prove_rules.py`, the corpus, `trust-core.txt`, `act.sh`, the workflow, the signing code and the rest of the trust core. What the proof cannot show: that a candidate behaves the same on kinds of change that are neither in the corpus nor among the invariants. Tests: [test_prove_rules.py](scripts/test_prove_rules.py). In gym-tracker the proof covers only gym-tracker's cases until it calls the shared reviewer, because dim-forge is private.
 
 By the reviewer's judgement: architecture (new service, storage, queue, external or paid dependency, data flow), what Sergey or users see (UI, dashboard), cost, security and access, decision records, and disputes the two AIs could not settle in 3 rounds.
 

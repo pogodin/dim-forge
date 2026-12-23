@@ -30,3 +30,4 @@
 - { name: "lesson",             color: "c2e0c6", description: "Learned on one product, may help others; Sergey decides (factory/memory.md)" }
 - { name: "lesson:accepted",    color: "0e8a16", description: "Sergey accepted the lesson; an agent makes it a practice" }
 - { name: "lessons-request",    color: "fbca04", description: "Weekly request to choose which lessons become factory rules (factory/memory.md)" }
+- { name: "rules:changed-without-sergey", color: "c2e0c6", description: "A proven change to the escalation rules merged without Sergey; listed in his digest with a revert link" }
