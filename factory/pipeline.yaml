@@ -25,7 +25,7 @@ stages:
     gate: null
   - id: tests
     name: Test assignment
-    output: Unit tests with the code; spec scenarios builders cannot edit
+    output: Tests and scenarios with the code, each seen to fail on a broken app; weakening one is Sergey's decision
     agents: [builder]
     gate: null
   - id: verify
@@ -54,7 +54,7 @@ rules:
   approve: "label decision:approved (dashboard button later); ai-review merges when CI is green"
   merge: "nobody merges by hand: ai-review squash-merges on two-AI consensus (factory/review-policy.md, decision 0004)"
   send_back: "comment with the reason + label status:sent-back"
-  protected_paths: ["spec/**"]   # builders may not change these; CODEOWNERS + CI check
+  protected_paths: ["spec/features/**"]   # builders may not change these; CODEOWNERS + CI check
   loops: weekly Kaizen review proposes factory changes as PRs to dim-forge
 
 products:

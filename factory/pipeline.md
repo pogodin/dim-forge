@@ -42,7 +42,7 @@ Work flows through eight stages. Four of them end at a **gate**: a pull request 
 | 2 | Architecture | Architecture note and decision records | architect | **gate:architecture** |
 | 3 | Creative experiments | Throwaway prototypes; Sergey picks one | experimenter | a pick, no gate |
 | 4 | Implementation | Small builder PRs | builders (2–3 in parallel) | none |
-| 5 | Test assignment | Unit tests with code; spec scenarios that builders cannot edit | builders | none |
+| 5 | Test assignment | Tests and scenarios with the code, each seen to fail on a broken app; weakening one is Sergey's decision | builders | none |
 | 6 | Test execution & regression | Green CI on every PR | GitHub Actions only | none |
 | 7 | Acceptance on device | Test builds on Sergey's phones | release agent | **gate:acceptance** |
 | 8 | Store release | Production release with rollback plan | release agent | **gate:release** |

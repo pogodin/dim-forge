@@ -67,6 +67,7 @@ Old and new versions run at the same time. Full reasoning: [database versioning]
 ## Testing
 
 - Test automatically and add the check to CI as a regression test. Ask Sergey to check by hand only when it cannot be automated, and say why (2026-12-22).
+- Behaviour changes with its test, and the test was seen to fail on a broken app: skill [testing-a-change](../testing-a-change/SKILL.md) (2026-12-23).
 
 ## After it merges
 

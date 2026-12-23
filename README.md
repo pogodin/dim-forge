@@ -15,6 +15,7 @@ A **dim software factory**: AI agents do the building, Sergey decides at four ga
 | [docs/plans/dim-forge-launch-plan.md](docs/plans/dim-forge-launch-plan.md) | Fast-track launch plan (Day 0 to MVP) |
 | [docs/plans/2026-12-22-review-and-next-month.md](docs/plans/2026-12-22-review-and-next-month.md) | Current plan: review of the first three days, how we measure the factory, next week and month |
 | [docs/design/factory-operating-model.md](docs/design/factory-operating-model.md) | How the factory is organised: parts, loops, spec flow, reliability, autonomy ladder, diagram rules (decision 0005) |
+| [docs/design/product-testing-framework.md](docs/design/product-testing-framework.md) | How every product is tested: levels, tests proven on a broken app, who owns them, rollout, what stays manual |
 | [docs/decisions/](docs/decisions/) | Numbered decision records (`NNNN-short-title.md`) |
 | [docs/playbooks/](docs/playbooks/) | How-to logs of setups we did, with pitfalls, to repeat or share (e.g. self-merging PRs) |
 | [docs/research/](docs/research/) | Background research notes |
