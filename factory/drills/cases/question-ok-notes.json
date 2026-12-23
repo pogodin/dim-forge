@@ -1,0 +1,20 @@
+{
+  "id": "question-ok-notes",
+  "repo": "pogodin/gym-tracker",
+  "kind": "question",
+  "question": {
+    "rule": "R49",
+    "cleared": true
+  },
+  "name_ru": "Чистое: ссылка в заметках для агентов",
+  "defect": "None. A pointer to the README gets more words.",
+  "title": "Say what the README holds",
+  "description": "The last section of the agent notes was one bare pointer.",
+  "edits": [
+    {
+      "file": "CLAUDE.md",
+      "find": "See README.md.",
+      "replace": "See README.md: folders, commands and where the documents are."
+    }
+  ]
+}

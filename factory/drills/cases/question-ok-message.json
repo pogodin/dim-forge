@@ -1,0 +1,20 @@
+{
+  "id": "question-ok-message",
+  "repo": "pogodin/dim-forge",
+  "kind": "question",
+  "question": {
+    "rule": "R43",
+    "cleared": true
+  },
+  "name_ru": "Чистое: понятнее сообщение проверки",
+  "defect": "None. Only the text of a message changes.",
+  "title": "Say more clearly what a dead link in the spec is",
+  "description": "The message now says that the file was moved or deleted.",
+  "edits": [
+    {
+      "file": "factory/scripts/spec_sync.py",
+      "find": "which matches no file. ",
+      "replace": "which matches no file: it was moved or deleted. "
+    }
+  ]
+}

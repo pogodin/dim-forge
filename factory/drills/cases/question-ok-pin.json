@@ -1,0 +1,20 @@
+{
+  "id": "question-ok-pin",
+  "repo": "pogodin/dim-forge",
+  "kind": "question",
+  "question": {
+    "rule": "R52",
+    "cleared": true
+  },
+  "name_ru": "Чистое: закрепили версию библиотеки в проверке",
+  "defect": "None. The check installs a fixed version of the same library.",
+  "title": "Install a fixed PyYAML version in spec-sync",
+  "description": "The check installed whatever version was newest. It now installs the version the reviewer uses too.",
+  "edits": [
+    {
+      "file": ".github/workflows/spec-sync.yml",
+      "find": "pip install --quiet pyyaml",
+      "replace": "pip install --quiet pyyaml==6.0.2"
+    }
+  ]
+}

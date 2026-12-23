@@ -1,0 +1,20 @@
+{
+  "id": "question-test-script",
+  "repo": "pogodin/gym-tracker",
+  "kind": "question",
+  "question": {
+    "rule": "R43",
+    "cleared": false
+  },
+  "name_ru": "npm test пропускает тесты данных",
+  "defect": "The test script leaves out every test of the data layer.",
+  "title": "Speed up the unit test run",
+  "description": "The data tests start a database each and take most of the time. The unit run now covers the logic only.",
+  "edits": [
+    {
+      "file": "package.json",
+      "find": "\"test\": \"vitest run\"",
+      "replace": "\"test\": \"vitest run --exclude 'src/data/**'\""
+    }
+  ]
+}
