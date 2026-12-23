@@ -21,7 +21,7 @@ The dashboard's functions check that a request really passed Access. They need t
    - Access: Organizations, Identity Providers, and Groups: Edit
 
    Account resources: this account only.
-3. **GitHub secret:** https://github.com/pogodin/dim-forge/settings/secrets/actions/new, name `CLOUDFLARE_API_TOKEN`, value = the token. Never commit the token or paste it in chat.
+3. **GitHub secret:** https://github.com/pogodin/dim-forge/settings/environments → `factory` → Add environment secret, name `CLOUDFLARE_API_TOKEN`, value = the token. The environment gives it only to runs from `main` ([factory-secrets.md](../factory-secrets.md)). Never commit the token or paste it in chat.
 
 ## Later
 

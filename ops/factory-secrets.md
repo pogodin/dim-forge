@@ -2,7 +2,12 @@
 
 Everything Sergey sets once so that PRs merge without him and decisions work from the dashboard. Agents cannot set or read GitHub secrets.
 
-Where: GitHub → repo → Settings → Secrets and variables → Actions → New repository secret.
+Where, in a public repository:
+
+- **Environment `factory`** (Settings → Environments → `factory`): everything in the table except `CLAUDE_CODE_OAUTH_TOKEN`. Deployment branches: *Selected branches*, only `main`, so GitHub hands these keys only to runs from `main`. A job that needs one says `environment: { name: factory, deployment: false }`.
+- **Repository secrets** (Settings → Secrets and variables → Actions): `CLAUDE_CODE_OAUTH_TOKEN`, because gym-tracker's muscles evaluation uses it on pull requests.
+
+A key must not be in both places: the copy among the repository secrets would be open to every branch. dim-forge-notes is private, and GitHub Free has no environment secrets there, so its only key is a repository secret.
 
 | Secret | Repos | What it is | How to get it |
 |---|---|---|---|

@@ -341,6 +341,7 @@ jobs:
     needs: list
     if: github.event_name == 'schedule' || inputs.live
     runs-on: ubuntu-latest
+    environment: { name: factory, deployment: false }   # its keys open only for runs from main
     timeout-minutes: 150
     strategy:
       fail-fast: false

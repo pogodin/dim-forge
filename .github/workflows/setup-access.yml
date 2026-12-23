@@ -12,6 +12,7 @@ permissions: { contents: read }
 jobs:
   access:
     runs-on: ubuntu-latest
+    environment: { name: factory, deployment: false }   # its keys open only for runs from main
     steps:
       - uses: actions/checkout@v7
       - name: Configure Access
