@@ -250,6 +250,17 @@ class ActSh(unittest.TestCase):
         self.act("review")
         self.assert_card()
 
+    def test_an_old_approval_posted_again_by_another_account_does_not_count(self):
+        self.approve(self.approved)
+        copied = self.s["comments"][-1]
+        self.s["comments"].append("↩️ **Sent back by Sergey:**\n\nno")
+        self.s.setdefault("outsider", []).append(len(self.s["comments"]))
+        self.s["comments"].append(copied)
+        self.main_moves({"other.md": "y\n"})
+        self.merge_main()
+        self.act("review")
+        self.assert_card()
+
     def test_a_send_back_from_another_account_does_not_void_the_approval(self):
         self.approve(self.approved)
         self.s.setdefault("outsider", []).append(len(self.s["comments"]))

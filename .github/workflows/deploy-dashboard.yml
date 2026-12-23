@@ -10,6 +10,8 @@ concurrency: { group: deploy-dashboard, cancel-in-progress: false }
 env:
   CLOUDFLARE_ACCOUNT_ID: 339083714f495cd22be859989f67bc22
   PAGES_PROJECT: dim-forge-dashboard
+permissions: { contents: read }
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
