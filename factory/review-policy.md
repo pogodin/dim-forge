@@ -29,7 +29,7 @@ Always, whatever the AI says, by what the change **does** (`.github/ai-review/es
 |---|---|---|
 | 1 | Screens look different (`ui-shots`), or a `gate:*` label | Sergey |
 | 2 | The trust core changes: files listed in `.github/ai-review/trust-core.txt` (this reviewer, its workflow, review policy, gates, pipeline, `autonomy.yaml`, agent rules, the dashboard's signing code, the screenshot tool). A trust-core workflow whose only change is action versions does not count. | Sergey |
-| 3 | A workflow gains power: a new secret reference, wider `permissions`, changed triggers, a new third-party action, an action that loses its commit pin, a new workflow holding secrets or write access, or a `.github/` script that such a job runs. Anything the script cannot read counts as a gain. | Sergey |
+| 3 | A workflow gains power: a new secret reference, wider `permissions`, changed triggers (new times for an existing schedule are not a gain when it runs no more often and every `github.event.schedule` condition matches the new times), a new third-party action, an action that loses its commit pin, a new workflow holding secrets or write access, or a `.github/` script that such a job runs. Anything the script cannot read counts as a gain. | Sergey |
 | 4 | A check is weakened: a check workflow (runs on pull requests or pushes) loses a job, a step or the workflow itself, or gets a new condition or `continue-on-error` | Sergey |
 | 5 | Product behaviour (`spec/features/**`), a data migration, or a decision record (`docs/decisions/**`) | Sergey |
 | 6 | The reviewer names an owner decision (below) | Sergey |
