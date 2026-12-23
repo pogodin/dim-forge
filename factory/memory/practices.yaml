@@ -13,6 +13,7 @@ capabilities:
   database: Keeps users' data in a database
   versions_meet: Old and new versions of the app share data, for example phones that sync
   outside_users: People outside the project use it
+  spec_rules: Has numbered product rules in spec/features
   interface: People see and use it on a screen
 
 practices:
@@ -72,3 +73,13 @@ practices:
     needs: agents
     check: declared
     decided: "2026-12-22, docs/proposals/2026-12-22-git-rules.md, part 2"
+  - id: P-13
+    rule: "Every Must rule has a test at its stated level that was seen to fail when the rule is broken; adding tests is free, weakening them is Sergey's decision"
+    needs: spec_rules
+    check: declared
+    decided: "2026-12-23, docs/design/product-testing-framework.md"
+  - id: P-14
+    rule: "Test coverage of logic (rules, sync, storage, server) has a floor in CI that does not fall"
+    needs: spec_rules
+    check: declared
+    decided: "2026-12-23, docs/design/product-testing-framework.md"

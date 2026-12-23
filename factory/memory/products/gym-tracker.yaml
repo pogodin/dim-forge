@@ -1,5 +1,5 @@
 repo: pogodin/gym-tracker
-capabilities: [modules, agents, public, database, versions_meet, interface]
+capabilities: [modules, agents, public, database, versions_meet, interface, spec_rules]
 declared:   # practice: a file in the product, and text outside comments that must still be in it
   P-1: { path: eslint.config.js, contains: "'no-restricted-imports'" }
   P-2: { path: .github/workflows/spec-sync.yml, contains: "scripts/spec-sync.mjs" }

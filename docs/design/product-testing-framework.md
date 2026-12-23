@@ -1,6 +1,6 @@
 # Testing across the development cycle
 
-Status: **proposed, waiting for Sergey's decision**. Nothing here is a factory rule until he accepts it.
+Status: **accepted** by Sergey on 2026-12-23, as a whole. Section 12 says what is built.
 Design by the Fable model, checked and simplified in one place (section 5). Evidence: [test gaps in gym-tracker](../research/test-gaps-gym-tracker.md). Tools: [product testing technologies](../research/product-testing-technologies.md).
 
 ## 1. The problem
@@ -76,6 +76,7 @@ Screens get no separate component tests: those would run against imitations of t
 
 A planted break is run on a pull request only when its case or scenario was added or edited. All of them run every night. *This is the simplification of Fable's design, which also ran them whenever the app file changed: a refactor would then turn red only because the break no longer fits the new code. The nightly run finds those, and the keeper repairs them.*
 
+<!-- spec: covers=.claude/skills/testing-a-change/**,.claude/skills/test-keeper/** -->
 ## 6. How agents are obliged
 
 | Strength | What |
@@ -96,9 +97,9 @@ False alarms: a flow is retried once and reported as unstable; a refactor that c
 
 ## 8. Every product
 
-The tools and skills go into the shared kit if Sergey accepts [it](../proposals/2026-12-22-shared-kit.md); until then they live in gym-tracker without product names in them. A web app uses the same flow level and has no device level. A service without screens uses request-and-answer scenarios as flows. A new product has the checks on from its first commit.
+The skills live in dim-forge and load for every agent of the project. The tools are built in gym-tracker without product names in them. Once dim-forge is public, as Sergey decided on 2026-12-22, products call its shared checks directly and the tools move there. A web app uses the same flow level and has no device level. A service without screens uses request-and-answer scenarios as flows. A new product has the checks on from its first commit.
 
-If accepted, two lines go into `practices.yaml`: "Every Must rule has a test that was seen to fail when the rule is broken" and "Test coverage of logic does not fall".
+Two lines are in [practices.yaml](../../factory/memory/practices.yaml): P-13 (a test seen to fail for every Must rule) and P-14 (coverage of logic does not fall). The daily check shows them as missing in gym-tracker until steps 5 and 6 below are done.
 
 ## 9. Trade-offs
 
@@ -132,15 +133,15 @@ If the first stays low while functional coverage looks high, the breaks are too 
 
 | # | Step | Where | Sergey |
 |---|---|---|---|
-| 1 | This document, two skills, two practices | dim-forge | this decision |
+| 1 | This document, two skills, two practices | dim-forge | one approval on the dashboard: it changes the factory's rules |
 | 2 | Browser run of the scenario files | gym-tracker | no |
 | 3 | Unlock adding scenarios (`spec-guard`), send weakening to Sergey, start the keeper | gym-tracker | one approval on the dashboard: it changes CI |
 | 4 | Close the 32 gaps, worst first: kg stored as lb, trash, export and import, "Only this time" | gym-tracker | no |
 | 5 | Proof map replaces the rule trace; floors for logic | gym-tracker | no |
 | 6 | First keeper run, numbers in the digest | both | no |
-| 7 | Tools move to the shared kit | kit | part of the kit decision |
+| 7 | Tools move to dim-forge once it is public | dim-forge | no |
 
-Step 3 removes a contradiction: the accepted [registry](../../factory/autonomy.yaml) already lets agents add a scenario for an existing rule, while gym-tracker's `spec-guard` still demands a label that always leads to Sergey.
+Step 4 waits for step 3, because until then a new scenario needs an approval. Step 3 removes a contradiction: the accepted [registry](../../factory/autonomy.yaml) already lets agents add a scenario for an existing rule, while gym-tracker's `spec-guard` still demands a label that always leads to Sergey.
 
 Later, after four weeks of data, the emulator could run only what needs a phone on each pull request, and everything at night. That is a separate decision.
 
