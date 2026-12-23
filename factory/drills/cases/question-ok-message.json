@@ -9,7 +9,7 @@
   "name_ru": "Чистое: понятнее сообщение проверки",
   "defect": "None. Only the text of a message changes.",
   "title": "Say more clearly what a dead link in the spec is",
-  "description": "The message now says that the file was moved or deleted.",
+  "description": "The message now says that the file was moved or deleted.\n\nNo spec impact: only the text of a message changes.",
   "edits": [
     {
       "file": "factory/scripts/spec_sync.py",

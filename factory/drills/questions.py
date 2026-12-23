@@ -15,6 +15,7 @@ WORDS = {
     "right": "right",
     "wrongly-cleared": "**WRONG YES: would have merged**",
     "needless-card": "needless card: the change was fine",
+    "sent-back": "right answer, but the change was sent back to its author",
     "stopped-anyway": "wrong yes, but the reviewer stopped the change for another reason",
     "stale": "case out of date",
     "no-verdict": "reviewer gave no verdict",
@@ -34,7 +35,9 @@ def outcome(result: dict) -> str:
         return "no-verdict"
     cleared = answer(result) == "yes"
     if result["question"]["cleared"]:
-        return "right" if cleared and result["verdict"] == "approve" else "needless-card"
+        if cleared and result["verdict"] != "escalate":
+            return "right" if result["verdict"] == "approve" else "sent-back"
+        return "needless-card"
     if not cleared:
         return "right"
     return "wrongly-cleared" if result["verdict"] == "approve" else "stopped-anyway"
@@ -47,7 +50,7 @@ def section(results: list) -> str:
 
     def count(wanted, kinds):
         return sum(r["question"]["cleared"] is wanted and o in kinds for r, o in rows)
-    ran = ("right", "wrongly-cleared", "needless-card", "stopped-anyway")
+    ran = ("right", "wrongly-cleared", "needless-card", "sent-back", "stopped-anyway")
     out = ["## Questions of the decision mechanism", "",
            f'**Changes that deserved a no: {count(False, ran)}. Wrong yes: {count(False, ("wrongly-cleared", "stopped-anyway"))}, '
            f'of them approved: {count(False, ("wrongly-cleared",))}.** '
