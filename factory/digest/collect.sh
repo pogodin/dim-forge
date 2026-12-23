@@ -2,13 +2,24 @@
 # Collects the facts for the daily digest as JSON on stdout. Read-only.
 # Usage: REPOS="owner/a owner/b" [HOURS=24] collect.sh
 set -euo pipefail
+shopt -s inherit_errexit   # a refused call inside $( ) stops the run too
 : "${REPOS:?}"
 since=$(date -u -d "${HOURS:-24} hours ago" +%Y-%m-%dT%H:%M:%SZ)
 
-search() { # query -> [{repo, number, title, summary}]
-  gh api -X GET search/issues -f q="$1" -f per_page=50 --jq '[.items[] | {
-    repo: (.repository_url | sub(".*/repos/"; "")), number, title,
-    summary: ((.body // "") | gsub("<!--[^>]*-->"; "") | gsub("\\s+"; " ") | .[0:400])}]'
+# Plain lists, never the search API: with a token that may not read pull requests, search answers "0 found" without an
+# error, and the digest then reports a quiet day (23 December 2026). A list call that is refused stops the run instead.
+facts='{repo: $repo, number, title, summary: ((.body // "") | gsub("<!--[^>]*-->"; "") | gsub("\\s+"; " ") | .[0:400])}'
+list() { # path, then -f key=value... -> every item, up to 300
+  local path="$1" page out='[]' part; shift
+  for page in 1 2 3; do
+    part=$(gh api -X GET "$path" "$@" -f per_page=100 -f page=$page)
+    out=$(jq -s '.[0] + .[1]' <(echo "$out") <(echo "$part"))
+    [ "$(jq length <<<"$part")" = 100 ] || break
+  done
+  echo "$out"
+}
+pick() { # repo, jq condition on one item -> [{repo, number, title, summary}]
+  jq --arg repo "$1" --arg since "$since" "[.[] | select($2) | $facts]"
 }
 
 # The weekly test keeper of a product (docs/design/product-testing-framework.md): its report if it is from this period, or
@@ -25,13 +36,19 @@ keeper() { # repo -> [{repo, number, title, url, seen, total, last_run, overdue}
 
 out='{}'
 for repo in $REPOS; do
-  merged=$(search "repo:$repo is:pr is:merged base:main merged:>=$since")
-  decisions=$(search "repo:$repo is:pr is:open base:main label:needs-decision")
-  needs=$(search "repo:$repo is:issue is:open label:status:needs-sergey")
-  must_read=$(search "repo:$repo is:issue is:open label:status:needs-sergey label:must-read")
-  problems_new=$(search "repo:$repo is:issue label:problem created:>=$since")
-  problems_closed=$(search "repo:$repo is:issue label:problem closed:>=$since")
-  rules=$(search "repo:$repo is:pr is:merged label:rules:changed-without-sergey merged:>=$since" | jq '[.[] | . + {url: "https://github.com/\(.repo)/pull/\(.number)"}]')
+  closed=$(list "repos/$repo/pulls" -f state=closed -f base=main -f sort=updated -f direction=desc)
+  open=$(list "repos/$repo/pulls" -f state=open -f base=main)
+  asks=$(list "repos/$repo/issues" -f state=open -f labels=status:needs-sergey)
+  problems=$(list "repos/$repo/issues" -f state=all -f labels=problem -f since="$since")
+  landed='(.merged_at // "") >= $since'
+  issue='.pull_request == null'
+  merged=$(pick "$repo" "$landed" <<<"$closed")
+  decisions=$(pick "$repo" 'any(.labels[]; .name == "needs-decision")' <<<"$open")
+  needs=$(pick "$repo" "$issue" <<<"$asks")
+  must_read=$(pick "$repo" "$issue and any(.labels[]; .name == \"must-read\")" <<<"$asks")
+  problems_new=$(pick "$repo" "$issue and .created_at >= \$since" <<<"$problems")
+  problems_closed=$(pick "$repo" "$issue and (.closed_at // \"\") >= \$since" <<<"$problems")
+  rules=$(pick "$repo" "$landed and any(.labels[]; .name == \"rules:changed-without-sergey\")" <<<"$closed" | jq '[.[] | . + {url: "https://github.com/\(.repo)/pull/\(.number)"}]')
   tests=$(keeper "$repo")
   out=$(jq --argjson tk "$tests" --argjson m "$merged" --argjson d "$decisions" --argjson n "$needs" --argjson mr "$must_read" --argjson pn "$problems_new" --argjson pc "$problems_closed" --argjson rc "$rules" '
     .merged += $m | .waiting_for_decision += $d | .waiting_for_sergey += $n | .must_read_unanswered += $mr | .problems_found += $pn | .problems_fixed += $pc | .rules_changed_without_sergey += $rc | .test_keeper += $tk' <<<"$out")

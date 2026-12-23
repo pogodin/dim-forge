@@ -1,0 +1,87 @@
+"""factory/digest/collect.sh against a fake `gh`: what it counts, and that a refused call is never a quiet day."""
+import json
+import os
+import stat
+import subprocess
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[1] / "digest" / "collect.sh"
+FAKE_GH = """#!/usr/bin/env python3
+import json, os, sys
+args = sys.argv[1:]
+path = next(a for a in args if a.startswith(("repos/", "search/")))
+q = dict(args[i + 1].split("=", 1) for i, a in enumerate(args) if a == "-f")
+if path.startswith("search/") or path in os.environ["REFUSE"].split():
+    sys.exit("gh: refused (HTTP 403)")
+key = path.split("/")[-1] + ":" + q.get("state", "") + ":" + q.get("labels", "")
+items = json.load(open(os.environ["DATA"])).get(key, [])
+page, size = int(q.get("page", 1)), int(q["per_page"])
+print(json.dumps(items[(page - 1) * size : page * size]))
+"""
+
+
+def ago(hours):
+    return (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def pull(number, merged=None, labels=()):
+    return {"number": number, "title": f"PR {number}", "body": "<!-- x -->What\n changed", "merged_at": merged,
+            "labels": [{"name": n} for n in labels]}
+
+
+def issue(number, created, closed=None, labels=(), **more):
+    return {"number": number, "title": f"Issue {number}", "body": None, "created_at": created, "closed_at": closed,
+            "labels": [{"name": n} for n in labels], **more}
+
+
+class Collect(unittest.TestCase):
+    def run_script(self, data, refuse=""):
+        with tempfile.TemporaryDirectory() as tmp:
+            gh = Path(tmp, "gh")
+            gh.write_text(FAKE_GH)
+            gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
+            Path(tmp, "data.json").write_text(json.dumps(data))
+            env = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "REPOS": "o/a", "DATA": f"{tmp}/data.json", "REFUSE": refuse}
+            return subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, text=True)
+
+    def facts(self, data):
+        done = self.run_script(data)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(done.stdout)
+
+    def numbers(self, facts, key):
+        return [i["number"] for i in facts[key]]
+
+    def test_counts_only_what_belongs(self):
+        facts = self.facts({
+            "pulls:closed:": [pull(1, ago(2)), pull(2, ago(30)), pull(3), pull(4, ago(1), ["rules:changed-without-sergey"])],
+            "pulls:open:": [pull(5, labels=["needs-decision"]), pull(6)],
+            "issues:open:status:needs-sergey": [issue(7, ago(90)), issue(8, ago(90), labels=["must-read"]), issue(9, ago(1), pull_request={})],
+            "issues:all:problem": [issue(10, ago(3)), issue(11, ago(90), ago(3)), issue(12, ago(90))],
+        })
+        self.assertEqual(self.numbers(facts, "merged"), [1, 4])
+        self.assertEqual(facts["merged"][0], {"repo": "o/a", "number": 1, "title": "PR 1", "summary": "What changed"})
+        self.assertEqual(self.numbers(facts, "waiting_for_decision"), [5])
+        self.assertEqual(self.numbers(facts, "waiting_for_sergey"), [7, 8])
+        self.assertEqual(self.numbers(facts, "must_read_unanswered"), [8])
+        self.assertEqual(self.numbers(facts, "problems_found"), [10])
+        self.assertEqual(self.numbers(facts, "problems_fixed"), [11])
+        self.assertEqual(facts["rules_changed_without_sergey"][0]["url"], "https://github.com/o/a/pull/4")
+
+    def test_reads_more_than_one_page(self):
+        facts = self.facts({"pulls:closed:": [pull(n, ago(1)) for n in range(1, 131)]})
+        self.assertEqual(len(facts["merged"]), 130)
+
+    def test_a_refused_call_stops_the_run(self):
+        for path in ("repos/o/a/pulls", "repos/o/a/issues"):
+            with self.subTest(path):
+                done = self.run_script({}, refuse=path)
+                self.assertNotEqual(done.returncode, 0)
+                self.assertEqual(done.stdout, "")
+
+
+if __name__ == "__main__":
+    unittest.main()
