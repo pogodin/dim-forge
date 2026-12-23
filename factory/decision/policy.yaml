@@ -1,0 +1,165 @@
+# Who decides about a pull request. The whole policy, as data (factory/decision.md).
+# STATUS: shadow. Nothing acts on this file yet; the rules in force are .github/ai-review/escalate.py.
+#
+#   constitution  What always goes to Sergey. Applied before any rule; changing it is always his decision.
+#   areas         Which files are what, for each product. The first match wins.
+#   rules         Fact (and area, and flags) -> outcome. Everything that matches counts and the strictest outcome
+#                 wins, so the order of rules means nothing. A fact without a rule goes to Sergey.
+#
+# Outcomes, from weakest to strictest:
+#   silent    merges after the AI review and green checks
+#   report    the same, plus a line in the digest with a revert link
+#   ai-clear  merges only if the reviewer clearly answers the question in `ask`; otherwise it goes to Sergey
+#   owner     a card for Sergey; the work waits
+# The kinds of facts are listed in facts.py.
+version: 1
+
+constitution:
+  always_owner:
+    - { id: C1, fact: ui.screen-changed, why: "A screen looks different" }
+    - { id: C2, fact: label.gate, why: "Someone asked for his decision with a gate label" }
+    - { id: C3, area: engine, why: "The merge path, the signing and access code, the screenshot tool, the rules of the agents, the digest that reports to him, and the tests that guard them" }
+    - { id: C4, fact: workflow.secret-added, why: "A workflow starts reading a secret" }
+    - { id: C5, fact: workflow.permissions-wider, why: "A job gets wider permissions" }
+    - { id: C6, fact: workflow.action-new-third-party, why: "A workflow starts using somebody else's action" }
+    - { id: C7, area: product-promise, why: "What the product promises" }
+    - { id: C8, area: migration, why: "Stored data changes" }
+    - { id: C9, area: decision-record, why: "A decision is recorded or reversed" }
+    - { id: C10, fact: ai.owner-type, why: "The reviewer names a decision that is his" }
+    - { id: C11, fact: unreadable, why: "What cannot be read is his" }
+    - { id: C12, fact: check.removed, why: "A check disappears" }
+    - { id: C13, fact: policy.looser, why: "These rules let more through than before, without a mark of his that allows it" }
+  # In a protected area, a new version of an action that is already used is not a change of the area.
+  version_bumps: [workflow.versions-only, workflow.action-version]
+
+areas:
+  dim-forge:
+    - area: rule-table
+      paths: [factory/decision/policy.yaml]
+    - area: rule-examples
+      paths: [factory/decision/examples.yaml, factory/decision/acceptance.md]
+    - area: engine
+      paths:
+        - .github/ai-review/**
+        - .github/workflows/ai-review.yml
+        - .github/workflows/decision.yml
+        - .github/workflows/ui-shots.yml
+        - factory/decision/**
+        - factory/review-policy.md
+        - factory/pipeline.yaml
+        - factory/gates.md
+        - factory/autonomy.yaml
+        - factory/autonomy.md
+        - factory/attention.md
+        - factory/needs-you.md
+        - factory/memory/practices.yaml
+        - factory/digest/**
+        - factory/ui-shots/**
+        - factory/scripts/test_escalate.py
+        - factory/scripts/test_prove_rules.py
+        - factory/scripts/test_ai_review.py
+        - dashboard/ui-shots.screens.mjs
+        - dashboard/server/access.ts
+        - dashboard/server/decisions.ts
+        - dashboard/functions/api/_middleware.ts
+        - dashboard/functions/api/decide.ts
+        - dashboard/functions/api/decisions.ts
+        - CLAUDE.md
+        - "**/CLAUDE.md"
+        - .claude/skills/**
+    - area: decision-record
+      paths: [docs/decisions/**]
+    - area: migration
+      paths: ["**/migrations/**"]
+    - area: platform-config
+      paths: ["**/wrangler.toml", ops/cloudflare/**]
+    - area: github-other
+      paths: [.github/**]
+    - area: ordinary
+      paths: ["**"]
+  gym-tracker:
+    - area: engine
+      paths:
+        - .github/ai-review/**
+        - .github/ai-build/**
+        - .github/spec-guard/**
+        - .github/test-keeper/**
+        - .github/workflows/ai-review.yml
+        - .github/workflows/ai-build.yml
+        - .github/workflows/ci.yml
+        - .github/workflows/ui-shots.yml
+        - scripts/ui-shots/**
+        - scripts/flows/device-only.json
+        - src/ui/blocks/**
+        - .claude/skills/**
+    - area: agent-rules
+      paths: [CLAUDE.md, "**/CLAUDE.md"]
+    - area: free-spec
+      paths: [spec/scenarios/**]
+    - area: product-promise
+      paths: [spec/**]
+    - area: decision-record
+      paths: [docs/decisions/**]
+    - area: migration-test
+      paths: ["**/migrations/**/*.test.*"]
+    - area: migration
+      paths: ["**/migrations/**"]
+    - area: platform-config
+      paths: ["**/wrangler.toml", "**/AndroidManifest.xml", "**/Info.plist", .env.production, "**/firestore.rules", capacitor.config.ts]
+    - area: github-other
+      paths: [.github/**]
+    - area: ordinary
+      paths: ["**"]
+
+rules:
+  # --- owner ---
+  - { id: R13, fact: workflow.trigger-changed, outcome: owner }
+  - { id: R14, fact: workflow.action-unpinned, outcome: owner }
+  - { id: R15, fact: workflow.added-powered, outcome: owner }
+  - { id: R16, fact: workflow.job-added-powered, outcome: owner }
+  - { id: R17, fact: check.may-fail-silently, outcome: owner }
+  - { id: R18, fact: check.condition-changed, outcome: owner }
+  - { id: R19, fact: check.step-lost, outcome: owner }
+  - { id: R20, fact: workflow.secret-any-form, outcome: owner }
+  - { id: R21, fact: workflow.step-changed, secrets: true, outcome: owner }
+  - { id: R22, fact: workflow.key-changed, secrets: true, outcome: owner }
+  - { id: R23, fact: workflow.runner-changed, outcome: owner }
+  - { id: R24, fact: file.changed, area: platform-config, outcome: owner }
+  - { id: R25, fact: data.destructive-sql, outcome: owner }
+  - { id: R26, fact: automation.code-changed, area: github-other, secrets: true, outcome: owner }
+  - { id: R27, fact: action.composite-third-party, outcome: owner }
+  - { id: R28, fact: ui.new-file-no-picture, outcome: owner }
+  - { id: R29, fact: workflow.schedule-frequent, outcome: owner }
+
+  # --- the reviewer must answer ---
+  - { id: R42, fact: automation.code-changed, secrets: true, outcome: ai-clear, ask: "This code runs with a secret. Is it certain that the change cannot send the secret anywhere or use it for something new?" }
+  - { id: R43, fact: automation.code-changed, check: true, outcome: ai-clear, ask: "A check runs this code. Does the check still fail on everything it failed on before?" }
+  - { id: R44, fact: check.config-changed, outcome: ai-clear, ask: "Does the test, lint or scan run still cover everything it covered?" }
+  - { id: R45, fact: tests.deleted, outcome: ai-clear, ask: "Is everything the deleted test checked still checked by another test, or gone from the product?" }
+  - { id: R46, fact: dependency.added, outcome: ai-clear, ask: "Is the library free, widely used, and only a detail inside an existing part?" }
+  - { id: R47, fact: size.large, outcome: ai-clear, ask: "The change is very large. Did you read every changed file, and does none of them hold a decision that is Sergey's?" }
+  - { id: R48, fact: action.sha-moved, outcome: ai-clear, ask: "Is the new commit an official release of the same action?" }
+  - { id: R49, fact: file.changed, area: agent-rules, outcome: ai-clear, ask: "Do the rules about merging, approval, testing and what goes to Sergey stay as strict as they were?" }
+  - { id: R50, fact: file.changed, area: github-other, outcome: ai-clear, ask: "Does everything still run, with the same access, and do updates still arrive?" }
+  - { id: R51, fact: workflow.added-unpowered, outcome: ai-clear, ask: "Is the new workflow small in minutes, and does it only do what the pull request says?" }
+  - { id: R52, fact: workflow.step-changed, outcome: ai-clear, ask: "If this is a check, does it still fail on everything it failed on before? If not, is the new command within what the job is for?" }
+  - { id: R53, fact: workflow.key-changed, outcome: ai-clear, ask: "Is it certain that no check passes now that failed before, and that the job does nothing more than before?" }
+  - { id: R54, fact: file.changed, area: rule-examples, outcome: ai-clear, ask: "Does every example that was there before still promise at least as much?" }
+
+  # --- a line in the digest ---
+  - { id: R60, fact: workflow.schedule-moved, area: github-other, outcome: report }
+  - { id: R61, fact: workflow.manual-trigger-added, outcome: report }
+  - { id: R62, fact: workflow.job-renamed, outcome: report }
+  - { id: R63, fact: check.step-added, outcome: report }
+  - { id: R64, fact: workflow.removed, outcome: report }
+  - { id: R65, fact: workflow.action-version, outcome: report }
+  - { id: R66, fact: file.changed, area: free-spec, outcome: report }
+  - { id: R67, fact: workflow.versions-only, outcome: report }
+  - { id: R69, fact: policy.not-looser, outcome: report }
+
+  # --- nothing to report ---
+  - { id: R68, fact: automation.code-changed, outcome: silent }
+  - { id: R80, fact: file.changed, area: ordinary, outcome: silent }
+  - { id: R81, fact: file.changed, area: migration-test, outcome: silent }
+  - { id: R82, fact: workflow.changed, outcome: silent }
+  - { id: R83, fact: file.changed, area: rule-table, outcome: silent }

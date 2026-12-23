@@ -1,0 +1,44 @@
+name: decision
+# The new decision mechanism (factory/decision.md), in shadow: it decides nothing yet.
+#  - test: its own tests, on pull requests that touch it or the rules in force it is compared with.
+#  - shadow: once a day, what it would have decided about recent pull requests in both products, beside what really
+#    happened. The table is in the run's summary. Read-only; gym-tracker is public, so no extra access is needed.
+on:
+  pull_request:
+    paths: ['factory/decision/**', '.github/ai-review/escalate.py', '.github/workflows/decision.yml']
+  schedule:
+    - cron: '43 6 * * *'
+  workflow_dispatch:
+    inputs:
+      since: { description: 'From this day on (UTC)', default: '2026-12-23' }
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install --quiet pyyaml==6.0.2
+      - run: python3 -m unittest discover -s factory/decision -p 'test_*.py'
+  shadow:
+    if: github.event_name != 'pull_request' && vars.FACTORY_AGENTS != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - run: pip install --quiet pyyaml==6.0.2
+      - name: Compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINCE: ${{ inputs.since || '2026-12-23' }}
+        run: |
+          git clone -q https://github.com/pogodin/gym-tracker "$RUNNER_TEMP/gym-tracker"
+          python3 factory/decision/shadow.py --since "$SINCE" --json shadow.json \
+            --product "pogodin/dim-forge=$PWD" --product "pogodin/gym-tracker=$RUNNER_TEMP/gym-tracker" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with: { name: shadow, path: shadow.json }
