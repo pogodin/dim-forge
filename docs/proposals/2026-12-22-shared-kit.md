@@ -1,6 +1,6 @@
 # Proposal: one shared kit instead of copies
 
-Status: **proposed**, waiting for Sergey's decision. Nothing here is built yet.
+Status: **replaced** on 2026-12-22. Sergey chose to make dim-forge itself public instead, so products can use its workflows and rules directly and no third repository is needed. dim-forge has been public since 2026-12-23. The comparison below is kept as the record of what was duplicated.
 
 The aim: a product inherits the factory's rules, skills and checks. Nobody writes the same change twice, and Sergey approves it once.
 

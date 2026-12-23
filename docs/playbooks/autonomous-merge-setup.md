@@ -31,9 +31,10 @@ Decision: [0004](../decisions/0004-autonomous-merge.md) · Policy: [review-polic
 2. **`Invalid OIDC token`** from `anthropics/claude-code-action@v1`: without `github_token`, the action tries to swap an OIDC token for a Claude GitHub App token. Fix: `github_token: ${{ github.token }}`. It is not an Anthropic auth problem, even though it looks like one.
 3. **`startup_failure` with zero jobs in a public repo**: GitHub blocks `pull_request_target` there by default since 2026-12-02 ([changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2)). Private repos are not affected. Fix: Settings → Actions → **Policies** → New policy:
    - Enforcement status: **Active** (the form starts at Disabled);
-   - Target: path `.github/workflows/ai-review.yml`;
+   - Target: paths `.github/workflows/ai-review.yml` and `.github/workflows/conflicts.yml`;
    - **Restrict actors: off** (on with an empty list blocks everyone, you included);
-   - **Restrict events: on**, allow `pull_request_target` only.
+   - **Restrict events: on**, allow only `pull_request_target`, `push` and `workflow_dispatch` (`conflicts.yml` also starts on the last two).
+   When a private repository becomes public, create the policy at once: pull requests updated before it exists get `startup_failure` and need another push (dim-forge, 2026-12-23).
    Diagnosis trick: a `pull_request` copy of the same file started fine, which isolated the event type as the cause.
 4. **A failed reviewer step must still report.** Without `if: always()` on the verdict step, the PR status stays "AI review in progress" forever and the author agent waits.
 5. **Merging with `GITHUB_TOKEN` has two limits.** It can't merge a PR that changes `.github/workflows/*` ("refusing to allow a GitHub App to create or update workflow ... without `workflows` permission", seen on gym-tracker#26), and its merges don't fire `push` workflows (e.g. dashboard deploy, APK build). Fix: set `FACTORY_MERGE_TOKEN`, a fine-grained personal token with Contents, Pull requests, Issues, Actions and **Workflows** read/write. Treat it as required, not optional.
