@@ -7,7 +7,7 @@ name: digest
 
 on:
   schedule:
-    - cron: '0 15 * * *'   # 15:00 UTC, morning on the US west coast
+    - cron: '17 8 * * *'   # 08:17 UTC, so that it is ready by 8:00 in California even when GitHub starts it 7 hours late (factory/digest.md)
   workflow_dispatch:
 
 concurrency: { group: digest, cancel-in-progress: false }
