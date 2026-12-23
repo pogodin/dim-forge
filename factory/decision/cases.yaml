@@ -1,0 +1,10 @@
+# Sergey's own answers, as test cases (factory/decision.md, "His answers become cases").
+#   his          this kind of change must keep reaching him
+#   not-needed   the card was not worth his time: this kind of change may get a looser rule
+# A line needs his own words or his own press behind it; `source` says where they are. Agents never add a mark on
+# their own judgement, which is why this file is protected by the constitution.
+- case: dim-forge#120
+  mark: not-needed
+  date: 2026-12-23
+  facts: [{ kind: workflow.schedule-moved, area: github-other }]
+  source: "His note on gym-tracker#106: refinements like the moved schedule should not need his judgement"
