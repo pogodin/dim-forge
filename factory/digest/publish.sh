@@ -18,13 +18,15 @@ if [ -z "$en" ] || [ -z "$ru" ]; then
     "- Waiting for a decision: \(.waiting_for_decision | length)",
     "- Waiting for the owner: \(.waiting_for_sergey | length)",
     (.must_read_unanswered // [] | .[] | "- Important to read, not answered yet: \(.title)"),
-    "- Problems found: \(.problems_found | length), closed: \(.problems_fixed | length)"' "$FACTS")
+    "- Problems found: \(.problems_found | length), closed: \(.problems_fixed | length)",
+    (.test_keeper // [] | .[] | if .overdue then "- Problem: the weekly check of the tests is overdue, last run \(.last_run // "never" | .[:10])" elif .seen then "- Weekly check of the tests: \(.seen) of \(.total) new breaks noticed" else "- Problem: the weekly check of the tests did not run" end)' "$FACTS")
   ru=$(jq -r '
     "- Влито изменений: \(.merged | length)",
     "- Ждут вашего решения: \(.waiting_for_decision | length)",
     "- Ждут вашего участия: \(.waiting_for_sergey | length)",
     (.must_read_unanswered // [] | .[] | "- Важно прочитать, ответа пока нет: \(.title)"),
     "- Проблем найдено: \(.problems_found | length), закрыто: \(.problems_fixed | length)",
+    (.test_keeper // [] | .[] | if .overdue then "- Проблема: еженедельная проверка тестов опаздывает, последний запуск: \(.last_run // "не было" | .[:10])" elif .seen then "- Еженедельная проверка тестов: замечено \(.seen) из \(.total) новых поломок" else "- Проблема: еженедельная проверка тестов не сработала" end),
     "- Это автоматическая сводка: AI-автор дайджеста сегодня не сработал."' "$FACTS")
   note=$'\n_Plain summary: the AI writer did not produce a usable digest today._\n'
 fi

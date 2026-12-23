@@ -3,12 +3,12 @@
 
 Part of the [factory operating model](../docs/design/factory-operating-model.md), section 6.1. Decision: [0005, D4](../docs/decisions/0005-factory-operating-model.md).
 
-Once a day Sergey gets at most five plain lines: what changed in the app, what changed in the factory, what broke, what waits for him, what is next. It needs no action from him. It is the "push, no action" channel next to decision cards (push, action) and the dashboard (pull). One exception to "no action": an open [must-read item](attention.md) is named in the digest every day until Sergey answers its check questions. A sixth line appears when a change to the escalation rules merged without him because its proof passed ([review policy](review-policy.md), "Changes to the escalation rules"): it says which rule changed and links the PR, where Revert undoes it.
+Once a day Sergey gets at most five plain lines: what changed in the app, what changed in the factory, what broke, what waits for him, what is next. It needs no action from him. It is the "push, no action" channel next to decision cards (push, action) and the dashboard (pull). One exception to "no action": an open [must-read item](attention.md) is named in the digest every day until Sergey answers its check questions. A sixth line appears when a change to the escalation rules merged without him because its proof passed ([review policy](review-policy.md), "Changes to the escalation rules"): it says which rule changed and links the PR, where Revert undoes it. On the day the weekly [test keeper](../docs/design/product-testing-framework.md) reports, a line says how many of its new breaks the tests noticed; when its last useful run is more than eight days old, the digest says so every day.
 
 <!-- spec: covers=factory/digest/**,.github/workflows/digest.yml -->
 ```mermaid
 flowchart LR
-  CRON["Every day 08:17 UTC<br/>digest.yml"] --> COL["collect.sh<br/>merged PRs, waiting cards, needs-you,<br/>unanswered must-read, problems,<br/>rule changes without Sergey"]
+  CRON["Every day 08:17 UTC<br/>digest.yml"] --> COL["collect.sh<br/>merged PRs, waiting cards, needs-you,<br/>unanswered must-read, problems,<br/>rule changes without Sergey,<br/>the weekly test keeper's numbers"]
   COL --> W["Writer (small model)<br/>at most 5 lines (6 with a rule change),<br/>English + Russian"]
   W --> PUB["publish.sh<br/>issue labelled digest,<br/>previous one closed"]
   COL -.->|"writer failed:<br/>plain counts instead"| PUB
