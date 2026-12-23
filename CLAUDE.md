@@ -14,7 +14,7 @@
 - One message, one label. Routine progress goes to the digest, not to chat.
 
 ## Merging
-- **Never push to `main`**: every change goes through a pull request. GitHub does not enforce this here, you do. Before the first commit read the skill [working-with-code](.claude/skills/working-with-code/SKILL.md).
+- **Never push to `main`**: every change goes through a pull request. A GitHub lock enforces it. Before the first commit read the skill [working-with-code](.claude/skills/working-with-code/SKILL.md).
 - Never merge your own PR and never enable auto-merge. The `ai-review` workflow reviews and merges (see `factory/review-policy.md`).
 - Never add the `decision:approved` label. On `status:changes-requested`, fix and push to the same branch.
 - What goes to Sergey is decided by what a change does (`.github/ai-review/escalate.py`, rules in `factory/review-policy.md`): the trust core (`.github/ai-review/trust-core.txt`), a workflow that gains a secret, permission, trigger or third-party action, a weakened check, product behaviour, a data migration, a decision record. Keep such changes out of a PR that should merge on its own.
