@@ -8,7 +8,7 @@ Once a day Sergey gets at most five plain lines: what changed in the app, what c
 <!-- spec: covers=factory/digest/**,.github/workflows/digest.yml -->
 ```mermaid
 flowchart LR
-  CRON["Every day 15:00 UTC<br/>digest.yml"] --> COL["collect.sh<br/>merged PRs, waiting cards, needs-you,<br/>unanswered must-read, problems"]
+  CRON["Every day 08:17 UTC<br/>digest.yml"] --> COL["collect.sh<br/>merged PRs, waiting cards, needs-you,<br/>unanswered must-read, problems"]
   COL --> W["Writer (small model)<br/>at most 5 lines,<br/>English + Russian"]
   W --> PUB["publish.sh<br/>issue labelled digest,<br/>previous one closed"]
   COL -.->|"writer failed:<br/>plain counts instead"| PUB
@@ -21,10 +21,11 @@ flowchart LR
 | What is collected | [`factory/digest/collect.sh`](digest/collect.sh): last 24 hours in every repo listed in the workflow's `REPOS`. Pull requests are counted only when their base is `main`, so fire-drill PRs against a throwaway branch ([drills.md](drills.md)) never show up |
 | How it is written | [`factory/digest/writer-prompt.md`](digest/writer-prompt.md) |
 | Publishing and fallback | [`factory/digest/publish.sh`](digest/publish.sh) |
-| Dashboard section | `dashboard/server/digest.ts`, `dashboard/src/Digest.tsx`, `GET /api/digest` (shared with the [weekly review](weekly.md) and the [fire-drill report](drills.md): `?kind=weekly` or `?kind=drill` reads that label instead) |
+| Dashboard section | `dashboard/server/digest.ts`, `dashboard/src/Digest.tsx`, `GET /api/digest` (shared with the [weekly review](weekly.md) and the [fire-drill report](drills.md): `?kind=weekly` or `?kind=drill` reads that label instead; the weekly review is also looked for in the private dim-forge-notes) |
 
 ## Rules
 
+- **Scheduled runs start late.** GitHub does not promise a start time: the first two digests, planned for 15:00 UTC, started at 22:25 and 20:43. So a job is planned 7 to 8 hours before its result is needed, and no job relies on another having finished just before it.
 - **Scheduled runs belong to a bot.** GitHub starts them as `github-actions[bot]`, and claude-code-action refuses bots unless the workflow names them in `allowed_bots`. Without that line the writer works by hand and fails on schedule (first seen on 21 December 2026).
 - **English on GitHub, Russian on the dashboard.** The issue title and visible lines are English, like all GitHub text. The same lines in Russian sit in a folded block that the dashboard reads, because the dashboard is Sergey's own screen.
 - **Facts are collected by a script, not by the model.** The model only words them. The facts are attached to the issue, folded, so any line can be checked.

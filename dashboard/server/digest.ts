@@ -1,6 +1,7 @@
 // Live data for "Что изменилось": the newest issue labelled `digest` in the factory repos.
 // The digest workflow (.github/workflows/digest.yml) writes one such issue a day. See factory/digest.md.
 import { github, repos, type Env } from './decisions';
+import { unlessClosed, withNotes } from './notes';
 
 /** `digest` is the daily one, `weekly` the weekly review, `drill` the fire-drill report; all use the same issue layout. */
 export const DIGEST_LABELS = ['digest', 'weekly', 'drill'] as const;
@@ -30,8 +31,8 @@ export function parseDigest(body: string | null): string[] {
 
 export async function latestDigest(env: Env, f: typeof fetch = fetch, kind: DigestKind = 'digest'): Promise<Digest | null> {
   const gh = github(env, f);
-  const newest = (await Promise.all(repos(env).map((repo) =>
-    gh<Issue[]>(`repos/${repo}/issues?labels=${kind}&state=all&sort=created&direction=desc&per_page=5`),
+  const newest = (await Promise.all((kind === 'weekly' ? withNotes(env) : repos(env)).map((repo) =>
+    unlessClosed(env, repo, gh<Issue[]>(`repos/${repo}/issues?labels=${kind}&state=all&sort=created&direction=desc&per_page=5`), []),
   ))).flat().filter((i) => !i.pull_request).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   if (!newest) return null;
   const lines = parseDigest(newest.body);

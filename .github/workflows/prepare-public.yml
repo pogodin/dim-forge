@@ -1,0 +1,53 @@
+name: prepare-public
+# One-off, before dim-forge becomes public (Sergey's decision, 2026-12-22). Delete this file afterwards.
+#   ideas: moves idea, scout, weekly and direction issues to the private notes repository
+#   logs:  deletes the logs and artifacts of finished runs; the runs themselves stay
+on:
+  workflow_dispatch:
+    inputs:
+      what: { description: 'What to do', type: choice, options: [ideas, logs], required: true }
+
+permissions: { contents: read }
+
+env:
+  REPO: ${{ github.repository }}
+  NOTES: pogodin/dim-forge-notes
+
+jobs:
+  ideas:
+    if: inputs.what == 'ideas'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { GH_TOKEN: '${{ secrets.FACTORY_MERGE_TOKEN }}' }   # must be allowed to write issues in both repositories
+    steps:
+      - uses: actions/checkout@v7
+      - name: The notes repository must be private
+        run: test "$(gh api "repos/$NOTES" --jq .private)" = true
+      - run: bash factory/scripts/sync-labels.sh "$NOTES"   # an issue keeps a label only if the label exists there
+      - name: Transfer
+        run: |
+          for label in idea scout weekly direction; do
+            gh issue list --repo "$REPO" --label "$label" --state all --limit 200 --json number --jq '.[].number' >> found
+          done
+          sort -nu found > numbers
+          while read -r n; do gh issue transfer "$n" "$NOTES" --repo "$REPO" </dev/null; done < numbers
+
+  logs:
+    if: inputs.what == 'logs'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions: { actions: write }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - name: Delete logs and artifacts of finished runs
+        run: |
+          failed=0
+          gh api --paginate "repos/$REPO/actions/runs?per_page=100" --jq '.workflow_runs[] | select(.status == "completed") | .id' > runs
+          while read -r id; do
+            # 404: this run has no logs, for example because it was skipped.
+            out=$(gh api -X DELETE "repos/$REPO/actions/runs/$id/logs" 2>&1 </dev/null) || grep -q 'HTTP 404' <<<"$out" || { echo "$id: $out"; failed=1; }
+          done < runs
+          gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" --jq '.artifacts[].id' > artifacts
+          while read -r id; do gh api -X DELETE "repos/$REPO/actions/artifacts/$id" </dev/null || failed=1; done < artifacts
+          echo "$(wc -l < runs) runs, $(wc -l < artifacts) artifacts"
+          exit "$failed"

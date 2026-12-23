@@ -144,6 +144,27 @@ class Workflows(Case):
     def test_scheduled_job_is_not_a_check(self):
         self.assertMerges(self.pr({'.github/workflows/nightly.yml': NIGHTLY.replace('  digest:\n    runs-on', "  digest:\n    if: vars.OFF != 'on'\n    runs-on")}))
 
+    def test_schedule_moved_merges(self):
+        out = self.pr({'.github/workflows/nightly.yml': NIGHTLY.replace('0 3 * * *', '17 8 * * *')})
+        self.assertMerges(out)
+        self.assertTrue(any('schedule moved' in n for n in out['notes']), out['notes'])
+
+    def test_schedule_runs_more_often(self):
+        self.assertSergey(self.pr({'.github/workflows/nightly.yml': NIGHTLY.replace('0 3 * * *', '*/10 * * * *')}), 3, 'triggers changed')
+        two = NIGHTLY.replace('[{ cron: "0 3 * * *" }]', '[{ cron: "0 3 * * *" }, { cron: "0 4 * * *" }]')
+        self.assertSergey(self.pr({'.github/workflows/nightly.yml': two}), 3, 'triggers changed')
+
+    def test_schedule_added_or_removed(self):
+        self.assertSergey(self.pr({'.github/workflows/nightly.yml': NIGHTLY.replace('{ schedule:', '{ workflow_dispatch: {}, schedule:')}), 3, 'triggers changed')
+        self.assertSergey(self.pr({'.github/workflows/ci.yml': CI.replace('pull_request: {}', 'pull_request: {}, schedule: [{ cron: "0 3 * * *" }]')}), 3, 'triggers changed')
+
+    def test_schedule_condition_must_follow(self):
+        cond = NIGHTLY.replace('  digest:\n    runs-on', "  digest:\n    if: github.event.schedule == '0 3 * * *'\n    runs-on")
+        self.write({'.github/workflows/nightly.yml': cond}); self.git('add', '-A'); self.git('commit', '-qm', 'cond')
+        moved = cond.replace('cron: "0 3 * * *"', 'cron: "17 8 * * *"')
+        self.assertSergey(self.pr({'.github/workflows/nightly.yml': moved}), 3, 'triggers changed')   # job would never run
+        self.assertMerges(self.pr({'.github/workflows/nightly.yml': moved.replace("== '0 3 * * *'", "== '17 8 * * *'")}))
+
     def test_new_workflow(self):
         self.assertMerges(self.pr({'.github/workflows/lint.yml': CI.replace('name: ci', 'name: lint')}))
         out = self.pr({'.github/workflows/pub.yml': DEPLOY.replace('name: deploy', 'name: pub')})

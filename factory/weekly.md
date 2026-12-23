@@ -4,7 +4,7 @@ Part of the [factory operating model](../docs/design/factory-operating-model.md)
 
 Every Friday Sergey gets two things: a short review of the week with the factory's numbers, and three bets for what to build next, one of them recommended. He picks with one tap, or replies with something else.
 
-<!-- spec: covers=factory/weekly/**,.github/workflows/weekly.yml -->
+<!-- spec: covers=factory/weekly/** -->
 ```mermaid
 flowchart LR
   CRON["Fridays 15:00 UTC<br/>weekly.yml"] --> COL["collect.sh<br/>facts + metrics<br/>(arithmetic, no model)"]
@@ -19,7 +19,7 @@ flowchart LR
 
 | Piece | Where |
 |---|---|
-| Schedule and steps | [`.github/workflows/weekly.yml`](../.github/workflows/weekly.yml) (also runnable by hand) |
+| Schedule and steps | `weekly.yml` in the private [dim-forge-notes](https://github.com/pogodin/dim-forge-notes), where the review and the bets are also published, because they quote private ideas (also runnable by hand) |
 | Facts and metrics | [`factory/weekly/collect.sh`](weekly/collect.sh) |
 | How the review and bets are written | [`factory/weekly/writer-prompt.md`](weekly/writer-prompt.md) |
 | Publishing and fallback | [`factory/weekly/publish.sh`](weekly/publish.sh) |

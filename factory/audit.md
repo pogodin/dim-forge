@@ -7,7 +7,7 @@ Links 1 to 3 of spec sync stop most drift when a PR is opened. The audit looks f
 
 ```mermaid
 flowchart LR
-  CRON["Fridays 14:00 UTC<br/>audit.yml"] --> HIDE["Clone the product,<br/>move spec and docs<br/>out of reach"]
+  CRON["Fridays 06:17 UTC<br/>audit.yml"] --> HIDE["Clone the product,<br/>move spec and docs<br/>out of reach"]
   HIDE --> READ["Pass 1: strongest model<br/>reads the code,<br/>writes the rules it finds"]
   READ --> BACK["Spec put back"]
   BACK --> CMP["Pass 2: compare rules<br/>from code with the spec"]

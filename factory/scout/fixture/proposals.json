@@ -1,0 +1,148 @@
+{
+ "proposals": [
+  {
+   "title": "Invented idea 1",
+   "kind": "change",
+   "what": "The app does thing 1.",
+   "why": "People ask for thing 1.",
+   "reach": 3,
+   "need": 3,
+   "fit": 1,
+   "why_score": "One source (s1).",
+   "effort": "M",
+   "how": "A small change.",
+   "cost": "One more thing to maintain.",
+   "measure": "Share of users who use it.",
+   "signals": [
+    "s1",
+    "s2"
+   ]
+  },
+  {
+   "title": "Invented idea 2",
+   "kind": "remove",
+   "what": "The app does thing 2.",
+   "why": "People ask for thing 2.",
+   "reach": 3,
+   "need": 2,
+   "fit": 1,
+   "why_score": "One source (s2).",
+   "effort": "L",
+   "how": "A small change.",
+   "cost": "One more thing to maintain.",
+   "measure": "Share of users who use it.",
+   "signals": [
+    "s2",
+    "s3"
+   ]
+  },
+  {
+   "title": "Invented idea 3",
+   "kind": "add",
+   "what": "The app does thing 3.",
+   "why": "People ask for thing 3.",
+   "reach": 2,
+   "need": 2,
+   "fit": 1,
+   "why_score": "One source (s3).",
+   "effort": "S",
+   "how": "A small change.",
+   "cost": "One more thing to maintain.",
+   "measure": "Share of users who use it.",
+   "signals": [
+    "s3",
+    "s4"
+   ]
+  },
+  {
+   "title": "Invented idea 4",
+   "kind": "change",
+   "what": "The app does thing 4.",
+   "why": "People ask for thing 4.",
+   "reach": 2,
+   "need": 2,
+   "fit": 0,
+   "why_score": "One source (s4).",
+   "effort": "M",
+   "how": "A small change.",
+   "cost": "One more thing to maintain.",
+   "measure": "Share of users who use it.",
+   "signals": [
+    "s4",
+    "s5"
+   ]
+  },
+  {
+   "title": "Invented idea 5",
+   "kind": "remove",
+   "what": "The app does thing 5.",
+   "why": "People ask for thing 5.",
+   "reach": 2,
+   "need": 1,
+   "fit": 1,
+   "why_score": "One source (s5).",
+   "effort": "L",
+   "how": "A small change.",
+   "cost": "One more thing to maintain.",
+   "measure": "Share of users who use it.",
+   "signals": [
+    "s5",
+    "s6"
+   ]
+  },
+  {
+   "title": "Invented idea 6",
+   "kind": "add",
+   "what": "The app does thing 6.",
+   "why": "People ask for thing 6.",
+   "reach": 1,
+   "need": 2,
+   "fit": 0,
+   "why_score": "One source (s6).",
+   "effort": "S",
+   "how": "A small change.",
+   "cost": "One more thing to maintain.",
+   "measure": "Share of users who use it.",
+   "signals": [
+    "s6",
+    "s7"
+   ]
+  },
+  {
+   "title": "Invented idea 7",
+   "kind": "change",
+   "what": "The app does thing 7.",
+   "why": "People ask for thing 7.",
+   "reach": 1,
+   "need": 1,
+   "fit": 1,
+   "why_score": "One source (s7).",
+   "effort": "M",
+   "how": "A small change.",
+   "cost": "One more thing to maintain.",
+   "measure": "Share of users who use it.",
+   "signals": [
+    "s7",
+    "s8"
+   ]
+  },
+  {
+   "title": "Invented idea 8",
+   "kind": "remove",
+   "what": "The app does thing 8.",
+   "why": "People ask for thing 8.",
+   "reach": 1,
+   "need": 1,
+   "fit": 0,
+   "why_score": "One source (s8).",
+   "effort": "L",
+   "how": "A small change.",
+   "cost": "One more thing to maintain.",
+   "measure": "Share of users who use it.",
+   "signals": [
+    "s8",
+    "s9"
+   ]
+  }
+ ]
+}
