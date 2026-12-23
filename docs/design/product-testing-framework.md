@@ -127,9 +127,13 @@ Three numbers a week:
 | Pull requests changing behaviour that bring a test | 2 of 8 | 90% |
 | Defects found after merge that a scenario could have caught | not counted | at most one a week |
 
+First keeper run, 2026-12-23, after the known gaps were closed: 8 of 15 new breaks noticed ([report](https://github.com/pogodin/gym-tracker/issues/114)); tests for the other seven were added. It took 21 minutes and $2.90 at list price, paid by the subscription. The keeper counted 24 of 24 behaviour changes of the last seven days with a test; it judges that itself, so treat it as an estimate.
+
 If the first stays low while functional coverage looks high, the breaks are too easy and the design is failing.
 
 ## 12. Rollout
+
+State on 2026-12-23: steps 1 to 6 are built in gym-tracker #107, #109, #110, #112 and dim-forge #71 and the pull request that changed this line. Step 7 waits for dim-forge to become public.
 
 | # | Step | Where | Sergey |
 |---|---|---|---|
@@ -137,7 +141,7 @@ If the first stays low while functional coverage looks high, the breaks are too 
 | 2 | Browser run of the scenario files | gym-tracker | no |
 | 3 | Unlock adding scenarios (`spec-guard`), send weakening to Sergey, start the keeper | gym-tracker | one approval on the dashboard: it changes CI |
 | 4 | Close the 32 gaps, worst first: kg stored as lb, trash, export and import, "Only this time" | gym-tracker | no |
-| 5 | Proof map replaces the rule trace; floors for logic | gym-tracker | no |
+| 5 | Proof map replaces the rule trace; floors for logic | gym-tracker | one approval after all: it changes the reviewer's prompt and the guards |
 | 6 | First keeper run, numbers in the digest | both | no |
 | 7 | Tools move to dim-forge once it is public | dim-forge | no |
 
