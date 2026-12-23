@@ -1,4 +1,4 @@
-// Serves images stored in the factory repos to the dashboard, so issues can show screenshots from a private repo.
+// Serves images stored in the factory repos to the dashboard, so issues show screenshots without a trip to GitHub.
 // Only image files, only the configured repos; the GitHub token stays on the server.
 import { repos, type Env } from './decisions';
 

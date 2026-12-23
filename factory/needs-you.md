@@ -32,7 +32,7 @@ Steps with direct links. Screenshots inline:
 ![Caption shown under the image](https://github.com/pogodin/dim-forge/blob/main/review/<product>/<date>/<file>.png)
 ```
 
-The meta lines must be at the very top. Images from `pogodin/dim-forge` or `pogodin/gym-tracker` (blob or raw URLs) are served through the dashboard, so the private repo works too. Put review screenshots in dim-forge `review/<product>/<YYYY-MM-DD>/` (merge them before linking to `main`). Phone screenshots: 390×844 viewport, two or three side by side read well.
+The meta lines must be at the very top. Images from `pogodin/dim-forge` or `pogodin/gym-tracker` (blob or raw URLs) are served through the dashboard. Put review screenshots in dim-forge `review/<product>/<YYYY-MM-DD>/` (merge them before linking to `main`). Phone screenshots: 390×844 viewport, two or three side by side read well.
 
 ## A choice between several things
 

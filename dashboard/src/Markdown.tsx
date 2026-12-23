@@ -2,7 +2,7 @@ import ReactMarkdown from 'react-markdown';
 import { DEFAULT_REPOS } from '../server/decisions';
 import { parseRepoFileUrl } from '../server/files';
 
-/** Images from the factory repos go through /api/file (works for the private repo too); other images and links stay as they are. */
+/** Images from the factory repos go through /api/file; other images and links stay as they are. */
 export function imageSrc(url: string): string {
   const f = parseRepoFileUrl(url, DEFAULT_REPOS);
   return f ? `/api/file?${new URLSearchParams({ repo: f.repo, ref: f.ref, path: f.path })}` : url;
