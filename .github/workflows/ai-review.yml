@@ -115,7 +115,8 @@ jobs:
           # decision of his and every invariant still reaches him. The PR's escalate.py runs only inside a container
           # with no network and no environment (factory/review-policy.md, "Changes to the escalation rules").
           proof=""
-          if git diff --name-only "origin/$BASE_REF...refs/remotes/pr/head" | grep -qxF .github/ai-review/escalate.py; then
+          if git diff --name-only "origin/$BASE_REF...refs/remotes/pr/head" | grep -qxF .github/ai-review/escalate.py &&
+             git cat-file -e refs/remotes/pr/head:.github/ai-review/escalate.py 2>/dev/null; then   # deleted: nothing to prove, it goes to Sergey
             git fetch -q --no-tags origin '+refs/pull/*/head:refs/pull/*/head' || true   # heads of past PRs that never merged
             git show refs/remotes/pr/head:.github/ai-review/escalate.py > "$RUNNER_TEMP/candidate.py"
             repos=(--repo "${REPO#*/}=$PWD")
