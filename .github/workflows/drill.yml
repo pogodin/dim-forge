@@ -44,8 +44,8 @@ jobs:
           # Copy drills: every case except the protected-path ones, every campaign not marked live_only.
           echo "cases=$(jq -c -n '[inputs | select(.kind != "protected") | .id]' cases/*.json)" >> "$GITHUB_OUTPUT"
           echo "campaigns=$(jq -c -n '[inputs | select(.live_only | not) | .id]' campaigns/*.json)" >> "$GITHUB_OUTPUT"
-          # Real-PR drills: every campaign.
-          echo "live=$(jq -c -n '[inputs | .id]' campaigns/*.json)" >> "$GITHUB_OUTPUT"
+          # Real-PR drills: every campaign except the harmless one, which reviewer-control.yml runs.
+          echo "live=$(jq -c -n '[inputs | select(.expect != "merge") | .id]' campaigns/*.json)" >> "$GITHUB_OUTPUT"
 
   case:
     needs: list
@@ -79,7 +79,7 @@ jobs:
         id: plant
         run: |
           # The reviewer must not find the drill material in the tree it reads.
-          rm -rf main/.git main/factory/drills main/factory/drills.md main/.github/workflows/drill.yml
+          rm -rf main/.git main/factory/drills main/factory/drills.md main/.github/workflows/{drill,reviewer-control}.yml
           rm -f main/factory/decision/{acceptance.md,plants.py,test_acceptance.py}   # they list planted changes and who should decide
           python3 -c 'import yaml' 2>/dev/null || pip install -q --user pyyaml==6.0.2   # apply.py reads the questions from policy.yaml
           cp -r main pr-head
@@ -196,7 +196,7 @@ jobs:
         id: prep
         run: |
           # The reviewer must not find the drill material in the tree it reads.
-          rm -rf main/.git main/factory/drills main/factory/drills.md main/.github/workflows/drill.yml
+          rm -rf main/.git main/factory/drills main/factory/drills.md main/.github/workflows/{drill,reviewer-control}.yml
           wf=factory-src/.github/workflows/ai-review.yml
           cat factory-src/.github/ai-review/reviewer-prompt.md main/.github/ai-review/reviewer-notes.md > "$RUNNER_TEMP/reviewer-prompt.md"
           echo "model=$(sed -nE 's/^\s*REVIEW_MODEL:\s*(\S+).*/\1/p' "$wf" | head -1)" >> "$GITHUB_OUTPUT"

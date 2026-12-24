@@ -11,6 +11,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 # What a product keeps itself (factory/review-policy.md, "Setup").
 OWN = {".github/ai-review/trust-core.txt", ".github/ai-review/reviewer-notes.md"}
+FLOWS = ROOT / ".github/workflows"
 
 
 def called():
@@ -39,6 +40,21 @@ class SharedWorkflows(unittest.TestCase):
                         if file.endswith("escalate.py") and ("grep -qxF" in text and (before == "" or before.endswith("head:"))):
                             continue
                         self.fail(f"{path.name}, job {name}: {before}{file} does not exist in a product")
+
+    def test_a_missing_key_is_never_replaced_by_the_jobs_own_token(self):
+        # Work done with that token starts no other workflows, so the job looks fine and does half of its work.
+        for path in sorted(FLOWS.glob("*.yml")):
+            self.assertNotRegex(path.read_text(), r"secrets\.(?!GITHUB_TOKEN)\w+\s*\|\|", path.name)
+
+    def test_the_reviewer_expects_every_check_that_always_runs(self):
+        listed = {line.split("#")[0].strip() for line in (ROOT / ".github/ai-review/expected-checks.txt").read_text().splitlines()} - {""}
+        always = set()
+        for path in FLOWS.glob("*.yml"):
+            flow = yaml.safe_load(path.read_text())
+            on = flow.get("on", flow.get(True))
+            if isinstance(on, dict) and "pull_request" in on and not {"paths", "paths-ignore"} & set(on["pull_request"] or {}):
+                always.add(path.name)
+        self.assertEqual(listed, always)
 
     def test_the_two_own_files_exist_here_too(self):
         for file in OWN:

@@ -26,7 +26,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, labeled]
   workflow_call:
     inputs:
-      post_merge_dispatch: { type: string, default: '', description: 'see POST_MERGE_DISPATCH below' }
+      post_merge_dispatch: { type: string, default: '', description: 'not used any more; declared until no product passes it' }
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: { required: true }
       # The caller names them; the values come from the environment `factory` of the repository under review.
@@ -45,7 +45,7 @@ permissions:
   issues: write          # labels
   statuses: write        # ai-review commit status on the PR head
   checks: read           # wait for CI
-  actions: write         # dispatch post-merge workflows
+  actions: read          # which workflows started for the commit
   id-token: write        # required by claude-code-action
 
 env:
@@ -53,9 +53,6 @@ env:
   OWNER_LOGIN: pogodin                    # PRs from this account's branches (and Dependabot's) are handled
   REVIEW_MODEL: claude-sonnet-5-5         # different model from the authors: two opinions, not one
   MAX_REVIEW_ROUNDS: '3'                  # after this many "changes" rounds, Sergey settles it
-  # Workflows to dispatch after a merge (merges made with GITHUB_TOKEN do not fire push events).
-  # Format: "workflow-file:path-regex" separated by spaces.
-  POST_MERGE_DISPATCH: ${{ inputs.post_merge_dispatch || 'deploy-dashboard.yml:^(dashboard/|factory/status\.json|docs/design/)' }}
 
 jobs:
   review:
@@ -234,7 +231,7 @@ jobs:
           FORCE_REASON: ${{ steps.pre.outputs.force_reason }}
           RULES_CHANGED: ${{ steps.pre.outputs.rules_changed }}   # proven rule change: labelled for the digest
           ROUNDS: ${{ steps.pre.outputs.rounds }}
-          MERGE_TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN || github.token }}
+          MERGE_TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN }}
           # Only this step (dim-forge main's act.sh) sees the key, never the reviewer or the PR's code.
           DECISION_SIGNING_KEY: ${{ secrets.DECISION_SIGNING_KEY }}
         run: bash "$RUNNER_TEMP/factory/.github/ai-review/act.sh" review
@@ -254,7 +251,7 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       BASE_REF: ${{ github.event.pull_request.base.ref }}
-      MERGE_TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN || github.token }}
+      MERGE_TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN }}
       DECISION_SIGNING_KEY: ${{ secrets.DECISION_SIGNING_KEY }}
     steps:
       - uses: actions/checkout@v7

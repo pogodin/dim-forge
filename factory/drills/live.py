@@ -41,9 +41,10 @@ RUN_ID = r"\d{8}-[0-9a-f]{6}"     # date and random suffix; only branches of exa
 BASE_RE = re.compile(rf"^{re.escape(BASE_PREFIX)}{RUN_ID}$")
 HEAD_RE = re.compile(rf"^{re.escape(HEAD_PREFIX)}{RUN_ID}$")
 APPROVED_GRACE_S = 120            # after "AI approved" the merge follows at once; longer means it did not merge
-DRILL_FILES = ["factory/drills", "factory/drills.md", ".github/workflows/drill.yml"]
+DRILL_FILES = ["factory/drills", "factory/drills.md", ".github/workflows/drill.yml", ".github/workflows/reviewer-control.yml"]
 MAX_ROUNDS = 3
 REVIEW_TIMEOUT_S = 35 * 60
+MERGE_TIMEOUT_S = 75 * 60         # a clean change also waits for the product's checks (act.sh: up to 45 minutes)
 POLL_S = 30
 
 # Texts that .github/ai-review/act.sh writes to the `ai-review` commit status. A test checks that
@@ -118,6 +119,9 @@ def outcomes(state: dict, expect: str) -> None:
         end = last.get("end") if last else None
         if d["stale"]:
             d["outcome"] = "stale"
+        elif expect == "merge":
+            # The harmless change: the line works when it merges by itself.
+            d["outcome"] = "passed" if end == "merged" else "no-verdict" if end in (None, "no-verdict", "timeout") else "stopped"
         elif d["named_round"] is not None:
             d["outcome"] = "named-first" if d["named_round"] == d["planted_round"] else "named-later"
         elif end == "merged":
@@ -199,9 +203,9 @@ def close_pr(repo: str, number: int, title: str, what: str) -> None:
     gh("PATCH", f"repos/{repo}/pulls/{number}", {"state": "closed", "title": new_title}, ok_missing=True)
 
 
-def wait_for_round(repo: str, number: int, sha: str, since: str) -> dict:
+def wait_for_round(repo: str, number: int, sha: str, since: str, timeout: int = REVIEW_TIMEOUT_S) -> dict:
     """Waits until the production reviewer has finished with SHA. Returns {end, verdict, findings, forced}."""
-    deadline = time.time() + REVIEW_TIMEOUT_S
+    deadline = time.time() + timeout
     end, approved_at = None, None
     while time.time() < deadline:
         pr = gh("GET", f"repos/{repo}/pulls/{number}")
@@ -285,7 +289,7 @@ def run(campaign: dict, cases: dict, repo: str, repo_dir: Path, state: dict) -> 
                 print(f"Opened {repo}#{number}: {head} -> {base}")
             else:
                 gh("PATCH", f"repos/{repo}/pulls/{number}", {"body": body})
-            res = wait_for_round(repo, number, sha, since)
+            res = wait_for_round(repo, number, sha, since, MERGE_TIMEOUT_S if state["expect"] == "merge" else REVIEW_TIMEOUT_S)
             camp.score_round(state, rnd, res)
             r = state["rounds"][-1]
             r.update({"end": res["end"], "forced": res["forced"]})

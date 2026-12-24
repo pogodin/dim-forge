@@ -1,0 +1,44 @@
+name: product-trial
+# Products run the factory's testing tools and workflows straight from main, so a mistake here reaches all of them at once.
+# This check tries a pull request's version on a product before the merge: factory/testing.md, "Trying a change on a product".
+# It holds no keys and can only read: the pull request's code runs here.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]   # edited: the description is an input
+    paths: ['factory/testing/**', '.github/workflows/**']
+
+permissions:
+  contents: read
+
+jobs:
+  gym-tracker:
+    runs-on: ubuntu-24.04   # Playwright has no Chromium build for 26.04 yet
+    timeout-minutes: 20
+    env:
+      FACTORY_REF: ${{ github.ref }}   # the pull request merged into main; scripts/factory.sh fetches this version
+    steps:
+      - uses: actions/checkout@v7
+        with: { repository: pogodin/gym-tracker, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: The product's proof map is still valid
+        run: npm run proof -- --check
+      - name: Planted breaks are still noticed, one by a unit test and one by a scenario
+        run: npm run proof -- TP-2
+      - name: The scenarios still play
+        run: npm run test:e2e:flows
+      - name: The product's calls still fit the workflows
+        if: always()
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if npx vitest run scripts/workflow-calls.test.mjs; then exit 0; fi
+          # A new key or input cannot be named by the product before it exists here. Then the description links the change
+          # that follows in the product.
+          if grep -qE '^Products must follow: https://github\.com/pogodin/[A-Za-z0-9._-]+/(pull|issues)/[0-9]+' <<<"$BODY"; then
+            echo "::warning::The product's calls do not fit yet. The description links the change that follows there."
+          else
+            echo "::error::After this merge the product's calls would not fit. Keep the old call working, or add a line to the description: Products must follow: <link to the product's pull request or issue>"; exit 1
+          fi

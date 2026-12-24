@@ -1,0 +1,5 @@
+# Workflows that must start on every pull request into main. The reviewer does not merge while one of them has not started
+# (act.sh). Only workflows without a `paths` filter belong here. factory/scripts/test_shared_workflows.py keeps the list complete.
+secret-scan.yml
+spec-sync.yml
+ui-shots.yml

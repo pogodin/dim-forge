@@ -96,7 +96,11 @@ class Campaigns(unittest.TestCase):
             self.assertTrue(1 <= len(c["rounds"]) <= MAX_ROUNDS, f.name)
             ids = [cid for rnd in c["rounds"] for cid in rnd]
             protected = c.get("expect") == "escalate"   # a protected-path campaign: one case, real PRs only
-            if protected:
+            control = c.get("expect") == "merge"        # a harmless change that must merge, run by reviewer-control.yml
+            if control:
+                self.assertTrue(c.get("live_only"), f.name)
+                self.assertEqual(len(ids), 1, f.name)
+            elif protected:
                 self.assertTrue(c.get("live_only"), f"{f.name}: the path rule only exists in the real line")
             else:
                 self.assertGreaterEqual(len(c["rounds"][0]), 2, f"{f.name}: the first round plants several defects at once")
@@ -104,7 +108,7 @@ class Campaigns(unittest.TestCase):
             seen = set()
             for cid in ids:
                 self.assertEqual(cases[cid]["repo"], c["repo"], f"{f.name}: {cid}")
-                self.assertEqual(cases[cid]["kind"], "protected" if protected else "defect", f"{f.name}: {cid}")
+                self.assertEqual(cases[cid]["kind"], "control" if control else "protected" if protected else "defect", f"{f.name}: {cid}")
                 # Findings are matched to defects by file, so two defects of one campaign never share a file.
                 mine = set(apply.case_files(cases[cid]))
                 self.assertFalse(mine & seen, f"{f.name}: {cid} shares a file with another case")
