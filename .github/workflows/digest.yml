@@ -15,6 +15,7 @@ concurrency: { group: digest, cancel-in-progress: false }
 permissions:
   contents: read
   issues: write
+  actions: read            # when scheduled workflows last started
   id-token: write          # required by claude-code-action
 
 env:

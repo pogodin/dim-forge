@@ -32,6 +32,7 @@ A **dim software factory**: AI agents do the building, Sergey decides at four ga
 | [factory/ideas.md](factory/ideas.md) | Idea bank: `idea` issues feeding the weekly direction card |
 | [factory/scout.md](factory/scout.md) | Product scout: once a month reads competitors, reviews and forums and brings Sergey scored proposals to pick from |
 | [factory/digest.md](factory/digest.md) | Daily digest: five plain lines a day, published as a `digest` issue and shown on the dashboard |
+| [factory/schedules.md](factory/schedules.md) | Scheduled jobs that GitHub skips are started again and named in the digest |
 | [factory/attention.md](factory/attention.md) | The three labels that open every message to Sergey: FYI, decision needed, must read (with check questions) |
 | [factory/audit.md](factory/audit.md) | Weekly drift audit: a reader that cannot see the spec reads the code back into rules, and the differences are published as an issue |
 | [factory/drills.md](factory/drills.md) | Fire drills: known defects are planted in a copy of a repo to measure whether the AI reviewer and the tests catch them |

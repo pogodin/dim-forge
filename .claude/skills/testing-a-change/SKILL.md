@@ -55,5 +55,6 @@ Until a product's CI enforces a line of this table, follow the stricter of the t
 ## Before you open the pull request
 
 - Run the tests and say in the description which cases you added and that you saw them fail.
+- Fixed a defect that was on `main`? Its `problem` issue holds the four ledger lines, and the description says `Fixes problem #N`; otherwise `Not a defect: <reason>` ([the ledger](../../../factory/problems.md#the-ledger)).
 - Screens changed but behaviour did not? Write `No spec impact: <reason>`. The reviewer checks the reason.
 - Never loosen an assertion, raise a timeout or add a retry to get green. Find the cause.

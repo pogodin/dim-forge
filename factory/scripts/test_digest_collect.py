@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "digest" / "collect.sh"
 FAKE_GH = """#!/usr/bin/env python3
@@ -16,6 +17,18 @@ path = next(a for a in args if a.startswith(("repos/", "search/")))
 q = dict(args[i + 1].split("=", 1) for i, a in enumerate(args) if a == "-f")
 if path.startswith("search/") or path in os.environ["REFUSE"].split():
     sys.exit("gh: refused (HTTP 403)")
+if "/actions/" in path or "/contents/" in path:   # schedules.py: two workflows, both added long ago and never started
+    import base64
+    names = os.environ.get("SCHEDULED", "").split()
+    if path.endswith("contents/.github/workflows"):
+        print(json.dumps([{"name": n, "path": ".github/workflows/" + n} for n in names]))
+    elif "/contents/" in path:
+        print(json.dumps({"content": base64.b64encode(b"on:\\n  schedule:\\n    - cron: '1 2 * * *'\\n").decode()}))
+    elif "/runs" in path:
+        print(json.dumps({"workflow_runs": []}))
+    else:
+        print(json.dumps({"workflows": [{"path": ".github/workflows/" + n, "state": "active", "created_at": "2026-01-01T00:00:00Z"} for n in names]}))
+    sys.exit()
 key = path.split("/")[-1] + ":" + q.get("state", "") + ":" + q.get("labels", "")
 items = json.load(open(os.environ["DATA"])).get(key, [])
 page, size = int(q.get("page", 1)), int(q["per_page"])
@@ -65,6 +78,12 @@ class Collect(unittest.TestCase):
     def test_old_status_page_with_nothing_merged_since_is_not_stale(self):
         done = self.run_script({"pulls:closed:": [pull(1, ago(200))]}, status_updated=ago(100))
         self.assertEqual(json.loads(done.stdout)["status_page"]["stale"], False)
+
+    def test_a_schedule_that_did_not_start_is_named(self):
+        with mock.patch.dict(os.environ, SCHEDULED="proof.yml"):
+            late = self.facts({})["schedules"]
+        self.assertEqual([(s["repo"], s["file"], s["state"]) for s in late], [("o/a", "proof.yml", "late")])
+        self.assertEqual(self.facts({})["schedules"], [])
 
     def facts(self, data):
         done = self.run_script(data)

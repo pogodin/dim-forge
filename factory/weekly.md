@@ -7,7 +7,7 @@ Every Friday Sergey gets two things: a short review of the week with the factory
 <!-- spec: covers=factory/weekly/** -->
 ```mermaid
 flowchart LR
-  CRON["Fridays 15:00 UTC<br/>weekly.yml"] --> COL["collect.sh<br/>facts + metrics<br/>(arithmetic, no model)"]
+  CRON["Fridays 15:00 UTC<br/>weekly.yml"] --> COL["collect.sh<br/>facts + metrics,<br/>defects by finder,<br/>mutation score<br/>(arithmetic, no model)"]
   COL --> W["Writer (strongest model)<br/>reads facts, specs, plans"]
   W --> REV["Issue: weekly<br/>review, metrics,<br/>proposed improvements"]
   W --> DIR["Issue: needs-sergey + direction<br/>3 bets, one recommended"]
@@ -36,6 +36,8 @@ Computed by the collector, not by the model:
 | Problems found / fixed / still open | Issues labelled `problem` ([problems.md](problems.md)) |
 | Problems that escaped into an app | New problems triaged `problem:product-bug` |
 | Problems the process should have caught | New problems triaged `problem:factory-gap` |
+| Defects by who found them | New `problem` issues by their `Found by:` line ([the ledger](problems.md#the-ledger)); "not recorded" when the line is missing. Reports of the test keeper, the proof run and the mutation score are not counted |
+| Mutation score | The newest weekly number of each product, with its floor ([testing.md](testing.md#mutation-score)) |
 | Waiting for a decision / for the owner | Open `needs-decision` PRs and `status:needs-sergey` issues |
 | Open ideas / open factory improvements | Open `idea` and `kaizen` issues |
 

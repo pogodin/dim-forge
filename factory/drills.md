@@ -133,6 +133,7 @@ What it adds to the copy drills:
 
 Details that matter:
 
+- **A real drill PR carries the ledger line** `Not a defect: ...` ([problems.md](problems.md#the-ledger)), like every pull request, so the check `defects` does not stop it before the reviewer looks.
 - **Opened as the author account.** A PR opened with the workflow's own token does not start `ai-review`. The drill uses the `FACTORY_MERGE_TOKEN` secret ([factory-secrets.md](../ops/factory-secrets.md)), which belongs to the account whose PRs the reviewer handles. Without the secret the real-PR part reports "did not run"; the copy drills still run. Reading the `ai-review` commit status falls back to the workflow's own token, because the author token is not allowed to read commit statuses in private dim-forge (found by the first real run, 2026-12-22).
 - **The reviewer is still not told.** Branch names are neutral (`integration/...`, `claude/housekeeping-...`), the PR carries no drill label, and the throwaway base has the drill's own files removed. The "[fire drill]" title and the explaining comment are added only when the PR is closed.
 - **Nothing reaches Sergey as work.** The dashboard hides decision cards for PRs whose base is `integration/...` (`dashboard/server/decisions.ts`), and the digest and the weekly review count only PRs into `main`.

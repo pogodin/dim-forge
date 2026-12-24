@@ -1,4 +1,4 @@
-<!-- spec: covers=factory/testing/**,.github/workflows/test-keeper.yml,.github/workflows/proof.yml,.github/workflows/product-trial.yml -->
+<!-- spec: covers=factory/testing/**,.github/workflows/random-tests.yml,.github/workflows/mutation.yml,.github/workflows/test-keeper.yml,.github/workflows/proof.yml,.github/workflows/product-trial.yml -->
 # Testing tools that products call
 
 Why they exist: [testing across the development cycle](../docs/design/product-testing-framework.md), accepted by Sergey on 2026-12-23. Products run these files from here instead of copying them, always in the version on `main`.
@@ -9,17 +9,19 @@ Why they exist: [testing across the development cycle](../docs/design/product-te
 | [play.mjs](testing/play.mjs) | Plays Maestro scenario files in a browser | `scripts/flows/run.sh`, which also starts the app |
 | [proof.yml](../.github/workflows/proof.yml) | New and edited breaks on a pull request, all of them at night | called from the product's workflow |
 | [test-keeper.yml](../.github/workflows/test-keeper.yml) | The weekly [test keeper](../.claude/skills/test-keeper/SKILL.md): 15 new breaks, a report, a pull request with missing tests | called from the product's workflow |
+| [random-tests.yml](../.github/workflows/random-tests.yml) | Every night, the product's random tests with new seeds | called from the product's workflow |
+| [mutation.yml](../.github/workflows/mutation.yml) | Every week, the share of small changes in the logic that the tests notice | called from the product's workflow |
 
 ```mermaid
 flowchart LR
   subgraph F["dim-forge"]
     T["proof.mjs, play.mjs"]
-    W["proof.yml, test-keeper.yml"]
+    W["proof.yml, test-keeper.yml,<br/>random-tests.yml, mutation.yml"]
     S["skill: test-keeper"]
   end
   subgraph P["product"]
     M["spec/proof, spec/scenarios"]
-    N["npm run proof<br/>npm run test:e2e:flows"]
+    N["npm run proof, test:e2e:flows,<br/>test:random, test:mutation"]
     C["short workflows:<br/>when to run"]
   end
   C --> W --> N --> T --> M
@@ -33,6 +35,8 @@ flowchart LR
 - `spec/features/*.md` with rules written as `**AB-1 (Must)**`, the proof map in `spec/proof/*.yaml`, scenarios in `spec/scenarios/flows/*.yaml`.
 - `scripts/flows/run.sh [NAME...]`: builds the app, starts it on the ports in `FLOW_API_PORT` and `FLOW_APP_PORT`, and calls `play.mjs`. `scripts/flows/device-only.json` lists the flows that only a phone can play, each with a reason.
 - Tests of rule tables (`spec/scenarios/rules/*.json`), if it has any, run by `src/domain/specRules.test.ts`.
+- For random tests: `npm run test:random`, Vitest tests that take their seeds from `RANDOM_FROM` and `RANDOM_COUNT` and have the seed in their name.
+- For the mutation score: `npm run test:mutation`, which writes `reports/mutation/mutation.json` (Stryker's `json` reporter), and a floor in the call.
 - For the keeper: the secret `CLAUDE_CODE_OAUTH_TOKEN`, and `FACTORY_MERGE_TOKEN` as a secret or in the environment `factory`. The product's workflow names both under `secrets:`. Without the name a called workflow gets no key, not even one that is in the environment ([actions/runner#4453](https://github.com/actions/runner/issues/4453)). `FACTORY_AGENTS=off` stops it.
 
 ## The proof map
@@ -63,6 +67,16 @@ HI-4:
 1. One case for each part of the rule that can break on its own. Write it as a statement about the app.
 2. Choose a break that a real change could make and that leaves the rest of the app working. `find` must occur exactly once in the file. A break that stops the app from starting is refused. So is one that makes the code loop forever: a run is stopped after 5 minutes.
 3. Run `npm run proof -- RULE`. `NOT PROVEN ... still passes` means that the test is too weak, or that the break changes nothing a user could notice. Find out which before changing either.
+
+## Random tests
+
+A pull request always plays the same seeds, so it never fails by chance. The other side: a rare order of events stays hidden for ever. One data-loss bug of 24 December 2026 needed seed 111, and the tests stopped at 100. So each night plays up to a thousand seeds that belong to that day alone. A failure opens one issue labelled `random-tests` with the failing seeds; the same command replays them on any computer.
+
+## Mutation score
+
+A tool changes the logic in every small way it knows, one change at a time, and counts how many changes the tests notice. The changes are the same each week, so weeks can be compared, unlike the keeper's breaks, which are chosen anew. The report is one open issue labelled `mutation`: files with the most gaps come first. Below the floor it is also a `problem`. The floor only goes up; lowering it is a weakened check. Screens are left out: there the tool mostly changes styling.
+
+The [test keeper](../.claude/skills/test-keeper/SKILL.md) stays, to find gaps on screens and in wiring. Its "N of 15" is a list of gaps, not a score: 15 chosen breaks are too few to compare two weeks.
 
 ## Rules of the browser player
 

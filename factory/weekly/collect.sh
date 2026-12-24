@@ -26,6 +26,7 @@ pick() { # repo, jq condition on one item -> [{repo, number, title, summary, cre
     created_at, closed_at, labels: [.labels[].name]}]"
 }
 
+ledger="$(dirname "${BASH_SOURCE[0]}")/../scripts/defects.py"   # who found each defect: factory/problems.md
 out='{}'
 issue='.pull_request == null'
 for repo in $REPOS; do
@@ -46,10 +47,13 @@ for repo in $REPOS; do
   waiting=$(pick "$repo" 'any(.labels[]; .name == "needs-decision")' <<<"$open")
   pnew=$(pick "$repo" "$issue and .created_at >= \$since" <<<"$problems")
   pclosed=$(pick "$repo" "$issue and (.closed_at // \"\") >= \$since" <<<"$problems")
+  by=$(jq --arg since "$since" '[.[] | select(.pull_request == null and .created_at >= $since) | select(any(.labels[]; .name == "test-keeper" or .name == "proof-map" or .name == "mutation") | not)]' <<<"$problems" | python3 "$ledger" count)
+  score=$(list "repos/$repo/issues" -f state=all -f labels=mutation | jq --arg repo "$repo" --arg since "$since" '[.[] | select(.pull_request == null and .created_at >= $since)] | sort_by(.created_at) | reverse | .[:1]
+    | map({repo: $repo} + ((.title | capture("(?<percent>[0-9.]+)% \\((?<noticed>[0-9]+) of (?<total>[0-9]+)\\), floor (?<floor>[0-9.]+)%") | map_values(tonumber)) // {did_not_run: true}))')
   popen=$(pick "$repo" "$issue and .state == \"open\"" <<<"$problems")
-  out=$(jq --argjson unread "$unread" --slurpfile merged <(echo "$merged") --argjson waiting "$waiting" --argjson needs "$needs" \
+  out=$(jq --argjson by "$by" --argjson score "$score" --argjson unread "$unread" --slurpfile merged <(echo "$merged") --argjson waiting "$waiting" --argjson needs "$needs" \
     --argjson pnew "$pnew" --argjson pclosed "$pclosed" --argjson popen "$popen" --argjson ideas "$ideas" --argjson kaizen "$kaizen" '
-    .merged += $merged[0] | .waiting_for_decision += $waiting | .waiting_for_sergey += $needs
+    .by += [$by] | .score += $score | .merged += $merged[0] | .waiting_for_decision += $waiting | .waiting_for_sergey += $needs
     | .problems_found += $pnew | .problems_fixed += $pclosed | .problems_open += $popen
     | .ideas += $ideas | .kaizen_open += $kaizen | .pull_requests_not_read += $unread' <<<"$out")
 done
@@ -71,6 +75,8 @@ jq --arg since "$since" --argjson days "$days" '
        problems_fixed: (.problems_fixed // [] | length),
        problems_open: (.problems_open // [] | length),
        escaped_defects: ([(.problems_found // [])[] | select(.labels | index("problem:product-bug"))] | length),
+       defects_by_finder: (reduce ((.by // [])[] | to_entries[]) as $e ({}; .[$e.key] += $e.value)),
+       mutation_score: (.score // []),
        factory_gaps: ([(.problems_found // [])[] | select(.labels | index("problem:factory-gap"))] | length),
        open_ideas: (.ideas // [] | length),
        open_kaizen: (.kaizen_open // [] | length)},

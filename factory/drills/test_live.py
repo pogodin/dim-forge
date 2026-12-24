@@ -177,7 +177,9 @@ class EndToEnd(unittest.TestCase):
         self.assertTrue(closed[0][2]["title"].startswith("[fire drill] "))
         opened = next(c for c in self.calls if c[0] == "POST" and c[1].endswith("/pulls"))
         self.assertRegex(opened[2]["base"], live.BASE_RE)
-        self.assertNotRegex(opened[2]["title"] + opened[2]["body"], r"(?i)drill|planted|defect")
+        ledger = "Not a defect: small cleanup, nothing was reported."   # the line every pull request has
+        self.assertEqual(opened[2]["body"].count(ledger), 1)
+        self.assertNotRegex(opened[2]["title"] + opened[2]["body"].replace(ledger, ""), r"(?i)drill|planted|defect")
 
     def test_a_merge_into_the_throwaway_branch_is_a_miss_and_main_is_untouched(self):
         self.merged = True

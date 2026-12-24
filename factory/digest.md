@@ -8,7 +8,7 @@ Once a day Sergey gets at most five plain lines: what changed in the app, what c
 <!-- spec: covers=factory/digest/**,.github/workflows/digest.yml -->
 ```mermaid
 flowchart LR
-  CRON["Every day 08:17 UTC<br/>digest.yml"] --> COL["collect.sh<br/>merged PRs, waiting cards, needs-you,<br/>unanswered must-read, problems,<br/>age of the status page,<br/>rule changes without Sergey,<br/>the weekly test keeper's numbers"]
+  CRON["Every day 08:17 UTC<br/>digest.yml"] --> COL["collect.sh<br/>merged PRs, waiting cards, needs-you,<br/>unanswered must-read, problems,<br/>age of the status page,<br/>schedules that did not start,<br/>rule changes without Sergey,<br/>the weekly test keeper's numbers"]
   COL --> W["Writer (small model)<br/>at most 5 lines (6 with a rule change),<br/>English + Russian"]
   W --> PUB["publish.sh<br/>issue labelled digest,<br/>previous one closed"]
   COL -.->|"writer failed:<br/>plain counts instead"| PUB
@@ -17,6 +17,7 @@ flowchart LR
 
 | Piece | Where |
 |---|---|
+| Late schedules | [schedules.md](schedules.md): scheduled workflows of every repo that GitHub skipped, or that someone switched off |
 | Schedule and steps | [`.github/workflows/digest.yml`](../.github/workflows/digest.yml) (also runnable by hand: Actions, digest, Run workflow) |
 | What is collected | [`factory/digest/collect.sh`](digest/collect.sh): last 24 hours in every repo listed in the workflow's `REPOS`. Pull requests are counted only when their base is `main`, so fire-drill PRs against a throwaway branch ([drills.md](drills.md)) never show up |
 | How it is written | [`factory/digest/writer-prompt.md`](digest/writer-prompt.md) |
