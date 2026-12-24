@@ -1,13 +1,14 @@
 name: conflicts
 # Tells the author agent when a pull request starts to conflict with main: factory/conflicts.md in dim-forge.
 # No AI. The pull request's code is never checked out: pull_request_target runs this file and the
-# script from main. Keep this file identical in every factory repository.
+# script from main. Products call this file: `uses: pogodin/dim-forge/.github/workflows/conflicts.yml@main`.
 on:
   push:
     branches: [main]
   pull_request_target:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
+  workflow_call:
 
 # Every run looks at all open pull requests, so only the newest waiting run matters.
 concurrency: { group: conflicts, cancel-in-progress: false }
@@ -23,12 +24,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-        with: { ref: main, persist-credentials: false }
+      - run: git clone -q --depth 1 https://github.com/pogodin/dim-forge "$RUNNER_TEMP/factory"
       - name: Look at every open pull request
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
           sleep 10   # give GitHub a moment to start working out the conflicts
-          python3 .github/conflicts/watch.py
+          python3 "$RUNNER_TEMP/factory/.github/conflicts/watch.py"

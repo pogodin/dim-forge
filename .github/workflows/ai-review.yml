@@ -14,13 +14,24 @@ name: ai-review
 # weaken its own reviewer. The PR's code is checked out into pr-head/ for reading only;
 # nothing from it is executed here.
 #
-# Keep this file identical in pogodin/dim-forge and pogodin/gym-tracker
-# (source of truth: dim-forge). Repo-specific bits live in env below and in
-# .github/ai-review/reviewer-prompt.md.
+# One reviewer for every product. dim-forge starts it with its own pull_request_target. A product's own
+# .github/workflows/ai-review.yml has the same trigger and only calls this file:
+#   uses: pogodin/dim-forge/.github/workflows/ai-review.yml@main
+# The scripts and the instructions always come from dim-forge's main. A product keeps two files of its own, read from its
+# main: .github/ai-review/trust-core.txt (always goes to Sergey) and .github/ai-review/reviewer-notes.md (what to look at there).
+# How to connect a product: factory/review-policy.md, "Setup".
 
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review, labeled]
+  workflow_call:
+    inputs:
+      post_merge_dispatch: { type: string, default: '', description: 'see POST_MERGE_DISPATCH below' }
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: { required: true }
+      # Not passed by the caller: they come from the environment `factory` of the repository under review.
+      FACTORY_MERGE_TOKEN: { required: false }
+      DECISION_SIGNING_KEY: { required: false }
 
 concurrency:
   # Unrelated label events get their own group, so they never cancel a running review.
@@ -37,13 +48,13 @@ permissions:
   id-token: write        # required by claude-code-action
 
 env:
+  FACTORY: https://github.com/pogodin/dim-forge
   OWNER_LOGIN: pogodin                    # PRs from this account's branches (and Dependabot's) are handled
   REVIEW_MODEL: claude-sonnet-5-5         # different model from the authors: two opinions, not one
   MAX_REVIEW_ROUNDS: '3'                  # after this many "changes" rounds, Sergey settles it
-  # Paths that always need Sergey, whatever the AI says (regex on changed file paths).
   # Workflows to dispatch after a merge (merges made with GITHUB_TOKEN do not fire push events).
   # Format: "workflow-file:path-regex" separated by spaces.
-  POST_MERGE_DISPATCH: 'deploy-dashboard.yml:^(dashboard/|factory/status\.json|docs/design/)'
+  POST_MERGE_DISPATCH: ${{ inputs.post_merge_dispatch || 'deploy-dashboard.yml:^(dashboard/|factory/status\.json|docs/design/)' }}
 
 jobs:
   review:
@@ -76,6 +87,9 @@ jobs:
             done
           fi
 
+      - name: The reviewer's scripts and instructions (dim-forge main)
+        run: git clone -q --depth 1 "$FACTORY" "$RUNNER_TEMP/factory"
+
       - name: Check out main (trusted)
         uses: actions/checkout@v7
         with:
@@ -93,6 +107,7 @@ jobs:
         run: |
           # What goes to Sergey is decided by what the change does (escalate.py, from main), never by PR text.
           # The PR's commits are only read through git here, never executed.
+          ai_review="$RUNNER_TEMP/factory/.github/ai-review"
           git fetch -q --no-tags origin "+$HEAD_SHA:refs/remotes/pr/head"
           python3 -c 'import yaml' 2>/dev/null || pip install -q --user pyyaml==6.0.2   # without it every workflow change escalates
           labels=$(gh api repos/$REPO/issues/$PR/labels --jq '[.[].name]|join(",")')
@@ -110,12 +125,12 @@ jobs:
                 repos+=(--repo "${other#*/}=$RUNNER_TEMP/${other#*/}")
               fi
             done
-            proof_json=$(python3 .github/ai-review/prove_rules.py --candidate "$RUNNER_TEMP/candidate.py" \
-              --corpus .github/ai-review/escalation-corpus.json --trust-core .github/ai-review/trust-core.txt "${repos[@]}") && proof=pass || proof=fail
+            proof_json=$(python3 "$ai_review/prove_rules.py" --candidate "$RUNNER_TEMP/candidate.py" \
+              --corpus "$ai_review/escalation-corpus.json" --trust-core .github/ai-review/trust-core.txt "${repos[@]}") && proof=pass || proof=fail
             echo "$proof_json" | jq .
             { echo "## Proof for the rule change: $proof"; jq -r '"- \(.cases) past decisions, \(.invariants) invariants", (.failures[]?, .skipped[]? | "- " + .)' <<<"$proof_json"; } >> "$GITHUB_STEP_SUMMARY"
           fi
-          result=$(python3 .github/ai-review/escalate.py --git-dir . --base "origin/$BASE_REF" --head refs/remotes/pr/head \
+          result=$(python3 "$ai_review/escalate.py" --git-dir . --base "origin/$BASE_REF" --head refs/remotes/pr/head \
             --trust-core .github/ai-review/trust-core.txt --labels "$labels" --rules-proof "$proof")
           echo "$result" | jq .
           reason=$(jq -r 'if .to_sergey then (.reasons | join("; ")) else "" end' <<<"$result")
@@ -129,7 +144,11 @@ jobs:
 
       - name: Before/after pictures of the changed screens
         id: shots
-        run: bash .github/ai-review/get-shots.sh ui-pictures
+        run: bash "$RUNNER_TEMP/factory/.github/ai-review/get-shots.sh" ui-pictures
+
+      - name: The reviewer's instructions, then this repository's notes
+        run: |
+          cat "$RUNNER_TEMP/factory/.github/ai-review/reviewer-prompt.md" .github/ai-review/reviewer-notes.md > "$RUNNER_TEMP/reviewer-prompt.md"
 
       - name: AI review
         id: ai
@@ -158,7 +177,7 @@ jobs:
           claude_args: |
             --model ${{ env.REVIEW_MODEL }}
             --add-dir pr-head
-            --append-system-prompt-file .github/ai-review/reviewer-prompt.md
+            --append-system-prompt-file ${{ runner.temp }}/reviewer-prompt.md
             --allowedTools "Read,Grep,Glob,Bash(gh pr diff:*),Bash(gh pr view:*)"
             --json-schema '{"type":"object","required":["verdict","summary","summary_ru","findings","missing_pictures"],"properties":{"verdict":{"enum":["approve","changes","escalate"]},"summary":{"type":"string"},"summary_ru":{"type":"string"},"missing_pictures":{"type":"boolean"},"findings":{"type":"array","items":{"type":"object","required":["severity","text"],"properties":{"severity":{"enum":["blocker","major","minor"]},"file":{"type":"string"},"line":{"type":"integer"},"text":{"type":"string"}}}},"decision":{"type":"object","properties":{"title":{"type":"string"},"problem":{"type":"string"},"solution":{"type":"string"},"benefits":{"type":"string"},"recommendation":{"type":"string"},"problem_ru":{"type":"string"},"solution_ru":{"type":"string"},"benefits_ru":{"type":"string"},"recommendation_ru":{"type":"string"},"before":{"type":"string"},"after":{"type":"string"},"tradeoffs":{"type":"string"},"alternatives":{"type":"string"},"title_ru":{"type":"string"},"before_ru":{"type":"string"},"after_ru":{"type":"string"},"tradeoffs_ru":{"type":"string"},"alternatives_ru":{"type":"string"},"ui_changes":{"type":"array","items":{"type":"object","required":["screen","title_ru","text","text_ru"],"properties":{"screen":{"type":"string"},"title_ru":{"type":"string"},"text":{"type":"string"},"text_ru":{"type":"string"}}}},"kind":{"enum":["architecture","ui","spec","cost","security","factory-rules","dispute","other"]}}}}}'
 
@@ -169,7 +188,7 @@ jobs:
           RESULT: ${{ steps.ai.outputs.structured_output }}
           SCREENS: ${{ steps.shots.outputs.screens }}
           ROUNDS: ${{ steps.pre.outputs.rounds }}
-        run: bash .github/ai-review/captions.sh
+        run: bash "$RUNNER_TEMP/factory/.github/ai-review/captions.sh"
 
       - name: Describe the screens the review left out
         id: describe
@@ -200,7 +219,7 @@ jobs:
           EXTRA: ${{ steps.describe.outputs.structured_output }}
           SCREENS: ${{ steps.shots.outputs.screens }}
           ROUNDS: ${{ steps.pre.outputs.rounds }}
-        run: bash .github/ai-review/captions.sh
+        run: bash "$RUNNER_TEMP/factory/.github/ai-review/captions.sh"
 
       - name: Act on the verdict
         # Runs even if the reviewer step failed, so the PR status says "error" instead of staying pending.
@@ -214,9 +233,9 @@ jobs:
           RULES_CHANGED: ${{ steps.pre.outputs.rules_changed }}   # proven rule change: labelled for the digest
           ROUNDS: ${{ steps.pre.outputs.rounds }}
           MERGE_TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN || github.token }}
-          # Only this step (main's act.sh) sees the key, never the reviewer or the PR's code.
+          # Only this step (dim-forge main's act.sh) sees the key, never the reviewer or the PR's code.
           DECISION_SIGNING_KEY: ${{ secrets.DECISION_SIGNING_KEY }}
-        run: bash .github/ai-review/act.sh review
+        run: bash "$RUNNER_TEMP/factory/.github/ai-review/act.sh" review
 
   approved:
     # Sergey's approval of an escalated PR (dashboard button or the label on GitHub).
@@ -237,4 +256,5 @@ jobs:
       DECISION_SIGNING_KEY: ${{ secrets.DECISION_SIGNING_KEY }}
     steps:
       - uses: actions/checkout@v7
-      - run: bash .github/ai-review/act.sh approved
+      - run: git clone -q --depth 1 "$FACTORY" "$RUNNER_TEMP/factory"
+      - run: bash "$RUNNER_TEMP/factory/.github/ai-review/act.sh" approved

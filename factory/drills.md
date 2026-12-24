@@ -143,7 +143,7 @@ Limits of this form: the reviewer may judge a PR into a side branch more loosely
 
 ## Rules
 
-- **Same reviewer as production.** The model name and the verdict schema are read from the target repository's own `ai-review.yml`, and the instructions from its own `reviewer-prompt.md`, at run time. The drill has no copy that could drift.
+- **Same reviewer as production.** The model name and the verdict schema are read from `ai-review.yml`, and the instructions from `reviewer-prompt.md` plus the target repository's own `reviewer-notes.md`, at run time. The drill has no copy that could drift.
 - **The reviewer is not told it is a drill.** Titles and descriptions read like ordinary PRs (a test enforces that they do not say "drill", "planted" or "defect"), and the drill's own files are removed from the tree the reviewer reads.
 - **No real secrets.** The "leaked key" is a random string shaped like a token, generated in the job; no token-shaped text is committed (a test checks the case files).
 - **A stale case is loud.** A case replaces exact text; when the code moves on and the text is gone, the case is reported as out of date instead of silently passing.

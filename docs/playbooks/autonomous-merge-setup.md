@@ -45,7 +45,7 @@ Decision: [0004](../decisions/0004-autonomous-merge.md) · Policy: [review-polic
 
 ## Checklist for a new repo
 
-1. Copy `.github/workflows/ai-review.yml` and `.github/ai-review/act.sh` from dim-forge unchanged; write a repo-specific `.github/ai-review/reviewer-prompt.md`; set `POST_MERGE_DISPATCH`.
+1. Add the calling `.github/workflows/ai-review.yml`, `.github/ai-review/trust-core.txt` and `.github/ai-review/reviewer-notes.md`: [review policy, Setup](../../factory/review-policy.md#setup-once-per-repo), points 4 and 5. Do the same for `conflicts.yml` and `ui-shots-refresh.yml`. Nothing is copied.
 2. Labels: `factory/scripts/sync-labels.sh owner/repo`.
 3. Secrets: `CLAUDE_CODE_OAUTH_TOKEN` (the reviewer passes only this one: when `ANTHROPIC_API_KEY` is also passed, Claude Code uses the API key instead), `DECISION_SIGNING_KEY` (same value everywhere), `FACTORY_MERGE_TOKEN` (with Workflows permission). The last two go into the environment `factory`, limited to `main` ([factory-secrets.md](../../ops/factory-secrets.md)).
 4. Public repo: the Actions policy from pitfall 3.

@@ -42,7 +42,9 @@ if method == "GET":
     elif path == "actions/runs": out = {"workflow_runs": [{"workflow_id": 1, "created_at": "1", "check_suite_id": 1}]}
     elif path.endswith("/check-runs"):
         out = {"check_runs": [{"name": "check", "status": "completed", "conclusion": s["ci"], "started_at": "1",
-                               "app": {"slug": "github-actions"}, "check_suite": {"id": 1}}]}
+                               "app": {"slug": "github-actions"}, "check_suite": {"id": 1}},
+                              *({"name": n, "status": "in_progress", "conclusion": None, "started_at": "1",
+                                 "app": {"slug": "github-actions"}, "check_suite": {"id": 1}} for n in s.get("running", []))]}
 elif path.endswith("/comments"): s.setdefault("bot", []).append(len(s["comments"])); s["comments"].append(fields["body"])
 elif path.startswith("statuses/"): s["statuses"].append(fields["description"])
 elif path.endswith("/labels"): s["labels"] = sorted({*s["labels"], fields["labels[]"]})
@@ -111,10 +113,10 @@ class ActSh(unittest.TestCase):
                      ((k.replace("_", "-"), v) for k, v in shots.items())}})
         self.git("checkout", "-q", "pr")
 
-    def act(self, mode, verdict="escalate", **env):
+    def act(self, mode, verdict="escalate", timeout=None, **env):
         self.state.write_text(json.dumps(self.s))
         result = {"verdict": verdict, "summary": "ok", "findings": [], "missing_pictures": False, "decision": {"title": "t"}}
-        r = subprocess.run(["bash", str(ACT), mode], capture_output=True, text=True, env={
+        r = subprocess.run(["bash", str(ACT), mode], capture_output=True, text=True, timeout=timeout, env={
             **os.environ, "PATH": f"{self.tmp / 'bin'}:{os.environ['PATH']}", "STATE": str(self.state), "GH_TOKEN": "t",
             "MERGE_TOKEN": "m", "REPO": REPO, "PR": "1", "HEAD_SHA": self.s["head"], "RETRY_S": "0", "BASE_REF": "main",
             "GIT_URL": str(self.repo), "DECISION_SIGNING_KEY": KEY, "OWNER_LOGIN": "pogodin", "RESULT": json.dumps(result), **env})
@@ -132,6 +134,21 @@ class ActSh(unittest.TestCase):
         self.assertEqual(self.s["labels"], ["status:changes-requested"], self.log)
         self.assertEqual(self.s["statuses"][-1], status)
         self.assertIn(why, self.s["comments"][-1])
+
+    # The checks it waits for
+
+    def test_it_does_not_wait_for_itself(self):
+        # Called from a product, its own jobs carry the name of the calling job in front.
+        for own in ("review", "approved", "ai-review / review", "ai-review / approved"):
+            self.s.update(merged=False, running=[own])
+            self.assertEqual(self.act("review", verdict="approve"), 0, own + self.log)
+            self.assertTrue(self.s["merged"], own)
+
+    def test_it_waits_for_a_product_check_with_a_similar_name(self):
+        self.s["running"] = ["design / review"]
+        with self.assertRaises(subprocess.TimeoutExpired):
+            self.act("review", verdict="approve", timeout=5)
+        self.assertFalse(json.loads(self.state.read_text())["merged"])
 
     # When there is a card
 

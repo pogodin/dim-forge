@@ -7,7 +7,7 @@ declared:   # practice: a file in the product, and text outside comments that mu
   P-7: { path: .github/workflows/secret-scan.yml, contains: "pogodin/dim-forge/.github/workflows/secret-scan.yml@main" }
   P-8: { path: src/data/migrations.lock.test.ts, contains: "toEqual(LOCKED)" }
   P-9: { path: src/sync/versions.test.ts, contains: "two app versions on one account" }
-  P-11: { path: .github/workflows/ai-review.yml, contains: "get-shots.sh ui-pictures" }
-  P-12: { path: .github/workflows/conflicts.yml, contains: ".github/conflicts/watch.py" }
+  P-11: { path: .github/workflows/ai-review.yml, contains: "pogodin/dim-forge/.github/workflows/ai-review.yml@main" }
+  P-12: { path: .github/workflows/conflicts.yml, contains: "pogodin/dim-forge/.github/workflows/conflicts.yml@main" }
   P-13: { path: .github/workflows/proof.yml, contains: "pogodin/dim-forge/.github/workflows/proof.yml@main" }
   P-14: { path: vitest.config.ts, contains: "thresholds:" }
