@@ -9,7 +9,7 @@
 // The head's config drives both versions, so both show the same demo data. If a screen can't be reached that way
 // in the base (a button was renamed), the base's own config is tried; if that fails too, the screen is new.
 //
-// Keep this file identical in every factory repository (source of truth: dim-forge factory/ui-shots/).
+// It lives only here. Products get it through the shared ui-shots workflow; `playwright` is the product's own.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

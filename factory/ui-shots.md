@@ -50,7 +50,7 @@ After re-running the check, re-run the `review` job too. A push does both.
 
 ## Adding it to a product
 
-1. Copy `ui-shots.mjs` and `ui-shots.yml` unchanged, except the `env` block of the workflow.
+1. Copy no tool. Add `.github/workflows/ui-shots.yml` with the same `pull_request` trigger and one job **named `ui-shots`** (`get-shots.sh` finds the checks by that name), permissions `contents: write` and `pull-requests: read`, and `uses: pogodin/dim-forge/.github/workflows/ui-shots.yml@main`. Its four inputs say where the app and the screens config are and which files count. Example: [gym-tracker](https://github.com/pogodin/gym-tracker/blob/main/.github/workflows/ui-shots.yml). The app needs `playwright` in its own `package.json`.
 2. Write the screens config: `viewport`, `serve(dir, port)` (how to start the app), `screens` (`name`, `title`, `open(page, url)`; `open` may return an element to photograph only that part), and optionally `prepare(baseDir, headDir)`.
 3. Add the product's interface files to `INTERFACE` in `dashboard/server/shots.ts`, so that the card can say when pictures are missing.
 4. Test it on two copies of the same version: it must report 0 changed. Anything else is chance in the demo data.
