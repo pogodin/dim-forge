@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "pr": 149,
+  "sha": "a3f4806779515b9166143aedf3d8cb7f443a51ac",
+  "unchanged": 13,
+  "screens": [
+    {
+      "name": "work-phone",
+      "title": "In progress, live, phone",
+      "share": 0.44445,
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.0358,
+          "w": 1,
+          "h": 0.9642
+        },
+        {
+          "x": 0.7818,
+          "y": 0.0889,
+          "w": 0.1823,
+          "h": 0.0663
+        }
+      ],
+      "before": {
+        "file": "work-phone-before.png",
+        "width": 362,
+        "height": 754
+      },
+      "after": {
+        "file": "work-phone-after.png",
+        "width": 362,
+        "height": 512
+      }
+    },
+    {
+      "name": "work",
+      "title": "In progress, live",
+      "share": 0.04,
+      "regions": [
+        {
+          "x": 0.3476,
+          "y": 0.0111,
+          "w": 0.6062,
+          "h": 0.0199
+        },
+        {
+          "x": 0.0325,
+          "y": 0.0392,
+          "w": 0.9349,
+          "h": 0.1414
+        },
+        {
+          "x": 0.8545,
+          "y": 0.0392,
+          "w": 0.113,
+          "h": 0.0152
+        },
+        {
+          "x": 0.0325,
+          "y": 0.1841,
+          "w": 0.9349,
+          "h": 0.062
+        }
+      ],
+      "before": {
+        "file": "work-before.png",
+        "width": 584,
+        "height": 1711
+      },
+      "after": {
+        "file": "work-after.png",
+        "width": 584,
+        "height": 1711
+      }
+    },
+    {
+      "name": "work-empty",
+      "title": "In progress, nothing open",
+      "share": 0.02693,
+      "regions": [
+        {
+          "x": 0.3476,
+          "y": 0.0111,
+          "w": 0.6062,
+          "h": 0.0199
+        },
+        {
+          "x": 0.0325,
+          "y": 0.0345,
+          "w": 0.9349,
+          "h": 0.1461
+        },
+        {
+          "x": 0.8545,
+          "y": 0.0392,
+          "w": 0.113,
+          "h": 0.0152
+        },
+        {
+          "x": 0.0325,
+          "y": 0.1841,
+          "w": 0.9349,
+          "h": 0.062
+        }
+      ],
+      "before": {
+        "file": "work-empty-before.png",
+        "width": 584,
+        "height": 1711
+      },
+      "after": {
+        "file": "work-empty-after.png",
+        "width": 584,
+        "height": 1711
+      }
+    }
+  ]
+}
