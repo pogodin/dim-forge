@@ -8,7 +8,7 @@ Once a day Sergey gets at most five plain lines: what changed in the app, what c
 <!-- spec: covers=factory/digest/**,.github/workflows/digest.yml -->
 ```mermaid
 flowchart LR
-  CRON["Every day 08:17 UTC<br/>digest.yml"] --> COL["collect.sh<br/>merged PRs, waiting cards, needs-you,<br/>unanswered must-read, problems,<br/>rule changes without Sergey,<br/>the weekly test keeper's numbers"]
+  CRON["Every day 08:17 UTC<br/>digest.yml"] --> COL["collect.sh<br/>merged PRs, waiting cards, needs-you,<br/>unanswered must-read, problems,<br/>age of the status page,<br/>rule changes without Sergey,<br/>the weekly test keeper's numbers"]
   COL --> W["Writer (small model)<br/>at most 5 lines (6 with a rule change),<br/>English + Russian"]
   W --> PUB["publish.sh<br/>issue labelled digest,<br/>previous one closed"]
   COL -.->|"writer failed:<br/>plain counts instead"| PUB
