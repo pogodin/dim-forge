@@ -1,0 +1,9 @@
+{
+  "name": "factory-testing",
+  "description": "Testing tools shared by all products. In a product they use the product's own yaml and playwright.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": { "test": "node --test" },
+  "devDependencies": { "yaml": "2.9.1" }
+}

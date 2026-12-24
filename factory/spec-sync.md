@@ -55,7 +55,7 @@ A stale item fails rather than warns on purpose. A warning leaves the decision t
 
 ## Link 3: execute
 
-Rules carry IDs, scenarios and tests cite them, and CI fails on a rule with no check or a check citing no rule. This lives in the product repositories, where the rules are: gym-tracker has it as `scripts/spec-trace.mjs` and `docs/spec-trace.md`. In this repository the executable part of the spec is small: the unit tests of the factory scripts and of the dashboard.
+Rules carry IDs, scenarios and tests cite them, and CI fails on a rule with no check or a check citing no rule. This lives in the product repositories, where the rules are: each product has a [proof map](testing.md), which also names a planted break that the test of each rule must notice. In this repository the executable part of the spec is small: the unit tests of the factory scripts, of the shared testing tools and of the dashboard.
 
 ## Link 4: audit
 

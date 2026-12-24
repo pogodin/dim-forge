@@ -20,6 +20,11 @@ jobs:
           python3 -m unittest discover -s factory/scripts -p 'test_*.py'
           python3 -m unittest discover -s factory/drills -p 'test_*.py'
           python3 -m unittest discover -s factory/scout -p 'test_*.py'
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: factory/testing/package-lock.json }
+      - name: Tests for the testing tools that products call
+        run: npm ci && npm test
+        working-directory: factory/testing
       - name: Generated blocks are up to date
         run: python3 factory/scripts/spec_generate.py --check
       - name: Spec items follow the code they describe

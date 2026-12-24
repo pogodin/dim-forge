@@ -13,6 +13,8 @@ dashboard/ui-shots.screens.mjs
 dashboard/server/decisions.ts
 dashboard/functions/api/decide.ts
 dashboard/functions/api/decisions.ts
+factory/testing/keeper/**
+.github/workflows/test-keeper.yml
 CLAUDE.md
 **/CLAUDE.md
 .claude/skills/**

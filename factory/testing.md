@@ -1,0 +1,80 @@
+<!-- spec: covers=factory/testing/**,.github/workflows/test-keeper.yml,.github/workflows/proof.yml -->
+# Testing tools that products call
+
+Why they exist: [testing across the development cycle](../docs/design/product-testing-framework.md), accepted by Sergey on 2026-12-23. Products run these files from here instead of copying them, always in the version on `main`.
+
+| Tool | What it does | How a product runs it |
+|---|---|---|
+| [proof.mjs](testing/proof.mjs) | Plants the breaks of the proof map in a copy of the app and checks that the named test notices each one | `npm run proof`; `--check` in `npm test` |
+| [play.mjs](testing/play.mjs) | Plays Maestro scenario files in a browser | `scripts/flows/run.sh`, which also starts the app |
+| [proof.yml](../.github/workflows/proof.yml) | New and edited breaks on a pull request, all of them at night | called from the product's workflow |
+| [test-keeper.yml](../.github/workflows/test-keeper.yml) | The weekly [test keeper](../.claude/skills/test-keeper/SKILL.md): 15 new breaks, a report, a pull request with missing tests | called from the product's workflow |
+
+```mermaid
+flowchart LR
+  subgraph F["dim-forge"]
+    T["proof.mjs, play.mjs"]
+    W["proof.yml, test-keeper.yml"]
+    S["skill: test-keeper"]
+  end
+  subgraph P["product"]
+    M["spec/proof, spec/scenarios"]
+    N["npm run proof<br/>npm run test:e2e:flows"]
+    C["short workflows:<br/>when to run"]
+  end
+  C --> W --> N --> T --> M
+  S --> W
+```
+
+## What a product provides
+
+- `scripts/factory.sh`: fetches dim-forge into `node_modules/.cache/dim-forge`, where the tools find the product's own `yaml` and `playwright`. Copy it from gym-tracker.
+- npm scripts `proof`, `test`, `lint` and `test:e2e:flows`.
+- `spec/features/*.md` with rules written as `**AB-1 (Must)**`, the proof map in `spec/proof/*.yaml`, scenarios in `spec/scenarios/flows/*.yaml`.
+- `scripts/flows/run.sh [NAME...]`: builds the app, starts it on the ports in `FLOW_API_PORT` and `FLOW_APP_PORT`, and calls `play.mjs`. `scripts/flows/device-only.json` lists the flows that only a phone can play, each with a reason.
+- Tests of rule tables (`spec/scenarios/rules/*.json`), if it has any, run by `src/domain/specRules.test.ts`.
+- For the keeper: the secret `CLAUDE_CODE_OAUTH_TOKEN`, and `FACTORY_MERGE_TOKEN` as a secret or in the environment `factory`. `FACTORY_AGENTS=off` stops it.
+
+## The proof map
+
+```yaml
+HI-4:
+  - case: "A deleted workout leaves the journal."
+    level: flow
+    check: spec/scenarios/flows/deleted-workout-restored-or-gone.yaml
+    break:
+      file: src/ui/screens/History.tsx
+      find: "await run((ctx) => trashWorkout(ctx, w.id));"
+      replace: "void trashWorkout;"
+```
+
+| Level | Proven by | Break |
+|---|---|---|
+| `unit` | a Vitest test: `check` is its file, `test` a part of its name. For a rule table, `check` is the JSON file and `test` the name of the case | yes |
+| `flow` | a scenario, played in the browser | yes |
+| `device`, `release` | a scenario on a virtual phone, or the check of the file people install | no: too slow for each break |
+| `manual` | a person; `reason` says why a machine cannot | no |
+| `gap` | nothing yet; `reason` says why | no |
+
+`--check` fails when a Must rule has no case, a case names a test that does not exist, a flow proves nothing, a test names an unknown rule, or a flow uses a step the browser player does not know.
+
+### Adding or repairing a case
+
+1. One case for each part of the rule that can break on its own. Write it as a statement about the app.
+2. Choose a break that a real change could make and that leaves the rest of the app working. `find` must occur exactly once in the file. A break that stops the app from starting is refused. So is one that makes the code loop forever: a run is stopped after 5 minutes.
+3. Run `npm run proof -- RULE`. `NOT PROVEN ... still passes` means that the test is too weak, or that the break changes nothing a user could notice. Find out which before changing either.
+
+## Rules of the browser player
+
+- It knows a fixed list of steps. An unknown step or selector fails the flow; nothing is skipped silently.
+- A failed flow is played once more. If it passes only then, it is reported as flaky.
+- Android's back button is imitated: Escape when a sheet is open, otherwise one step back in the browser's history.
+- `extendedWaitUntil` waits for 15 seconds at most.
+- `launchApp` waits for the element whose id matches `FLOW_READY_ID`, set by the product's `run.sh`.
+- Set `PW_CHROMIUM` to use a preinstalled Chromium. Pictures of failures go to `flow-failures/`.
+
+## Safety of the keeper
+
+The agent has no write access and no key except the subscription's. A [guard](testing/keeper/path-guard.sh), fetched after the agent has finished, rejects everything but added tests. A separate job that never runs the agent's code checks again and opens the pull request, which is reviewed like any other. The guard and the workflow are in the [trust core](../.github/ai-review/trust-core.txt): changing them needs Sergey.
+
+A change here reaches every product at once. The tools have [their own tests](testing/proof.test.mjs) in CI; before merging a change to one, run a product's `npm run proof` against the branch with `FACTORY_REF=<branch>`.
