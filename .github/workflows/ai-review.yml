@@ -29,7 +29,8 @@ on:
       post_merge_dispatch: { type: string, default: '', description: 'see POST_MERGE_DISPATCH below' }
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: { required: true }
-      # Not passed by the caller: they come from the environment `factory` of the repository under review.
+      # The caller names them; the values come from the environment `factory` of the repository under review.
+      # GitHub gives a called job an environment's key only when the caller names it: actions/runner#4453.
       FACTORY_MERGE_TOKEN: { required: false }
       DECISION_SIGNING_KEY: { required: false }
 

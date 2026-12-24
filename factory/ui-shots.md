@@ -21,7 +21,7 @@ Sergey, 2026-12-22: when two pull requests change the interface and one is merge
 
 - **Somebody pushes** (for example after a conflict): both pictures are taken again, against the current `main`.
 - **Nobody pushes**: after every merge `ui-shots-refresh.yml` looks up which screens it changed. Every open pull request with one of the same screens gets `main` merged in. That is a new commit, so the old card goes away, both pictures are taken again and the review starts over. A comment tells the author agent.
-- Products call `ui-shots-refresh.yml` from dim-forge instead of keeping a copy.
+- Products call `ui-shots-refresh.yml` from dim-forge instead of keeping a copy, and name `FACTORY_MERGE_TOKEN` in the call: without the name it arrives empty.
 - A pull request that conflicts is skipped. Its author merges `main` in, and that push takes the pictures.
 
 Known limits: a pull request that merges within seconds of the other one is not caught, and neither is a change that shows on a screen only together with the other pull request.

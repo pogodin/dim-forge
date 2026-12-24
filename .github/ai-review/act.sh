@@ -97,7 +97,6 @@ sign() { printf '%s' "$REPO#$PR@$1" | openssl dgst -sha256 -hmac "$DECISION_SIGN
 
 # The commit of his newest validly signed approval. Nothing if there is none, or if he sent the PR back after it.
 approved_sha() {
-  [ -n "${DECISION_SIGNING_KEY:-}" ] || return 0
   local sha sig found=""
   while read -r sha sig; do
     if [ "$sha" = back ]; then found=""; elif [ "$sig" = "$(sign "$sha")" ]; then found="$sha"; fi
@@ -173,6 +172,15 @@ back_to_author() { # status-description text
 }
 KEEPS="Author agent: fix it and push. Sergey's approval stays valid if the PR's own added and removed lines are the same after merging \`$BASE_REF\` in and its screens look the same; any other change needs a new decision. If a check only needed another run, re-run it and then the failed job of this workflow."
 
+# Without the key an approval can't be checked, so nothing merges. Seen on 2026-12-24: a product called the reviewer
+# without naming its keys, and it went on without them.
+if [ -z "${DECISION_SIGNING_KEY:-}" ]; then
+  label_rm "decision:approved"
+  status error "Set-up: DECISION_SIGNING_KEY is missing"
+  echo "::error::DECISION_SIGNING_KEY did not reach the reviewer. Not merging. In a product, .github/workflows/ai-review.yml must name it: factory/review-policy.md, Setup."
+  exit 1
+fi
+
 if [ "$mode" = approved ]; then
   desc=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses" --jq '[.[]|select(.context=="ai-review")][0].description // ""')
   if [ "$desc" = "AI review in progress" ] || [ "$desc" = "$WAITING_CARD" ]; then
@@ -187,18 +195,16 @@ if [ "$mode" = approved ]; then
   case "$desc" in
     "Approved by Sergey"|"Approved by Sergey, waiting for checks"|"Approved, merge failed"|"Approved, but checks failed") retry=true ;;
   esac
-  if [ "$desc" != "$NEEDS_SERGEY" ] && { [ "$retry" != true ] || [ -z "${DECISION_SIGNING_KEY:-}" ]; }; then
+  if [ "$desc" != "$NEEDS_SERGEY" ] && [ "$retry" != true ]; then
     echo "::error::decision:approved was added, but the latest AI review of $HEAD_SHA is '$desc', not an escalation. Not merging."
     label_rm "decision:approved"; exit 1
   fi
-  # With DECISION_SIGNING_KEY set, only a dashboard approval counts.
-  if [ -n "${DECISION_SIGNING_KEY:-}" ]; then
-    if [ "$(approved_sha)" != "$HEAD_SHA" ]; then
-      echo "::error::decision:approved has no valid dashboard signature for $HEAD_SHA. Not merging."
-      label_rm "decision:approved"; exit 1
-    fi
-    echo "Dashboard approval signature verified."
+  # Only a dashboard approval counts.
+  if [ "$(approved_sha)" != "$HEAD_SHA" ]; then
+    echo "::error::decision:approved has no valid dashboard signature for $HEAD_SHA. Not merging."
+    label_rm "decision:approved"; exit 1
   fi
+  echo "Dashboard approval signature verified."
   status pending "Approved by Sergey, waiting for checks"
   if ! wait_for_ci; then back_to_author "Approved, but checks failed" "$KEEPS"; exit 1; fi
   # Success goes on before the merge: branch protection may require the ai-review status.
@@ -317,7 +323,7 @@ case "$verdict" in
       done
       printf '\n**Code quality:** %s\n' "$summary"
       [ -n "$findings" ] && printf '\n%s\n' "$findings"
-      printf '\nApprove: the dashboard button (or the `decision:approved` label until signing is on). Send back: a comment with the reason.%s' "$footer"
+      printf '\nApprove: the dashboard button. Send back: a comment with the reason.%s' "$footer"
     } | comment
     # He may have pressed Approve in an open tab while the checks were running.
     if [ "$(approved_sha)" = "$HEAD_SHA" ]; then exec bash "$0" approved; fi

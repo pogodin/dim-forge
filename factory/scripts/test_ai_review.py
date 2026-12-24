@@ -135,6 +135,18 @@ class ActSh(unittest.TestCase):
         self.assertEqual(self.s["statuses"][-1], status)
         self.assertIn(why, self.s["comments"][-1])
 
+    # Keys
+
+    def test_without_the_signing_key_nothing_merges(self):
+        self.s.update(statuses=["Needs Sergey's decision"], labels=["needs-decision", "decision:approved"])
+        self.approve(self.approved)
+        self.assertNotEqual(self.act("approved", DECISION_SIGNING_KEY=""), 0, self.log)
+        self.assertFalse(self.s["merged"], self.log)
+        self.assertNotIn("decision:approved", self.s["labels"])
+        self.assertNotEqual(self.act("review", verdict="approve", DECISION_SIGNING_KEY=""), 0, self.log)
+        self.assertFalse(self.s["merged"], self.log)
+        self.assertIn("DECISION_SIGNING_KEY is missing", self.s["statuses"][0] + self.s["statuses"][-1])
+
     # The checks it waits for
 
     def test_it_does_not_wait_for_itself(self):
