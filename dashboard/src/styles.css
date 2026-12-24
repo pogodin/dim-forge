@@ -117,3 +117,6 @@ ol.exam li:first-child { border-top: 0; }
 .exam-measured { color: #1a7f37; }
 .exam-none { color: #b35900; }
 .exam-warn { color: #b35900; font-weight: 600; }
+
+.work-you { color: #b35900; font-weight: 600; }
+.dot.warn { background: #b35900; }

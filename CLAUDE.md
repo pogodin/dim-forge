@@ -19,6 +19,7 @@
 - Never add the `decision:approved` label. On `status:changes-requested`, fix and push to the same branch.
 - What goes to Sergey is decided by what a change does (`.github/ai-review/escalate.py`, rules in `factory/review-policy.md`): the trust core (`.github/ai-review/trust-core.txt`), a workflow that gains a secret, permission, trigger or third-party action, a weakened check, product behaviour, a data migration, a decision record. Keep such changes out of a PR that should merge on its own.
 - Write honest, specific PR descriptions: the reviewer and Sergey's decision card are built from them.
+- Put one hidden line `<!-- ru: ... -->` at the top of the PR description: one plain Russian sentence, without jargon or file names, saying what the change gives. The dashboard shows it to Sergey in "Сейчас делается" while the PR is open; without it the line reads "the author did not describe this change in Russian".
 
 ## Spec and code stay in step
 - A document section or diagram with `<!-- spec: covers=... -->` before it describes those files ([factory/spec-sync.md](factory/spec-sync.md)). If your PR changes them, update that section in the same PR, or add a line `No spec impact: <reason>` to the PR description. CI (`spec-sync`) fails otherwise.

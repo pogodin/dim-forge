@@ -38,14 +38,33 @@ def issue(number, created, closed=None, labels=(), **more):
 
 
 class Collect(unittest.TestCase):
-    def run_script(self, data, refuse=""):
+    def run_script(self, data, refuse="", status_updated=None):
         with tempfile.TemporaryDirectory() as tmp:
             gh = Path(tmp, "gh")
             gh.write_text(FAKE_GH)
             gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
             Path(tmp, "data.json").write_text(json.dumps(data))
-            env = {**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "REPOS": "o/a", "DATA": f"{tmp}/data.json", "REFUSE": refuse}
+            Path(tmp, "status.json").write_text(json.dumps({"updated": status_updated} if status_updated else {}))
+            env = {**os.environ, "STATUS_FILE": f"{tmp}/status.json", "PATH": f"{tmp}:{os.environ['PATH']}", "REPOS": "o/a", "DATA": f"{tmp}/data.json", "REFUSE": refuse}
             return subprocess.run(["bash", str(SCRIPT)], env=env, capture_output=True, text=True)
+
+    def test_status_page_is_stale_only_when_old_and_changes_merged_since(self):
+        data = {"pulls:closed:": [pull(1, ago(2)), pull(2, ago(30)), pull(3, ago(200))]}
+
+        def page(updated):
+            done = self.run_script(data, status_updated=updated)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            return json.loads(done.stdout)["status_page"]
+
+        old = page(ago(100))
+        self.assertEqual((old["days_old"], old["merged_since"], old["stale"]), (4, 2, True))
+        fresh = page(ago(20))
+        self.assertEqual((fresh["days_old"], fresh["merged_since"], fresh["stale"]), (0, 1, False))
+        self.assertIsNone(page(None))                      # no date in the file: say nothing
+
+    def test_old_status_page_with_nothing_merged_since_is_not_stale(self):
+        done = self.run_script({"pulls:closed:": [pull(1, ago(200))]}, status_updated=ago(100))
+        self.assertEqual(json.loads(done.stdout)["status_page"]["stale"], False)
 
     def facts(self, data):
         done = self.run_script(data)
