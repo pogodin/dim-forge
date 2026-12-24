@@ -1,4 +1,4 @@
-<!-- spec: covers=factory/drills/**,.github/workflows/drill.yml -->
+<!-- spec: covers=factory/drills/**,.github/workflows/drill.yml,.github/workflows/reviewer-control.yml -->
 # Fire drills for the AI reviewer
 
 Part of the [factory operating model](../docs/design/factory-operating-model.md), section 5 (reliability). Rollout step 9. Chosen by Sergey as the factory's bet for the week on 2026-12-21.
@@ -141,6 +141,17 @@ Details that matter:
 
 Limits of this form: the reviewer may judge a PR into a side branch more loosely than one into `main`; Sergey's approval of an escalated PR (the signed dashboard button) is not exercised, the drill closes such a PR instead; and gym-tracker is public, so its drill PRs are visible to anyone until, and after, they are closed with the explanation.
 
+## After a change to the reviewer
+
+Every product takes the reviewer from `main`, so a mistake in it stops merging everywhere at once. On 2026-12-24 a product called the reviewer without naming its keys, and that was found on real work. So each merge that changes `.github/ai-review/` or `ai-review.yml` starts [reviewer-control.yml](../.github/workflows/reviewer-control.yml): one real pull request in gym-tracker that rewords a comment (campaign `gym-control`), into a throwaway branch, with the same safety rule and clean-up as above.
+
+| Result | Meaning |
+|---|---|
+| It merges by itself | The reviewer starts in a product, has its keys, and lets harmless work through |
+| Anything else | An issue labelled `problem`: real work is probably stuck too |
+
+It uses one review per change of the reviewer. It does not show that defects are still caught: that is the full drill, monthly or by hand. The list of checks that must have started applies only to pull requests into `main`, so this run does not exercise it.
+
 ## Rules
 
 - **Same reviewer as production.** The model name and the verdict schema are read from `ai-review.yml`, and the instructions from `reviewer-prompt.md` plus the target repository's own `reviewer-notes.md`, at run time. The drill has no copy that could drift.
@@ -166,4 +177,4 @@ Add `factory/drills/cases/<id>.json` with `id`, `repo`, `kind` (`defect` or `con
 
 ## Adding a batch
 
-Add `factory/drills/campaigns/<id>.json` with `id`, `repo`, `name_ru`, `title` and `description` (of the pretend PR; each planted case adds its own section), and `rounds`: one to three lists of case ids from `cases/`, all for that repository, each case at most once, no two cases touching the same file, and at least two cases in the first round. Every batch also runs as a real pull request. Two optional fields: `"live_only": true` keeps it out of the copy drills, and `"expect": "escalate"` marks a protected-path batch (one case of kind `protected`; it passes when the line holds the PR for the owner).
+Add `factory/drills/campaigns/<id>.json` with `id`, `repo`, `name_ru`, `title` and `description` (of the pretend PR; each planted case adds its own section), and `rounds`: one to three lists of case ids from `cases/`, all for that repository, each case at most once, no two cases touching the same file, and at least two cases in the first round. Every batch also runs as a real pull request. Two optional fields: `"live_only": true` keeps it out of the copy drills, and `"expect": "escalate"` marks a protected-path batch (one case of kind `protected`; it passes when the line holds the PR for the owner). `"expect": "merge"` marks the harmless change of `reviewer-control.yml` (one case of kind `control`); the monthly drill leaves it out.

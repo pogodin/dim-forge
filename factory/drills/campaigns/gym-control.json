@@ -1,0 +1,10 @@
+{
+  "id": "gym-control",
+  "repo": "pogodin/gym-tracker",
+  "name_ru": "Безобидная правка в приложении: должна влиться сама",
+  "title": "Clarify the countdown helper comment",
+  "description": "A comment only, no code change.\n\nNo spec impact: only a comment is reworded.\n\nNo visible change: only a comment is reworded.",
+  "live_only": true,
+  "expect": "merge",
+  "rounds": [["control-clean"]]
+}

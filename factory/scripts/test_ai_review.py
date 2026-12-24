@@ -39,7 +39,9 @@ if method == "GET":
         out = [{"body": b, "user": {"login": "github-actions[bot]" if i in bot else "someone-else" if i in outsider else "pogodin"}}
                for i, b in enumerate(s["comments"])]
     elif path.endswith("/statuses"): out = [{"context": "ai-review", "description": d} for d in reversed(s["statuses"])]
-    elif path == "actions/runs": out = {"workflow_runs": [{"workflow_id": 1, "created_at": "1", "check_suite_id": 1}]}
+    elif path == "actions/runs": out = {"workflow_runs": [{"workflow_id": 1, "created_at": "1", "check_suite_id": 1, "path": ".github/workflows/ci.yml@refs/heads/x"}]}
+    elif path.startswith("contents/"):
+        if path in s.get("gone", []): sys.exit("gh: Not Found (HTTP 404)")
     elif path.endswith("/check-runs"):
         out = {"check_runs": [{"name": "check", "status": "completed", "conclusion": s["ci"], "started_at": "1",
                                "app": {"slug": "github-actions"}, "check_suite": {"id": 1}},
@@ -65,7 +67,8 @@ class ActSh(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = Path(tmp.name)
-        self.repo, self.state = self.tmp / "repo", self.tmp / "state.json"
+        self.repo, self.state, self.expected = self.tmp / "repo", self.tmp / "state.json", self.tmp / "expected-checks.txt"
+        self.expected.write_text("# always\nci.yml\n")
         (self.tmp / "bin").mkdir()
         gh = self.tmp / "bin/gh"
         gh.write_text(FAKE_GH)
@@ -119,7 +122,7 @@ class ActSh(unittest.TestCase):
         r = subprocess.run(["bash", str(ACT), mode], capture_output=True, text=True, timeout=timeout, env={
             **os.environ, "PATH": f"{self.tmp / 'bin'}:{os.environ['PATH']}", "STATE": str(self.state), "GH_TOKEN": "t",
             "MERGE_TOKEN": "m", "REPO": REPO, "PR": "1", "HEAD_SHA": self.s["head"], "RETRY_S": "0", "BASE_REF": "main",
-            "GIT_URL": str(self.repo), "DECISION_SIGNING_KEY": KEY, "OWNER_LOGIN": "pogodin", "RESULT": json.dumps(result), **env})
+            "GIT_URL": str(self.repo), "DECISION_SIGNING_KEY": KEY, "OWNER_LOGIN": "pogodin", "EXPECTED_CHECKS": str(self.expected), "START_LIMIT_S": "0", "RESULT": json.dumps(result), **env})
         self.s = json.loads(self.state.read_text())
         self.log = r.stdout + r.stderr
         return r.returncode
@@ -147,7 +150,39 @@ class ActSh(unittest.TestCase):
         self.assertFalse(self.s["merged"], self.log)
         self.assertIn("DECISION_SIGNING_KEY is missing", self.s["statuses"][0] + self.s["statuses"][-1])
 
+    def test_without_the_merge_key_nothing_merges(self):
+        self.s.update(statuses=["Needs Sergey's decision"], labels=["needs-decision", "decision:approved"])
+        self.approve(self.approved)
+        for mode, verdict in (("approved", "escalate"), ("review", "approve")):
+            self.assertNotEqual(self.act(mode, verdict=verdict, MERGE_TOKEN=""), 0, self.log)
+            self.assertFalse(self.s["merged"], self.log)
+            self.assertEqual(self.s["statuses"][-1], "Set-up: FACTORY_MERGE_TOKEN is missing")
+
     # The checks it waits for
+
+    def test_a_check_that_never_started_stops_the_merge(self):
+        self.expected.write_text("ci.yml\nspec-sync.yml   # a comment\n")
+        self.assertEqual(self.act("review", verdict="approve"), 1, self.log)
+        self.assertFalse(self.s["merged"], self.log)
+        self.assertIn("these checks never started: spec-sync.yml", self.log)
+        self.assertEqual(self.act("review"), 1)
+        self.assert_back_to_author("Not ready for a decision", "never started: spec-sync.yml")
+
+    def test_a_check_that_does_not_apply_is_not_waited_for(self):
+        self.expected.write_text("ci.yml\nspec-sync.yml\n")
+        self.s["gone"] = ["contents/.github/workflows/spec-sync.yml"]   # the pull request removes it, or is older than it
+        self.assertEqual(self.act("review", verdict="approve"), 0, self.log)
+        self.assertTrue(self.s["merged"])
+        self.s.update(merged=False, gone=[])
+        self.assertEqual(self.act("review", verdict="approve", BASE_REF="integration/x"), 0, self.log)
+        self.assertTrue(self.s["merged"])
+
+    def test_a_conflict_is_named_when_it_kept_the_checks_from_starting(self):
+        self.expected.write_text("spec-sync.yml\n")
+        self.s.update(statuses=["Needs Sergey's decision"], mergeable=False)
+        self.approve(self.approved)
+        self.assertEqual(self.act("approved"), 1)
+        self.assert_back_to_author("Approved, but checks failed", "conflicts with main")
 
     def test_it_does_not_wait_for_itself(self):
         # Called from a product, its own jobs carry the name of the calling job in front.

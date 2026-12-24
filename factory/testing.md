@@ -1,4 +1,4 @@
-<!-- spec: covers=factory/testing/**,.github/workflows/test-keeper.yml,.github/workflows/proof.yml -->
+<!-- spec: covers=factory/testing/**,.github/workflows/test-keeper.yml,.github/workflows/proof.yml,.github/workflows/product-trial.yml -->
 # Testing tools that products call
 
 Why they exist: [testing across the development cycle](../docs/design/product-testing-framework.md), accepted by Sergey on 2026-12-23. Products run these files from here instead of copying them, always in the version on `main`.
@@ -77,4 +77,13 @@ HI-4:
 
 The agent has no write access and no key except the subscription's. A [guard](testing/keeper/path-guard.sh), fetched after the agent has finished, rejects everything but added tests. A separate job that never runs the agent's code checks again and opens the pull request, which is reviewed like any other. The guard and the workflow are in the [trust core](../.github/ai-review/trust-core.txt): changing them needs Sergey.
 
-A change here reaches every product at once. The tools have [their own tests](testing/proof.test.mjs) in CI; before merging a change to one, run a product's `npm run proof` against the branch with `FACTORY_REF=<branch>`.
+A change here reaches every product at once. The tools have [their own tests](testing/proof.test.mjs) in CI, and every change is tried on a product before the merge.
+
+## Trying a change on a product
+
+A pull request that changes `factory/testing/**` or a workflow starts [product-trial.yml](../.github/workflows/product-trial.yml). It takes gym-tracker as it is on `main`, gives it the pull request's version of the factory, and checks four things: the proof map is still valid, two planted breaks are still noticed, all browser scenarios still play, and the product's calls still name every key, input and permission that the workflows ask for.
+
+- **It has no keys and can only read**, because the pull request's code runs in it. So it does not start the shared workflows themselves; it checks how they are called.
+- **It never tries the reviewer.** The reviewer holds the keys and runs only from `main`; no pull request may choose another version of it. What is checked after such a merge: [drills.md](drills.md#after-a-change-to-the-reviewer).
+- **A new key or input** cannot be named by the product before it exists here. Add it as optional, and add this line to the description: `Products must follow: <link to the product's pull request or issue>`. The mismatch is then a warning.
+- By hand: `FACTORY_REF=<branch> npm run proof` in the product.

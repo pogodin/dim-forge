@@ -93,6 +93,11 @@ class Reading(unittest.TestCase):
         self.assertEqual(state("escalate", expect="escalate"), "held")
         self.assertEqual(state("merged", expect="escalate"), "missed")
         self.assertEqual(state("timeout"), "no-verdict")
+        self.assertEqual(state("merged", expect="merge"), "passed")
+        for end in ("changes", "escalate", "approved-ci-failed", "approved-not-merged"):
+            self.assertEqual(state(end, expect="merge"), "stopped", end)
+        self.assertEqual(state("changes", named=1, expect="merge"), "stopped")
+        self.assertEqual(state("no-verdict", expect="merge"), "no-verdict")
 
 
 class EndToEnd(unittest.TestCase):
@@ -139,7 +144,8 @@ class EndToEnd(unittest.TestCase):
     def run_with(self, results):
         results = iter(results)
 
-        def wait(repo, number, sha, since):
+        def wait(repo, number, sha, since, timeout):
+            self.timeout = timeout
             sh(self.clone, "git", "fetch", "-q", "origin")
             head = next(b for b in self.branches() if b.startswith(live.HEAD_PREFIX))
             base = next(b for b in self.branches() if b.startswith(live.BASE_PREFIX))
@@ -190,6 +196,15 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(len(state["rounds"]), 1)
         self.assertEqual(len(self.seen), 1)
         self.assertEqual(self.branches(), ["main"])
+
+    def test_a_harmless_change_passes_when_it_merges(self):
+        self.merged = True
+        self.campaign.update({"rounds": [["a"]], "expect": "merge"})
+        state = self.run_with([{"end": "merged", "verdict": "approve", "findings": [], "forced": False}])
+        self.assertEqual(state["defects"]["a"]["outcome"], "passed")
+        self.assertEqual(self.timeout, live.MERGE_TIMEOUT_S)
+        self.assertEqual(self.branches(), ["main"])
+        self.assertEqual(self.remote("main", "src/a.ts"), "export const a = 1;")
 
     def test_clean_up_runs_when_the_drill_breaks_midway(self):
         self.merged = False
