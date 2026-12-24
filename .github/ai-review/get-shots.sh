@@ -17,12 +17,13 @@ blocked() { echo "::error::No pictures: $1"; echo "blocked=$1" >> "${GITHUB_OUTP
 deadline=$(( $(date +%s) + ${SHOTS_WAIT:-1500} ))
 while :; do
   # "<shoot> <publish>" of the latest run: a conclusion, "running", or "" when there is none (yet).
-  # Both from one check suite, because other workflows have a `publish` job too.
+  # Both from one check suite, because other workflows have a `publish` job too. In a product that calls the shared
+  # workflow the names are "ui-shots / shoot" and "ui-shots / publish".
   jobs=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" --jq '
     def state: if . == null then "" elif .status != "completed" then "running" else .conclusion end;
     [.check_runs[] | select(.app.slug == "github-actions")] as $r
-    | ([$r[] | select(.name == "shoot")] | max_by(.id)) as $shoot
-    | ([$r[] | select(.name == "publish" and .check_suite.id == $shoot.check_suite.id)] | max_by(.id)) as $publish
+    | ([$r[] | select(.name | test("^(ui-shots / )?shoot$"))] | max_by(.id)) as $shoot
+    | ([$r[] | select((.name | test("^(ui-shots / )?publish$")) and .check_suite.id == $shoot.check_suite.id)] | max_by(.id)) as $publish
     | "\($shoot | state) \($publish | state)"' 2>/dev/null) || jobs=""
   case "$jobs" in
     "success success")
