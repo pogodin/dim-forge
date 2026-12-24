@@ -57,7 +57,7 @@ Requests, the weekly review and the idea count also come from the private `pogod
 
 ## "Сейчас делается" is live
 
-`GET /api/work` (`server/work.ts`) lists the open pull requests into `main` of the factory repositories at request time, with where each stands: waiting for Sergey, sent back by him, returned by the reviewer, or in AI review. Dependabot updates are only counted. Fire-drill pull requests are never listed. `src/Work.tsx` shows the hand-written `inProgress` list of `factory/status.json` only while the API is unreachable. Titles are the pull requests' own (English); the state is in Russian. What stays hand-written in `status.json`: the stages, the date card, done and decisions; the daily digest reports when that part is old ([factory/digest.md](../factory/digest.md)).
+`GET /api/work` (`server/work.ts`) lists the open pull requests into `main` of the factory repositories at request time, with where each stands: waiting for Sergey, sent back by him, returned by the reviewer, or in AI review. Dependabot updates are only counted. Fire-drill pull requests are never listed. `src/Work.tsx` shows the hand-written `inProgress` list of `factory/status.json` only while the API is unreachable. Nothing English is shown: each line is the Russian sentence from the hidden `<!-- ru: ... -->` line of the pull request description (rule in `CLAUDE.md`, "Merging"), the product's name and the state in Russian, and the number as a link. A pull request without that line says so. What stays hand-written in `status.json`: the stages, the date card, done and decisions; the daily digest reports when that part is old ([factory/digest.md](../factory/digest.md)).
 
 ## Exam section ("Экзамен фабрики")
 

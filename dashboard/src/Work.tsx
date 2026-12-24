@@ -8,6 +8,7 @@ const STATE: Record<WorkState, string> = {
 };
 const day = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
 const product = (repo: string) => repo.split('/')[1];
+const PRODUCT: Record<string, string> = { 'dim-forge': 'Фабрика', 'gym-tracker': 'Gym Tracker' };
 
 /**
  * "Сейчас делается": the open pull requests, read live, so the list cannot go stale.
@@ -38,14 +39,16 @@ export default function Work({ fallback }: { fallback: Status['inProgress'] }) {
   const work = live.filter((w) => !w.update), updates = live.filter((w) => w.update);
   return (
     <section className="card">
-      <h2>Сейчас делается <span className="muted">· открытые изменения, обновляется само</span></h2>
-      {work.length === 0 && <p className="muted">Открытых изменений нет: всё начатое влито.</p>}
+      <h2>Сейчас делается <span className="muted">· обновляется само</span></h2>
+      {work.length === 0 && <p className="muted">Незаконченных изменений нет: всё начатое уже принято.</p>}
       {work.map((w) => (
         <div className="li" key={`${w.repo}#${w.number}`}>
           <span className={w.state === 'decision' ? 'dot warn' : 'dot'} aria-hidden="true" />
           <div className="grow">
-            <a href={w.url} target="_blank" rel="noreferrer"><strong>{w.title}</strong></a>
-            <div className={w.state === 'decision' ? 'work-you' : 'muted'}>{product(w.repo)} · {STATE[w.state]}</div>
+            {w.text ? <strong>{w.text}</strong> : <span className="muted">Автор не описал это изменение по-русски</span>}
+            <div className={w.state === 'decision' ? 'work-you' : 'muted'}>
+              {PRODUCT[product(w.repo)] ?? product(w.repo)} · {STATE[w.state]} · <a href={w.url} target="_blank" rel="noreferrer">№ {w.number}</a>
+            </div>
           </div>
           <span className="muted nowrap">{day(w.since)}</span>
         </div>

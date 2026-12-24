@@ -43,10 +43,10 @@ const examLate = { ...exam, rows: exam.rows.map((r) => r.n !== 5 ? r : { ...r, w
 
 // Open pull requests for the live "Сейчас делается" list.
 const work = [
-  { repo: 'pogodin/dim-forge', number: 147, url: 'https://github.com/pogodin/dim-forge/pull/147', title: 'Exam: say when a scheduled workflow has not started in time', state: 'decision', since: '2026-12-22T23:03:00Z', update: false },
-  { repo: 'pogodin/gym-tracker', number: 124, url: 'https://github.com/pogodin/gym-tracker/pull/124', title: 'Save weight and reps while they are being typed', state: 'fixing', since: '2026-12-23T07:00:00Z', update: false },
-  { repo: 'pogodin/dim-forge', number: 148, url: 'https://github.com/pogodin/dim-forge/pull/148', title: 'ui-shots: products call the shared workflow instead of keeping a copy', state: 'review', since: '2026-12-24T06:00:00Z', update: false },
-  { repo: 'pogodin/dim-forge', number: 140, url: 'https://github.com/pogodin/dim-forge/pull/140', title: 'Bump mermaid', state: 'review', since: '2026-12-24T01:00:00Z', update: true },
+  { repo: 'pogodin/dim-forge', number: 147, url: 'https://github.com/pogodin/dim-forge/pull/147', text: 'Экзамен фабрики показывает, какая задача по расписанию опаздывает.', state: 'decision', since: '2026-12-22T23:03:00Z', update: false },
+  { repo: 'pogodin/gym-tracker', number: 124, url: 'https://github.com/pogodin/gym-tracker/pull/124', text: 'Вес и повторы сохраняются, пока вы их вводите.', state: 'fixing', since: '2026-12-23T07:00:00Z', update: false },
+  { repo: 'pogodin/dim-forge', number: 148, url: 'https://github.com/pogodin/dim-forge/pull/148', state: 'review', since: '2026-12-24T06:00:00Z', update: false },
+  { repo: 'pogodin/dim-forge', number: 140, url: 'https://github.com/pogodin/dim-forge/pull/140', state: 'review', since: '2026-12-24T01:00:00Z', update: true },
 ];
 
 const open = (api, viewport, pick) => async (page, url) => {
@@ -81,7 +81,7 @@ export default {
     { name: 'decision-phone', title: 'Decision card, phone', open: open({ decisions: [card], needs: [] }, PHONE, section(/Нужно ваше решение/)) },
     { name: 'decision-pictures', title: 'Decision card with pictures', open: open({ decisions: [withPictures], needs: [] }, DESKTOP, section(/Нужно ваше решение/)) },
     { name: 'decision-pictures-phone', title: 'Decision card with pictures, phone', open: open({ decisions: [withPictures], needs: [] }, PHONE, section(/Нужно ваше решение/)) },
-    { name: 'work', title: 'In progress, live', open: open({ decisions: [], needs: [], work }, DESKTOP, section(/Сейчас делается/)) },
+    { name: 'work', title: 'In progress (left) next to Done, live', open: open({ decisions: [], needs: [], work }, DESKTOP, (page) => page.locator('div.two', { has: page.getByRole('heading', { name: /Сейчас делается/ }) })) },
     { name: 'work-phone', title: 'In progress, live, phone', open: open({ decisions: [], needs: [], work }, PHONE, section(/Сейчас делается/)) },
     { name: 'work-empty', title: 'In progress, nothing open', open: open({ decisions: [], needs: [], work: [] }, DESKTOP, section(/Сейчас делается/)) },
     { name: 'exam', title: 'Factory exam', open: open({ decisions: [], needs: [], exam }, DESKTOP, section(/Экзамен фабрики/)) },
