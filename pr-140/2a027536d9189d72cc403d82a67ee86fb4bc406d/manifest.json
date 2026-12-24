@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "pr": 140,
+  "sha": "2a027536d9189d72cc403d82a67ee86fb4bc406d",
+  "unchanged": 9,
+  "screens": [
+    {
+      "name": "decision-phone",
+      "title": "Decision card, phone",
+      "share": 0.00063,
+      "regions": [
+        {
+          "x": 0.4724,
+          "y": 0.8374,
+          "w": 0.2928,
+          "h": 0.0266
+        }
+      ],
+      "before": {
+        "file": "decision-phone-before.png",
+        "width": 362,
+        "height": 978
+      },
+      "after": {
+        "file": "decision-phone-after.png",
+        "width": 362,
+        "height": 978
+      }
+    },
+    {
+      "name": "decision-pictures-phone",
+      "title": "Decision card with pictures, phone",
+      "share": 0.00035,
+      "regions": [
+        {
+          "x": 0.4724,
+          "y": 0.9102,
+          "w": 0.2928,
+          "h": 0.0147
+        }
+      ],
+      "before": {
+        "file": "decision-pictures-phone-before.png",
+        "width": 362,
+        "height": 1770
+      },
+      "after": {
+        "file": "decision-pictures-phone-after.png",
+        "width": 362,
+        "height": 1770
+      }
+    },
+    {
+      "name": "decision",
+      "title": "Decision card",
+      "share": 0.00025,
+      "regions": [
+        {
+          "x": 0.1435,
+          "y": 0.8484,
+          "w": 0.0889,
+          "h": 0.046
+        }
+      ],
+      "before": {
+        "file": "decision-before.png",
+        "width": 1192,
+        "height": 739
+      },
+      "after": {
+        "file": "decision-after.png",
+        "width": 1192,
+        "height": 739
+      }
+    },
+    {
+      "name": "decision-pictures",
+      "title": "Decision card with pictures",
+      "share": 0.00007,
+      "regions": [
+        {
+          "x": 0.1435,
+          "y": 0.958,
+          "w": 0.0889,
+          "h": 0.0104
+        }
+      ],
+      "before": {
+        "file": "decision-pictures-before.png",
+        "width": 1192,
+        "height": 2500
+      },
+      "after": {
+        "file": "decision-pictures-after.png",
+        "width": 1192,
+        "height": 2500
+      }
+    }
+  ]
+}
