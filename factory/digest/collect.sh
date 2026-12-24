@@ -25,13 +25,14 @@ pick() { # repo, jq condition on one item -> [{repo, number, title, summary}]
 # The weekly test keeper of a product (docs/design/product-testing-framework.md): its report if it is from this period, or
 # the fact that it is overdue. Otherwise nothing. A product without a keeper has no such issues and is left out.
 overdue=$(date -u -d "8 days ago" +%Y-%m-%dT%H:%M:%SZ)
-keeper() { # repo -> [{repo, number, title, url, seen, total, last_run, overdue}]
+keeper() { # repo -> [{repo, number, title, url, seen, total, tests_pr, last_run, overdue}]
   gh api -X GET "repos/$1/issues" -f labels=test-keeper -f state=all -f per_page=10 | jq --arg repo "$1" --arg since "$since" --arg overdue "$overdue" '
     [.[] | select(.pull_request == null)] | sort_by(.created_at) | reverse
     | (map(select(.title | contains("did not run") | not))[0].created_at) as $last
     | .[:1] | map(select(.created_at >= $since or ($last // "") < $overdue)
       | ((.title | capture("(?<seen>[0-9]+) of (?<total>[0-9]+)")) // {seen: null, total: null}) as $n
-      | {repo: $repo, number, title, url: .html_url, seen: $n.seen, total: $n.total, last_run: $last, overdue: (($last // "") < $overdue)})'
+      | {repo: $repo, number, title, url: .html_url, seen: $n.seen, total: $n.total,
+         tests_pr: ((.body // "") | (capture("New tests: (?<pr>https://[^ \r\n]+)") // {pr: null}).pr), last_run: $last, overdue: (($last // "") < $overdue)})'
 }
 
 out='{}'

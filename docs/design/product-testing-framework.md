@@ -133,7 +133,7 @@ If the first stays low while functional coverage looks high, the breaks are too 
 
 ## 12. Rollout
 
-State on 2026-12-24: steps 1 to 6 are done (gym-tracker #107, #109, #110, #112, dim-forge #71, #134). Step 7: the tools are here ([how products use them](../../factory/testing.md)); gym-tracker switches to them in its own pull request.
+State on 2026-12-24: all steps are done (gym-tracker #107, #109, #110, #112, #117, dim-forge #71, #134, #139). The tools are here ([how products use them](../../factory/testing.md)) and gym-tracker calls them.
 
 | # | Step | Where | Sergey |
 |---|---|---|---|
