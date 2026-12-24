@@ -5,5 +5,5 @@ declared:
   P-2: { path: .github/workflows/spec-sync.yml, contains: "factory/scripts/spec_sync.py" }
   P-5: { path: .github/dependabot.yml, contains: "interval: weekly" }
   P-7: { path: .github/workflows/secret-scan.yml, contains: "gitleaks git" }
-  P-11: { path: .github/workflows/ai-review.yml, contains: "get-shots.sh ui-pictures" }
+  P-11: { path: .github/workflows/ai-review.yml, contains: 'get-shots.sh" ui-pictures' }
   P-12: { path: .github/workflows/conflicts.yml, contains: ".github/conflicts/watch.py" }

@@ -37,7 +37,7 @@ Always, whatever the AI says, by what the change **does** (`.github/ai-review/es
 
 The AI can only add a reason to ask Sergey, never remove one, so PR text cannot argue its way past him. Each run lists what it found in the job summary ("What the change does"). Tests: [test_escalate.py](scripts/test_escalate.py). Shadow run over the 117 PRs since the reviewer went live: every one of Sergey's 44 real decisions goes to him, against 34 under the old path rule.
 
-Not yet built (design: escalation by effect, 2026-12-22): precedents he confirms once ("this didn't need me") and digest lines for everything that merged without him. Reusing his signature in the twin repo is dropped: gym-tracker will call the shared reviewer from dim-forge.
+Not yet built (design: escalation by effect, 2026-12-22): precedents he confirms once ("this didn't need me") and digest lines for everything that merged without him. Reusing his signature in the twin repo is dropped: the reviewer is one for all products, so there is nothing to approve twice.
 
 ### Changes to the escalation rules
 
@@ -48,7 +48,7 @@ Sergey's decision (2026-12-23): a refinement of the rules above need not wait fo
 
 The PR's `escalate.py` never runs in the job itself: it runs in a container with no network, no environment and read-only copies of the repositories. The PR is still classified by `main`'s rules, so a loosening cannot vouch for itself, and every other signal still applies. The AI reviewer still escalates a rule change that recognises particular PRs or test cases, adds a new kind of rule or removes a signal. A rule change merged this way gets the label `rules:changed-without-sergey` and a line in his digest with the PR link, where the Revert button undoes it.
 
-Always his, never proven: `prove_rules.py`, the corpus, `trust-core.txt`, `act.sh`, the workflow, the signing code and the rest of the trust core. What the proof cannot show: that a candidate behaves the same on kinds of change that are neither in the corpus nor among the invariants. Tests: [test_prove_rules.py](scripts/test_prove_rules.py). In gym-tracker the proof covers only gym-tracker's cases until it calls the shared reviewer, because dim-forge is private.
+Always his, never proven: `prove_rules.py`, the corpus, `trust-core.txt`, `act.sh`, the workflow, the signing code and the rest of the trust core. What the proof cannot show: that a candidate behaves the same on kinds of change that are neither in the corpus nor among the invariants. Tests: [test_prove_rules.py](scripts/test_prove_rules.py). The rules live only in dim-forge, so the proof covers the past cases of every product at once.
 
 By the reviewer's judgement: architecture (new service, storage, queue, external or paid dependency, data flow), what Sergey or users see (UI, dashboard), cost, security and access, decision records, and disputes the two AIs could not settle in 3 rounds.
 
@@ -81,7 +81,7 @@ Tests: [test_ai_review.py](scripts/test_ai_review.py).
 
 ## Safety
 
-- The workflow runs on `pull_request_target`, so the reviewer and merge rules always come from `main`. A PR cannot weaken its own review; changing the reviewer is itself escalated.
+- The workflow runs on `pull_request_target`, so the reviewer and merge rules always come from `main`: the product's `main` for the call and its two files, dim-forge's `main` for everything else. A PR cannot weaken its own review; changing the reviewer is itself escalated.
 - The PR's code is checked out read-only into `pr-head/` and never executed by the reviewer job. CI runs it separately as before.
 - Only PRs from branches of this repo opened by `pogodin` (the account agents use) or by `dependabot[bot]` are handled. Forks are ignored. Dependabot can't answer review findings or fix red checks: on "changes requested" an agent picks the PR up, or it is closed. Changes that give a workflow more power still go to Sergey.
 - The `ai-review` status turns `success` just before the merge call and `error` if the merge fails, so branch protection may require `ai-review`.
@@ -98,4 +98,9 @@ Tests: [test_ai_review.py](scripts/test_ai_review.py).
 1. Secrets: see [ops/factory-secrets.md](../ops/factory-secrets.md).
 2. Without `FACTORY_MERGE_TOKEN` merges use `GITHUB_TOKEN`, and push-triggered workflows are dispatched from `POST_MERGE_DISPATCH`.
 3. Labels: `needs-decision`, `decision:approved`, `status:changes-requested` (`factory/scripts/sync-labels.sh`).
-4. Keep `ai-review.yml` and `act.sh` identical in every factory repo; only `env` and `reviewer-prompt.md` differ.
+4. The reviewer lives only here. A product has its own `.github/workflows/ai-review.yml` with the same `pull_request_target` trigger, one job **named `ai-review`** (`act.sh` finds its own checks by that name) with the permissions listed in [ai-review.yml](../.github/workflows/ai-review.yml), and one line: `uses: pogodin/dim-forge/.github/workflows/ai-review.yml@main`. It passes `CLAUDE_CODE_OAUTH_TOKEN`; the other two keys come from its environment `factory`. Example: [gym-tracker](https://github.com/pogodin/gym-tracker/blob/main/.github/workflows/ai-review.yml).
+5. A product keeps two files in `.github/ai-review/`, read from its `main`: `trust-core.txt` (what always goes to Sergey; it must list `.github/ai-review/**` and `.github/workflows/ai-review.yml`) and `reviewer-notes.md` (what the reviewer must know about this product; it is added after the common [instructions](../.github/ai-review/reviewer-prompt.md)). Without either file the review fails and nothing merges.
+
+## One reviewer, every product
+
+A change merged here works in every product from its next review on, so one approval is enough. The other side: a mistake here stops merging everywhere. The fix is then made here, and if the reviewer cannot merge its own fix, Sergey switches the lock on `main` off for one merge (repository Settings, Rules).

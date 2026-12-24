@@ -15,4 +15,4 @@ It is a script without AI, uses no Claude tokens and changes no code. It runs af
 
 Skipped: forks, Dependabot (it rebases its own branches) and fire-drill pull requests (their base is not `main`). A pull request that Sergey has already approved gets the label and comment, but its card is left to the [review workflow](review-policy.md).
 
-`.github/conflicts/watch.py` and `.github/workflows/conflicts.yml` are identical in every factory repository; the tests are in dim-forge.
+Products do not copy it. Their own `conflicts.yml` has the same triggers and calls `pogodin/dim-forge/.github/workflows/conflicts.yml@main`; the script always comes from dim-forge's `main`.

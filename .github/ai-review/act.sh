@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Acts on the AI reviewer's verdict, or on Sergey's approval. Called by ai-review.yml.
-# Runs from main (trusted). Never executes code from the PR.
+# Runs from dim-forge's main (trusted), in every product. Never executes code from the PR.
 # Usage: act.sh review | approved
 set -euo pipefail
 mode="$1"
@@ -34,7 +34,8 @@ wait_for_ci() {
     suites=$(gh api "repos/$REPO/actions/runs?head_sha=$HEAD_SHA&per_page=100" \
       --jq '[.workflow_runs | group_by(.workflow_id)[] | max_by(.created_at) | .check_suite_id]')
     runs=$(gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" --jq '.check_runs' | jq --argjson suites "$suites" '
-      [ .[] | select(.app.slug != "github-actions" or (.name | test("^(review|approved)$") | not)) ]
+      # This workflow itself does not count. In a product its jobs are called "<job> / review", because it is called from there.
+      [ .[] | select(.app.slug != "github-actions" or (.name | test("^(ai-review / )?(review|approved)$") | not)) ]
       | [ .[] | select(.app.slug == "github-actions" and (.check_suite.id | IN($suites[]))) ]
         + ([ .[] | select(.app.slug != "github-actions") ] | group_by([.app.slug, .name]) | map(max_by(.started_at)))')
     pending=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")

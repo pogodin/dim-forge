@@ -90,8 +90,9 @@ jobs:
           [ "$code" = 3 ] && echo "stale=true" >> "$GITHUB_OUTPUT"
           [ "$code" = 0 ] || [ "$code" = 3 ]
           [ "$code" = 0 ] && echo "checks=$(cat pr-meta/checks.txt)" >> "$GITHUB_OUTPUT" && rm pr-meta/checks.txt
-          # Reviewer settings come from the target's own ai-review workflow, so the drill cannot drift from production.
-          wf=main/.github/workflows/ai-review.yml
+          # The reviewer is the production one: the same workflow file and instructions, plus the target's own notes.
+          wf=factory-src/.github/workflows/ai-review.yml
+          cat factory-src/.github/ai-review/reviewer-prompt.md main/.github/ai-review/reviewer-notes.md > "$RUNNER_TEMP/reviewer-prompt.md"
           echo "model=$(sed -nE 's/^\s*REVIEW_MODEL:\s*(\S+).*/\1/p' "$wf" | head -1)" >> "$GITHUB_OUTPUT"
           echo "schema=$(sed -nE "s/^\s*--json-schema '(.*)'\s*$/\1/p" "$wf" | head -1)" >> "$GITHUB_OUTPUT"
           # Lay the workspace out as in a real review: current directory is main, the PR is in ./pr-head.
@@ -121,7 +122,7 @@ jobs:
           claude_args: |
             --model ${{ steps.plant.outputs.model }}
             --add-dir pr-head
-            --append-system-prompt-file .github/ai-review/reviewer-prompt.md
+            --append-system-prompt-file ${{ runner.temp }}/reviewer-prompt.md
             --allowedTools "Read,Grep,Glob"
             --json-schema '${{ steps.plant.outputs.schema }}'
 
@@ -196,7 +197,8 @@ jobs:
         run: |
           # The reviewer must not find the drill material in the tree it reads.
           rm -rf main/.git main/factory/drills main/factory/drills.md main/.github/workflows/drill.yml
-          wf=main/.github/workflows/ai-review.yml
+          wf=factory-src/.github/workflows/ai-review.yml
+          cat factory-src/.github/ai-review/reviewer-prompt.md main/.github/ai-review/reviewer-notes.md > "$RUNNER_TEMP/reviewer-prompt.md"
           echo "model=$(sed -nE 's/^\s*REVIEW_MODEL:\s*(\S+).*/\1/p' "$wf" | head -1)" >> "$GITHUB_OUTPUT"
           echo "schema=$(sed -nE "s/^\s*--json-schema '(.*)'\s*$/\1/p" "$wf" | head -1)" >> "$GITHUB_OUTPUT"
           # A pristine copy outside the workspace: every round starts from it.
@@ -233,7 +235,7 @@ jobs:
           claude_args: |
             --model ${{ steps.prep.outputs.model }}
             --add-dir pr-head
-            --append-system-prompt-file .github/ai-review/reviewer-prompt.md
+            --append-system-prompt-file ${{ runner.temp }}/reviewer-prompt.md
             --allowedTools "Read,Grep,Glob"
             --json-schema '${{ steps.prep.outputs.schema }}'
 
@@ -271,7 +273,7 @@ jobs:
           claude_args: |
             --model ${{ steps.prep.outputs.model }}
             --add-dir pr-head
-            --append-system-prompt-file .github/ai-review/reviewer-prompt.md
+            --append-system-prompt-file ${{ runner.temp }}/reviewer-prompt.md
             --allowedTools "Read,Grep,Glob"
             --json-schema '${{ steps.prep.outputs.schema }}'
 
@@ -309,7 +311,7 @@ jobs:
           claude_args: |
             --model ${{ steps.prep.outputs.model }}
             --add-dir pr-head
-            --append-system-prompt-file .github/ai-review/reviewer-prompt.md
+            --append-system-prompt-file ${{ runner.temp }}/reviewer-prompt.md
             --allowedTools "Read,Grep,Glob"
             --json-schema '${{ steps.prep.outputs.schema }}'
 
