@@ -3,6 +3,7 @@
 // Shared by all products and run from the product's root. What a product provides, and how to add a case: factory/testing.md
 //
 //   proof.mjs --check            the map is complete and consistent, and every flow can be played (part of `npm test`)
+//   proof.mjs --check --screens  the same, and every Must rule is proven where a person would see it
 //   proof.mjs [WR-7 ...]         plant the breaks of these rules, or of all, in a copy of the app
 //   proof.mjs --changed BASE     only cases that were added or edited since BASE, or whose test was
 //
@@ -19,6 +20,8 @@ const MAP = 'spec/proof';
 const FLOWS = 'spec/scenarios/flows';
 /** Flow name -> why only a phone can play it. The browser skips these. */
 const DEVICE_ONLY = 'scripts/flows/device-only.json';
+/** Must rule -> why nothing on a screen can show it. Empty or missing is best. */
+const OFF_SCREEN = 'spec/proof/not-on-screen.json';
 /** Levels whose test runs on a planted break here; the others need a phone or a person. */
 const BREAKABLE = ['unit', 'flow'];
 const LEVELS = [...BREAKABLE, 'device', 'release', 'manual', 'gap'];
@@ -65,6 +68,22 @@ export function problems(rules, cases, { exists, text, flows, named }) {
   const used = new Set(cases.map((c) => c.check));
   for (const f of flows) if (!used.has(f)) out.push(`${f} proves no case in ${MAP}`);
   for (const [id, files] of named) if (!rules.has(id)) out.push(`${id} is named by ${files.join(', ')} but is not a rule in spec/features`);
+  return out;
+}
+
+/** Every Must rule is also proven where a person would see it, not only in a calculation. */
+export function unseen(rules, cases, offScreen) {
+  // A `.test.tsx` renders the real component. `manual` and `gap` say themselves why no machine looks.
+  const seen = new Set(cases.filter((c) => c.level !== 'unit' || /\.test\.tsx$/.test(c.check ?? '')).map((c) => c.rule));
+  const out = [];
+  for (const [id, level] of rules) {
+    if (level === 'Must' && !seen.has(id) && !(id in offScreen)) out.push(`${id} (Must) is proven only by calculations. Add a flow or a test of the screen (.test.tsx), or say in ${OFF_SCREEN} why no screen shows it`);
+  }
+  for (const [id, reason] of Object.entries(offScreen)) {
+    if (!rules.has(id)) out.push(`${OFF_SCREEN} lists ${id}, which is not a rule`);
+    else if (seen.has(id)) out.push(`${OFF_SCREEN} lists ${id}, which is proven on a screen: remove it there`);
+    if (String(reason).length < 20) out.push(`${OFF_SCREEN} does not say why no screen shows ${id}`);
+  }
   return out;
 }
 
@@ -231,6 +250,7 @@ async function main(args) {
   });
   const deviceOnly = existsSync(join(root, DEVICE_ONLY)) ? JSON.parse(read(DEVICE_ONLY)) : {};
   wrong.push(...unplayable(list(FLOWS, /\.yaml$/).map((f) => readFlow(join(root, f))), deviceOnly));
+  if (args.includes('--screens')) wrong.push(...unseen(rules, cases, existsSync(join(root, OFF_SCREEN)) ? JSON.parse(read(OFF_SCREEN)) : {}));
   if (wrong.length) { console.error(`proof map: ${wrong.length} problem(s)\n${wrong.map((w) => `  - ${w}`).join('\n')}`); return 1; }
   console.log(`proof map: ok. ${summary(rules, cases)}`);
   if (args[0] === '--check') return 0;

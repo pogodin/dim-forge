@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { casesIn, exec, problems, rulesIn, unplayable } from './proof.mjs';
+import { casesIn, exec, problems, rulesIn, unplayable, unseen } from './proof.mjs';
 
 const rules = rulesIn('- **AA-1 (Must)** One. **AA-2 (Must)** Two.\n- **AA-3 (Should)** Three.');
 const repo = { exists: (f) => f === 'a.test.ts', text: () => "it('works', () => {})", flows: [], named: new Map() };
@@ -29,6 +29,18 @@ for (const [what, yaml, message] of [
 test('accepts a break in a second program of the product', () => assert.equal(check(good.replace('src/a.ts', 'worker/src/a.ts')), ''));
 test('refuses a flow that proves nothing', () => assert.match(check(good, { flows: ['b.yaml'] }), /b\.yaml proves no case/));
 test('refuses a test that names an unknown rule', () => assert.match(check(good, { named: new Map([['ZZ-1', ['b.test.ts']]]) }), /ZZ-1 is named by/));
+
+test('a Must rule proven only by calculations needs a screen, or a reason', () => {
+  const why = 'the server does it and no screen shows it';
+  const see = (yaml, off = {}) => unseen(rules, casesIn(yaml), off).join('\n');
+  assert.match(see(good), /^AA-1 \(Must\) is proven only by calculations.*$/);   // AA-2 is manual, AA-3 only a Should
+  assert.equal(see(good, { 'AA-1': why }), '');
+  assert.equal(see(good.replace('a.test.ts', 'a.test.tsx')), '');
+  assert.equal(see(good.replace('level: unit', 'level: flow')), '');
+  assert.match(see(good.replace('level: unit', 'level: flow'), { 'AA-1': why }), /remove it there/);
+  assert.match(see(good, { 'AA-1': 'no' }), /does not say why/);
+  assert.match(see(good, { 'AA-1': why, 'ZZ-1': why }), /ZZ-1, which is not a rule/);
+});
 
 test('refuses flows that the browser player cannot play', () => {
   const flow = (name, ...steps) => ({ name, steps });
