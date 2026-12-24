@@ -11,7 +11,7 @@ on:
       code: { type: string, default: src, description: 'folders with the code to break, separated by spaces' }
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: { required: true }
-      # Not required: a product may keep it in its environment `factory`, which the publish job names.
+      # The caller must name it, also when the value is in its environment `factory`: otherwise it is empty (actions/runner#4453).
       FACTORY_MERGE_TOKEN: { required: false }
 
 permissions:

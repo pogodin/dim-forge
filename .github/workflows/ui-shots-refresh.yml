@@ -7,7 +7,7 @@ on:
     branches: [main]
   workflow_call:
     secrets:
-      FACTORY_MERGE_TOKEN: { required: false }   # comes from the environment `factory` of the calling repository
+      FACTORY_MERGE_TOKEN: { required: false }   # the caller must name it; its environment `factory` gives the value
 
 permissions:
   contents: read

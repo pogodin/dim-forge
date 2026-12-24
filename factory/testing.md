@@ -33,7 +33,7 @@ flowchart LR
 - `spec/features/*.md` with rules written as `**AB-1 (Must)**`, the proof map in `spec/proof/*.yaml`, scenarios in `spec/scenarios/flows/*.yaml`.
 - `scripts/flows/run.sh [NAME...]`: builds the app, starts it on the ports in `FLOW_API_PORT` and `FLOW_APP_PORT`, and calls `play.mjs`. `scripts/flows/device-only.json` lists the flows that only a phone can play, each with a reason.
 - Tests of rule tables (`spec/scenarios/rules/*.json`), if it has any, run by `src/domain/specRules.test.ts`.
-- For the keeper: the secret `CLAUDE_CODE_OAUTH_TOKEN`, and `FACTORY_MERGE_TOKEN` as a secret or in the environment `factory`. `FACTORY_AGENTS=off` stops it.
+- For the keeper: the secret `CLAUDE_CODE_OAUTH_TOKEN`, and `FACTORY_MERGE_TOKEN` as a secret or in the environment `factory`. The calling workflow names both under `secrets:`, also the one from the environment. `FACTORY_AGENTS=off` stops it.
 
 ## The proof map
 
