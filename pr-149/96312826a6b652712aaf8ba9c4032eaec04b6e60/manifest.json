@@ -1,19 +1,25 @@
 {
   "version": 1,
   "pr": 149,
-  "sha": "a3f4806779515b9166143aedf3d8cb7f443a51ac",
+  "sha": "96312826a6b652712aaf8ba9c4032eaec04b6e60",
   "unchanged": 13,
   "screens": [
     {
       "name": "work-phone",
       "title": "In progress, live, phone",
-      "share": 0.44445,
+      "share": 0.40175,
       "regions": [
         {
+          "x": 0.5608,
+          "y": 0.0252,
+          "w": 0.337,
+          "h": 0.0451
+        },
+        {
           "x": 0,
-          "y": 0.0358,
+          "y": 0.0676,
           "w": 1,
-          "h": 0.9642
+          "h": 0.9324
         },
         {
           "x": 0.7818,
@@ -30,59 +36,18 @@
       "after": {
         "file": "work-phone-after.png",
         "width": 362,
-        "height": 512
-      }
-    },
-    {
-      "name": "work",
-      "title": "In progress, live",
-      "share": 0.04,
-      "regions": [
-        {
-          "x": 0.3476,
-          "y": 0.0111,
-          "w": 0.6062,
-          "h": 0.0199
-        },
-        {
-          "x": 0.0325,
-          "y": 0.0392,
-          "w": 0.9349,
-          "h": 0.1414
-        },
-        {
-          "x": 0.8545,
-          "y": 0.0392,
-          "w": 0.113,
-          "h": 0.0152
-        },
-        {
-          "x": 0.0325,
-          "y": 0.1841,
-          "w": 0.9349,
-          "h": 0.062
-        }
-      ],
-      "before": {
-        "file": "work-before.png",
-        "width": 584,
-        "height": 1711
-      },
-      "after": {
-        "file": "work-after.png",
-        "width": 584,
-        "height": 1711
+        "height": 534
       }
     },
     {
       "name": "work-empty",
       "title": "In progress, nothing open",
-      "share": 0.02693,
+      "share": 0.02633,
       "regions": [
         {
           "x": 0.3476,
           "y": 0.0111,
-          "w": 0.6062,
+          "w": 0.2911,
           "h": 0.0199
         },
         {
@@ -112,6 +77,41 @@
       "after": {
         "file": "work-empty-after.png",
         "width": 584,
+        "height": 1711
+      }
+    },
+    {
+      "name": "work",
+      "title": "In progress (left) next to Done, live",
+      "share": 0.01782,
+      "regions": [
+        {
+          "x": 0.1703,
+          "y": 0.0111,
+          "w": 0.1426,
+          "h": 0.0199
+        },
+        {
+          "x": 0.0159,
+          "y": 0.0392,
+          "w": 0.4581,
+          "h": 0.2069
+        },
+        {
+          "x": 0.4186,
+          "y": 0.0392,
+          "w": 0.0554,
+          "h": 0.0152
+        }
+      ],
+      "before": {
+        "file": "work-before.png",
+        "width": 1192,
+        "height": 1711
+      },
+      "after": {
+        "file": "work-after.png",
+        "width": 1192,
         "height": 1711
       }
     }
