@@ -10,7 +10,7 @@ export interface ScreenShot { name: string; title: string; before: Picture | nul
 /** `missing`: the pull request touches interface files, but there are no pictures for this commit (yet). */
 export type Shots = { state: 'ready'; dir: string; screens: ScreenShot[] } | { state: 'missing' };
 
-/** Interface files per repo, for noticing that pictures should exist. Same patterns as INTERFACE in each ui-shots.yml. */
+/** Interface files per repo, for noticing that pictures should exist. Same patterns as `interface` in each ui-shots.yml. */
 const INTERFACE: Record<string, RegExp> = {
   'pogodin/dim-forge': /^dashboard\/(src\/.*\.(tsx|css)|index\.html)$/,
   'pogodin/gym-tracker': /^(src\/(ui\/.*|App)\.tsx|src\/.*\.css|src\/ui\/layout\/defaultLayout\.ts|index\.html|tailwind\.config\.js)$/,

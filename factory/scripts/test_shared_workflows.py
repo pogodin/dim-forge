@@ -23,7 +23,7 @@ def called():
 
 class SharedWorkflows(unittest.TestCase):
     def test_the_reviewer_and_its_helpers_can_be_called(self):
-        self.assertLessEqual({"ai-review.yml", "conflicts.yml", "ui-shots-refresh.yml", "secret-scan.yml"}, {p.name for p, _ in called()})
+        self.assertLessEqual({"ai-review.yml", "conflicts.yml", "ui-shots.yml", "ui-shots-refresh.yml", "secret-scan.yml"}, {p.name for p, _ in called()})
 
     def test_no_factory_file_is_read_from_the_product(self):
         for path, flow in called():
