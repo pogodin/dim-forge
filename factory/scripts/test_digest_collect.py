@@ -71,6 +71,16 @@ class Collect(unittest.TestCase):
         self.assertEqual(self.numbers(facts, "problems_fixed"), [11])
         self.assertEqual(facts["rules_changed_without_sergey"][0]["url"], "https://github.com/o/a/pull/4")
 
+    def test_the_test_keepers_report(self):
+        def report(body):
+            facts = self.facts({"issues:all:test-keeper": [
+                {**issue(9, ago(3), body=body), "title": "Test keeper: a, 2026-12-23: 8 of 15 new breaks noticed", "html_url": "u"}]})
+            return facts["test_keeper"][0]
+        found = report("sum\n\nNew tests: https://github.com/o/a/pull/7\n\n## Breaks")
+        self.assertEqual((found["seen"], found["total"], found["tests_pr"]), ("8", "15", "https://github.com/o/a/pull/7"))
+        self.assertIsNone(report("No new tests this time.")["tests_pr"])
+        self.assertIsNone(report(None)["tests_pr"])
+
     def test_reads_more_than_one_page(self):
         facts = self.facts({"pulls:closed:": [pull(n, ago(1)) for n in range(1, 131)]})
         self.assertEqual(len(facts["merged"]), 130)
