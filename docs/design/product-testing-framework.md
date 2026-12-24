@@ -85,7 +85,7 @@ A planted break is run on a pull request only when its case or scenario was adde
 | **Goes to Sergey** | A case or scenario is removed while its rule exists, a level or floor is lowered, a rule moves to "check by hand" |
 | **Reviewer judges** | Every clause has a case; the break is narrow; the result is read back; the "no impact" reason is true; no logic in screens |
 | **Weekly keeper** | New faults, unstable tests, all planted breaks |
-| **Skills (instructions)** | `testing-a-change` for builders: which level, how to write a flow and a break, what is forbidden. `test-keeper`: the keeper's job description |
+| **Skills (instructions)** | `testing-a-change` for builders: which level, how to write a flow and a break, what is forbidden. `test-keeper`: the keeper's job description, which the weekly job loads directly |
 
 False alarms: a flow is retried once and reported as unstable; a refactor that changes no behaviour costs one sentence; floors sit one point below the measured value.
 
@@ -97,7 +97,7 @@ False alarms: a flow is retried once and reported as unstable; a refactor that c
 
 ## 8. Every product
 
-The skills live in dim-forge and load for every agent of the project. The tools are built in gym-tracker without product names in them. Once dim-forge is public, as Sergey decided on 2026-12-22, products call its shared checks directly and the tools move there. A web app uses the same flow level and has no device level. A service without screens uses request-and-answer scenarios as flows. A new product has the checks on from its first commit.
+The skills live in dim-forge and load for every agent of the project. The tools are built in gym-tracker without product names in them. dim-forge is public since 2026-12-23, so products call [the shared tools](../../factory/testing.md) directly, without copies. A web app uses the same flow level and has no device level. A service without screens uses request-and-answer scenarios as flows. A new product has the checks on from its first commit.
 
 Two lines are in [practices.yaml](../../factory/memory/practices.yaml): P-13 (a test seen to fail for every Must rule) and P-14 (coverage of logic does not fall). The daily check shows them as missing in gym-tracker until steps 5 and 6 below are done.
 
@@ -133,7 +133,7 @@ If the first stays low while functional coverage looks high, the breaks are too 
 
 ## 12. Rollout
 
-State on 2026-12-23: steps 1 to 6 are built in gym-tracker #107, #109, #110, #112 and dim-forge #71 and the pull request that changed this line. Step 7 waits for dim-forge to become public.
+State on 2026-12-24: steps 1 to 6 are done (gym-tracker #107, #109, #110, #112, dim-forge #71, #134). Step 7: the tools are here ([how products use them](../../factory/testing.md)); gym-tracker switches to them in its own pull request.
 
 | # | Step | Where | Sergey |
 |---|---|---|---|
@@ -143,7 +143,7 @@ State on 2026-12-23: steps 1 to 6 are built in gym-tracker #107, #109, #110, #11
 | 4 | Close the 32 gaps, worst first: kg stored as lb, trash, export and import, "Only this time" | gym-tracker | no |
 | 5 | Proof map replaces the rule trace; floors for logic | gym-tracker | one approval after all: it changes the reviewer's prompt and the guards |
 | 6 | First keeper run, numbers in the digest | both | no |
-| 7 | Tools move to dim-forge once it is public | dim-forge | no |
+| 7 | Tools move to dim-forge, now that it is public | both | one approval in each repository: agents' instructions, and a workflow that uses keys |
 
 Step 4 waits for step 3, because until then a new scenario needs an approval. Step 3 removes a contradiction: the accepted [registry](../../factory/autonomy.yaml) already lets agents add a scenario for an existing rule, while gym-tracker's `spec-guard` still demands a label that always leads to Sergey.
 
