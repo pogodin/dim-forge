@@ -3,6 +3,7 @@ import Decisions from './Decisions';
 import Digest from './Digest';
 import Exam from './Exam';
 import FactoryMap from './Map';
+import Work from './Work';
 import NeedsYou from './NeedsYou';
 import { formatUpdated, progress, validate, type Status } from './status';
 
@@ -75,17 +76,7 @@ export default function App() {
       </section>
 
       <div className="two">
-        <section className="card">
-          <h2>Сейчас делается</h2>
-          {s.inProgress.length === 0 && <p className="muted">Агенты сейчас ничего не делают.</p>}
-          {s.inProgress.map((w, i) => (
-            <div className="li" key={i}>
-              <span className={w.idle ? 'dot idle' : 'dot'} aria-hidden="true" />
-              <div className="grow"><strong>{w.title}</strong>{w.detail && <div className="muted">{w.detail}</div>}</div>
-              {w.since && <span className="muted nowrap">{w.since}</span>}
-            </div>
-          ))}
-        </section>
+        <Work fallback={s.inProgress} />
         <section className="card">
           <h2>Сделано</h2>
           {s.done.map((d, i) => (

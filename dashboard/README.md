@@ -55,6 +55,10 @@ Live: `GET /api/digest` returns the newest issue labelled `digest` (written dail
 
 Requests, the weekly review and the idea count also come from the private `pogodin/dim-forge-notes` (`server/notes.ts`). While `GITHUB_TOKEN` cannot read it, only that part is missing.
 
+## "Сейчас делается" is live
+
+`GET /api/work` (`server/work.ts`) lists the open pull requests into `main` of the factory repositories at request time, with where each stands: waiting for Sergey, sent back by him, returned by the reviewer, or in AI review. Dependabot updates are only counted. Fire-drill pull requests are never listed. `src/Work.tsx` shows the hand-written `inProgress` list of `factory/status.json` only while the API is unreachable. Titles are the pull requests' own (English); the state is in Russian. What stays hand-written in `status.json`: the stages, the date card, done and decisions; the daily digest reports when that part is old ([factory/digest.md](../factory/digest.md)).
+
 ## Exam section ("Экзамен фабрики")
 
 Live: `GET /api/exam` (`server/exam.ts`) counts six numbers from GitHub at request time: proposals (`idea` issues), pull requests merged into `main`, dashboard approvals and send-backs, issues by label, the newest fire-drill report and scheduled digest runs. It also reads the newest scheduled start of each workflow that must start by itself (`WATCHED` in `server/exam.ts`) and says in row 5 when one is later than its period plus slack. What each row means and what it cannot see yet: [factory/exam.md](../factory/exam.md). The section is hidden when the API is unreachable.
