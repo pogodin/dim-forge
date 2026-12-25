@@ -79,7 +79,7 @@ jobs:
           printf '%s' "${RULES:-{\}}" | jq . > code-rules.json || echo '{}' > code-rules.json
           echo "count=$(jq '(.rules // []) | length' code-rules.json)" | tee -a "$GITHUB_OUTPUT"
           for p in $SPEC_PATHS; do
-            [ -e "$RUNNER_TEMP/holdout/$p" ] && mv "$RUNNER_TEMP/holdout/$p" "product/$p"
+            if [ -e "$RUNNER_TEMP/holdout/$p" ]; then mv "$RUNNER_TEMP/holdout/$p" "product/$p"; fi   # a path the product no longer has is fine
           done
 
       - name: Compare with the spec
