@@ -23,6 +23,8 @@ flowchart LR
 | Way back for data | By hand and only with Sergey's yes, because newer data is lost | `server-rescue.yml` |
 | Rehearsal | One button plays a bad release, damaged data and a lost table on a throwaway server | `worker/ops/rehearse.mjs` |
 
+Result at the real host on 2026-12-25, the day it was merged: the [rehearsal](https://github.com/pogodin/gym-tracker/actions/runs/51775463092) came back from all three disasters in 77 seconds, and the [first copy](https://github.com/pogodin/gym-tracker/actions/runs/51775465455) (183 rows) was restored in full. Both passed at the first attempt, because the same scripts had run on a local database before.
+
 ## Pitfalls
 
 1. **A public repository has public build artifacts.** Never put a copy of users' data there.
