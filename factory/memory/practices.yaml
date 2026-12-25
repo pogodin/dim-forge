@@ -11,6 +11,7 @@ capabilities:
   agents: AI agents work in its CI
   public: Its repository is public, so GitHub can lock its main branch for free
   database: Keeps users' data in a database
+  phone_app: Is installed on people's phones, so it cannot be returned to an earlier version remotely
   versions_meet: Old and new versions of the app share data, for example phones that sync
   outside_users: People outside the project use it
   spec_rules: Has numbered product rules in spec/features
@@ -83,3 +84,23 @@ practices:
     needs: spec_rules
     check: declared
     decided: "2026-12-23, docs/design/product-testing-framework.md"
+  - id: P-15
+    rule: "The app reports its own crashes without what people typed, and CI proves on every build that a report arrives"
+    needs: phone_app
+    check: declared
+    decided: "2026-12-25, his note on pogodin/gym-tracker#139: carry the approach to other startups"
+  - id: P-16
+    rule: "Users' data is copied every night outside the database, and every week a copy is restored and counted"
+    needs: database
+    check: declared
+    decided: "2026-12-25, his note on pogodin/gym-tracker#139: carry the approach to other startups"
+  - id: P-17
+    rule: "A deploy after which the server does not answer returns to the previous version by itself, and every other way back is rehearsed"
+    needs: database
+    check: declared
+    decided: "2026-12-25, his note on pogodin/gym-tracker#139: carry the approach to other startups"
+  - id: P-18
+    rule: "After the server's data went back to an earlier moment, devices send again what it lost"
+    needs: versions_meet
+    check: declared
+    decided: "2026-12-25, his note on pogodin/gym-tracker#139: carry the approach to other startups"
