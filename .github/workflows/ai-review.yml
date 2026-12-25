@@ -33,6 +33,7 @@ on:
       # GitHub gives a called job an environment's key only when the caller names it: actions/runner#4453.
       FACTORY_MERGE_TOKEN: { required: false }
       DECISION_SIGNING_KEY: { required: false }
+      FACTORY_REVIEWER_KEY: { required: false }   # the reviewer's own GitHub App; its number is the variable FACTORY_REVIEWER_APP_ID
 
 concurrency:
   # Unrelated label events get their own group, so they never cancel a running review.
@@ -234,6 +235,8 @@ jobs:
           MERGE_TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN }}
           # Only this step (dim-forge main's act.sh) sees the key, never the reviewer or the PR's code.
           DECISION_SIGNING_KEY: ${{ secrets.DECISION_SIGNING_KEY }}
+          REVIEWER_APP_KEY: ${{ secrets.FACTORY_REVIEWER_KEY }}
+          REVIEWER_APP_ID: ${{ vars.FACTORY_REVIEWER_APP_ID }}
         run: bash "$RUNNER_TEMP/factory/.github/ai-review/act.sh" review
 
   approved:
@@ -253,6 +256,8 @@ jobs:
       BASE_REF: ${{ github.event.pull_request.base.ref }}
       MERGE_TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN }}
       DECISION_SIGNING_KEY: ${{ secrets.DECISION_SIGNING_KEY }}
+      REVIEWER_APP_KEY: ${{ secrets.FACTORY_REVIEWER_KEY }}
+      REVIEWER_APP_ID: ${{ vars.FACTORY_REVIEWER_APP_ID }}
     steps:
       - uses: actions/checkout@v7
       - run: git clone -q --depth 1 "$FACTORY" "$RUNNER_TEMP/factory"

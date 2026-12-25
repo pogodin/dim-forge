@@ -13,6 +13,35 @@ WHY=""   # why the PR can't merge right now; set by wait_for_ci, conflicts and m
 status() { # state description
   gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state="$1" -f context=ai-review \
     -f description="$2" >/dev/null
+  verdict "$1" "$2" || echo "::error::The reviewer's app could not post factory-verdict. Where the lock on main requires it, GitHub refuses the merge."
+}
+
+# ---- The verdict in the reviewer's own name ----
+# The same result once more, posted as `factory-verdict` by the reviewer's own GitHub App (factory/review-policy.md,
+# "The reviewer's own identity"). Off while the repository has no FACTORY_REVIEWER_KEY.
+b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+app_token() { # a token of the app that lives an hour, for this repository and for statuses only
+  local now unsigned jwt id
+  now=$(date +%s)
+  unsigned="$(printf '{"alg":"RS256","typ":"JWT"}' | b64url).$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((now - 60)) $((now + 540)) "$REVIEWER_APP_ID" | b64url)"
+  jwt="$unsigned.$(printf '%s' "$unsigned" | openssl dgst -sha256 -sign <(printf '%s\n' "$REVIEWER_APP_KEY") -binary | b64url)" || return 1
+  id=$(gh api "repos/$REPO/installation" -H "Authorization: Bearer $jwt" --jq .id) || return 1
+  gh api -X POST "app/installations/$id/access_tokens" -H "Authorization: Bearer $jwt" \
+    -f "repositories[]=${REPO#*/}" -f "permissions[statuses]=write" --jq .token
+}
+verdict() { # state description
+  local state="$1" text="$2" moved token
+  [ -n "${REVIEWER_APP_KEY:-}" ] || return 0
+  # A status belongs to a commit, not to a pull request, so it must only speak about a review against main.
+  [ "$BASE_REF" = main ] || return 0
+  if [ "$state" = success ]; then
+    moved=$(gh api --paginate "repos/$REPO/issues/$PR/events?per_page=100" \
+      --jq '.[] | select(.event == "base_ref_changed" or .event == "automatic_base_change_succeeded") | .event') || return 1
+    if [ -n "$moved" ]; then state=failure; text="The base branch was changed: open a new pull request"; echo "::error::$text"; fi
+  fi
+  token=$(app_token) && [ -n "$token" ] || return 1
+  GH_TOKEN="$token" gh api -X POST "repos/$REPO/statuses/$HEAD_SHA" -f state="$state" -f context=factory-verdict \
+    -f description="$text" >/dev/null
 }
 comment() { gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@- >/dev/null; }
 label_add() { gh api -X POST "repos/$REPO/issues/$PR/labels" -f "labels[]=$1" >/dev/null; }

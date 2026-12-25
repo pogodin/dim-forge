@@ -3,6 +3,7 @@
 Run: python3 -m unittest discover -s factory/scripts -p 'test_*.py'
 The real script runs against a local git repository and a stand-in for the `gh` command.
 """
+import base64
 import hashlib
 import hmac
 import json
@@ -21,18 +22,27 @@ REPO = "o/r"
 FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, re, subprocess, sys
 args = sys.argv[2:]
-method, jq, path, fields, i = "GET", None, None, {}, 0
+method, jq, path, fields, i, auth = "GET", None, None, {}, 0, ""
 while i < len(args):
     a = args[i]
     if a == "-X": method = args[i + 1]; i += 2
     elif a == "--jq": jq = args[i + 1]; i += 2
     elif a in ("-f", "-F"):
         k, v = args[i + 1].split("=", 1); fields[k] = sys.stdin.read() if v == "@-" else v; i += 2
+    elif a == "-H": auth = args[i + 1]; i += 2
     elif a == "--paginate": i += 1
     else: path = a; i += 1
 f = os.environ["STATE"]; s = json.load(open(f)); path = path.split("?")[0].replace("repos/o/r/", "")
 out = {}
-if method == "GET":
+if path.startswith("app/"):   # a token for the app's installation: asked for with a signed JWT
+    s["asked"] = [path, auth, fields]; out = {"token": "app-token"}
+elif method == "GET" and path == "installation":
+    if s.get("app_gone"): sys.exit("gh: Not Found (HTTP 404)")
+    s["jwt"] = auth.removeprefix("Authorization: Bearer "); out = {"id": 9}
+elif method == "GET" and path == "issues/1/events": out = [{"event": e} for e in s.get("events", ["labeled"])]
+elif path.startswith("statuses/") and fields["context"] == "factory-verdict":
+    s.setdefault("verdicts", []).append([fields["state"], fields["description"], os.environ["GH_TOKEN"]])
+elif method == "GET":
     if path == "pulls/1": out = {"title": "T", "merged": s["merged"], "mergeable": s["mergeable"], "head": {"sha": s["head"]}}
     elif path.endswith("/comments"):
         bot = set(s.get("bot", [])); outsider = set(s.get("outsider", []))
@@ -157,6 +167,54 @@ class ActSh(unittest.TestCase):
             self.assertNotEqual(self.act(mode, verdict=verdict, MERGE_TOKEN=""), 0, self.log)
             self.assertFalse(self.s["merged"], self.log)
             self.assertEqual(self.s["statuses"][-1], "Set-up: FACTORY_MERGE_TOKEN is missing")
+
+    # The verdict in the reviewer's own name
+
+    def app(self):
+        key = self.tmp / "app.pem"
+        subprocess.run(["openssl", "genrsa", "-traditional", "-out", str(key), "2048"], check=True, capture_output=True)
+        return {"REVIEWER_APP_KEY": key.read_text().strip(), "REVIEWER_APP_ID": "77"}
+
+    def test_the_app_posts_the_same_result_with_its_own_token(self):
+        app = self.app()
+        self.assertEqual(self.act("review", verdict="approve", **app), 0, self.log)
+        self.assertEqual(self.s["verdicts"], [["pending", "AI approved, waiting for checks", "app-token"], ["success", "AI approved", "app-token"]])
+        path, _, fields = self.s["asked"]
+        self.assertEqual((path, fields), ("app/installations/9/access_tokens", {"repositories[]": "r", "permissions[statuses]": "write"}))
+        head, body, sig = self.s["jwt"].split(".")
+        raw = lambda part: base64.urlsafe_b64decode(part + "=" * (-len(part) % 4))
+        self.assertEqual(json.loads(raw(body))["iss"], "77")
+        (self.tmp / "sig").write_bytes(raw(sig))
+        subprocess.run(["openssl", "dgst", "-sha256", "-prverify", str(self.tmp / "app.pem"), "-signature", str(self.tmp / "sig")],
+                       input=f"{head}.{body}".encode(), check=True, capture_output=True)
+        self.assertNotIn("PRIVATE KEY", self.log)
+
+    def test_the_app_confirms_his_approval_and_a_refusal(self):
+        app = self.app()
+        self.s.update(statuses=["Needs Sergey's decision"])
+        self.approve(self.approved)
+        self.assertEqual(self.act("approved", **app), 0, self.log)
+        self.assertEqual(self.s["verdicts"][-1][:2], ["success", "Approved by Sergey"])
+        self.act("review", verdict="changes", **app)
+        self.assertEqual(self.s["verdicts"][-1][:2], ["failure", "AI review: changes requested"])
+
+    def test_the_app_is_silent_without_its_key_or_for_another_base(self):
+        self.assertEqual(self.act("review", verdict="approve"), 0, self.log)
+        self.s["merged"] = False
+        self.assertEqual(self.act("review", verdict="approve", BASE_REF="integration/x", **self.app()), 0, self.log)
+        self.assertNotIn("verdicts", self.s)
+
+    def test_no_success_from_the_app_after_the_base_was_changed(self):
+        for event in ("base_ref_changed", "automatic_base_change_succeeded"):
+            self.s.update(events=["labeled", event], verdicts=[], merged=False)
+            self.act("review", verdict="approve", **self.app())
+            self.assertEqual([v[0] for v in self.s["verdicts"]], ["pending", "failure"], self.log)
+
+    def test_a_broken_app_is_named_in_the_log(self):
+        self.s["app_gone"] = True
+        self.assertEqual(self.act("review", verdict="approve", **self.app()), 0, self.log)
+        self.assertNotIn("verdicts", self.s)
+        self.assertIn("could not post factory-verdict", self.log)
 
     # The checks it waits for
 
