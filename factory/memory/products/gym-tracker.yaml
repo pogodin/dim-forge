@@ -14,3 +14,4 @@ declared:   # practice: a file in the product, and text outside comments that mu
   P-15: { path: .github/workflows/android.yml, contains: "./scripts/release-check/crash-report.sh" }
   P-16: { path: .github/workflows/backup.yml, contains: "cron:" }
   P-17: { path: .github/workflows/worker.yml, contains: "PREVIOUS" }
+  P-18: { path: src/sync/engine.ts, contains: "resendAfterRestore(" }
