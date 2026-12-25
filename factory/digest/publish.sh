@@ -5,7 +5,7 @@
 # so a broken writer never means a silent day.
 set -euo pipefail
 : "${REPO:?}" "${FACTS:?}"
-MAX_LINES=5
+MAX_LINES=8   # as in the schema of digest.yml: 5 lines plus the ones that only appear on some days
 
 pick() { # key -> "- line" bullets from the writer's result, capped and flattened
   jq -r --arg k "$1" --argjson max "$MAX_LINES" '(.[$k] // [])[:$max][] | select(type == "string" and length > 0) | gsub("\\s+"; " ") | "- " + .[0:300]' <<<"${RESULT:-{\}}" 2>/dev/null || true
@@ -19,7 +19,8 @@ if [ -z "$en" ] || [ -z "$ru" ]; then
     "- Waiting for the owner: \(.waiting_for_sergey | length)",
     (.must_read_unanswered // [] | .[] | "- Important to read, not answered yet: \(.title)"),
     "- Problems found: \(.problems_found | length), closed: \(.problems_fixed | length)",
-    (.test_keeper // [] | .[] | if .overdue then "- Problem: the weekly check of the tests is overdue, last run \(.last_run // "never" | .[:10])" elif .seen then "- Weekly check of the tests: \(.seen) of \(.total) new breaks noticed" else "- Problem: the weekly check of the tests did not run" end)' "$FACTS")
+    (.test_keeper // [] | .[] | if .overdue then "- Problem: the weekly check of the tests is overdue, last run \(.last_run // "never" | .[:10])" elif .seen then "- Weekly check of the tests: \(.seen) of \(.total) new breaks noticed" else "- Problem: the weekly check of the tests did not run" end),
+    (.schedules // [] | .[] | "- Scheduled check \(.file): \(.state)")' "$FACTS")
   ru=$(jq -r '
     "- Влито изменений: \(.merged | length)",
     "- Ждут вашего решения: \(.waiting_for_decision | length)",
@@ -27,6 +28,7 @@ if [ -z "$en" ] || [ -z "$ru" ]; then
     (.must_read_unanswered // [] | .[] | "- Важно прочитать, ответа пока нет: \(.title)"),
     "- Проблем найдено: \(.problems_found | length), закрыто: \(.problems_fixed | length)",
     (.test_keeper // [] | .[] | if .overdue then "- Проблема: еженедельная проверка тестов опаздывает, последний запуск: \(.last_run // "не было" | .[:10])" elif .seen then "- Еженедельная проверка тестов: замечено \(.seen) из \(.total) новых поломок" else "- Проблема: еженедельная проверка тестов не сработала" end),
+    (.schedules // [] | if length > 0 then "- Регулярных проверок, которые не начались вовремя или выключены: \(length)" else empty end),
     "- Это автоматическая сводка: AI-автор дайджеста сегодня не сработал."' "$FACTS")
   note=$'\n_Plain summary: the AI writer did not produce a usable digest today._\n'
 fi

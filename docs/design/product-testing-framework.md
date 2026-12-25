@@ -81,7 +81,7 @@ A planted break is run on a pull request only when its case or scenario was adde
 
 | Strength | What |
 |---|---|
-| **CI blocks the merge** | Flows fail in the browser. A Must rule has no proven case and is not on the known-gap list, which can only get shorter. A new or edited scenario does not fail on its planted break. A coverage floor falls. A screen changed, the proof map did not, and the description has no `No spec impact: <reason>` line |
+| **CI blocks the merge** | Flows fail in the browser. A Must rule has no proven case and is not on the known-gap list, which can only get shorter. A new or edited scenario does not fail on its planted break. A coverage floor falls. A screen changed, the proof map did not, and the description has no `No spec impact: <reason>` line. The description does not say whether it fixes a defect ([the ledger](../../factory/problems.md#the-ledger)) |
 | **Goes to Sergey** | A case or scenario is removed while its rule exists, a level or floor is lowered, a rule moves to "check by hand" |
 | **Reviewer judges** | Every clause has a case; the break is narrow; the result is read back; the "no impact" reason is true; no logic in screens |
 | **Weekly keeper** | New faults, unstable tests, all planted breaks |
@@ -123,7 +123,7 @@ Three numbers a week:
 
 | Number | Today | Goal in a month |
 |---|---|---|
-| New planted faults the tests notice | 3 of 35, on a sample chosen to find gaps | 70% of a random sample |
+| Small changes in the logic that the tests notice ([mutation score](../../factory/testing.md#mutation-score)) | 78% (971 of 1,242, 2026-12-24) | never below the product's floor; the floor goes up |
 | Pull requests changing behaviour that bring a test | 2 of 8 | 90% |
 | Defects found after merge that a scenario could have caught | not counted | at most one a week |
 

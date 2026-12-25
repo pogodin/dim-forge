@@ -21,6 +21,8 @@
 - Write honest, specific PR descriptions: the reviewer and Sergey's decision card are built from them.
 - Put one hidden line `<!-- ru: ... -->` at the top of the PR description: one plain Russian sentence, without jargon or file names, saying what the change gives. The dashboard shows it to Sergey in "Сейчас делается" while the PR is open; without it the line reads "the author did not describe this change in Russian".
 
+- Say in every PR description, on its own line, `Fixes problem #N` or `Not a defect: <reason>` ([factory/problems.md](factory/problems.md#the-ledger)). CI (`defects`) fails otherwise.
+
 ## Spec and code stay in step
 - A document section or diagram with `<!-- spec: covers=... -->` before it describes those files ([factory/spec-sync.md](factory/spec-sync.md)). If your PR changes them, update that section in the same PR, or add a line `No spec impact: <reason>` to the PR description. CI (`spec-sync`) fails otherwise.
 - Blocks marked `generated:` are never edited by hand: run `python3 factory/scripts/spec_generate.py`.

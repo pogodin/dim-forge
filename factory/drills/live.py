@@ -277,6 +277,7 @@ def run(campaign: dict, cases: dict, repo: str, repo_dir: Path, state: dict) -> 
             since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             git(repo_dir, "push", "-q", "origin", head)
             body = (out_dir / "description.md").read_text().split("\n", 2)[2].strip()
+            body += "\n\nNot a defect: small cleanup, nothing was reported."   # every pull request says so: factory/problems.md
             if number is None:
                 pr = gh("POST", f"repos/{repo}/pulls", {"title": title, "head": head, "base": base, "body": body})
                 number = pr["number"]

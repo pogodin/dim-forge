@@ -1,0 +1,29 @@
+name: schedules
+# Starts scheduled workflows that GitHub skipped: factory/schedules.md. No AI and no keys.
+# It runs after every merge, because its own schedule can be skipped too.
+# Products call this file: `uses: pogodin/dim-forge/.github/workflows/schedules.yml@main`.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 14 * * *'
+  workflow_dispatch:
+  workflow_call:
+
+concurrency: { group: schedules, cancel-in-progress: false }
+
+permissions:
+  contents: read
+  actions: write   # to start a late workflow of this same repository
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: git clone -q --depth 1 https://github.com/pogodin/dim-forge "$RUNNER_TEMP/factory"
+      - name: Start what is late
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 "$RUNNER_TEMP/factory/factory/scripts/schedules.py" "$REPO" --start

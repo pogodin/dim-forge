@@ -40,6 +40,8 @@ keeper() { # repo -> [{repo, number, title, url, seen, total, tests_pr, last_run
 status_file="${STATUS_FILE:-factory/status.json}"
 status_updated=$( [ -f "$status_file" ] && jq -r '.updated // empty' "$status_file" || true )
 
+schedules="$(dirname "${BASH_SOURCE[0]}")/../scripts/schedules.py"   # what did not start in time: factory/schedules.md
+
 out='{}'
 for repo in $REPOS; do
   closed=$(list "repos/$repo/pulls" -f state=closed -f base=main -f sort=updated -f direction=desc)
@@ -56,13 +58,15 @@ for repo in $REPOS; do
   problems_closed=$(pick "$repo" "$issue and (.closed_at // \"\") >= \$since" <<<"$problems")
   rules=$(pick "$repo" "$landed and any(.labels[]; .name == \"rules:changed-without-sergey\")" <<<"$closed" | jq '[.[] | . + {url: "https://github.com/\(.repo)/pull/\(.number)"}]')
   tests=$(keeper "$repo")
+  late=$(python3 "$schedules" "$repo")
   after_status=$([ -n "$status_updated" ] && jq --arg u "$status_updated" '[.[] | select((.merged_at // "") > $u)] | length' <<<"$closed" || echo 0)
-  out=$(jq --argjson tk "$tests" --argjson as "$after_status" --argjson m "$merged" --argjson d "$decisions" --argjson n "$needs" --argjson mr "$must_read" --argjson pn "$problems_new" --argjson pc "$problems_closed" --argjson rc "$rules" '
-    .merged += $m | .waiting_for_decision += $d | .waiting_for_sergey += $n | .must_read_unanswered += $mr | .problems_found += $pn | .problems_fixed += $pc | .rules_changed_without_sergey += $rc | .test_keeper += $tk | .merged_after_status += $as' <<<"$out")
+  out=$(jq --argjson tk "$tests" --argjson sch "$late" --argjson as "$after_status" --argjson m "$merged" --argjson d "$decisions" --argjson n "$needs" --argjson mr "$must_read" --argjson pn "$problems_new" --argjson pc "$problems_closed" --argjson rc "$rules" '
+    .merged += $m | .waiting_for_decision += $d | .waiting_for_sergey += $n | .must_read_unanswered += $mr | .problems_found += $pn | .problems_fixed += $pc | .rules_changed_without_sergey += $rc | .test_keeper += $tk | .schedules += $sch | .merged_after_status += $as' <<<"$out")
 done
 jq --arg since "$since" --arg updated "$status_updated" '(if $updated == "" then null else (((now - ($updated | fromdateiso8601)) / 86400) | floor) as $days
   | {updated: $updated, days_old: $days, merged_since: (.merged_after_status // 0), stale: ($days >= 3 and (.merged_after_status // 0) > 0)} end) as $status
   | {since: $since, status_page: $status, merged: (.merged // []), waiting_for_decision: (.waiting_for_decision // []),
   waiting_for_sergey: (.waiting_for_sergey // []), must_read_unanswered: (.must_read_unanswered // []),
   problems_found: (.problems_found // []), problems_fixed: (.problems_fixed // []),
-  rules_changed_without_sergey: (.rules_changed_without_sergey // []), test_keeper: (.test_keeper // [])}' <<<"$out"
+  rules_changed_without_sergey: (.rules_changed_without_sergey // []), test_keeper: (.test_keeper // []),
+  schedules: (.schedules // [])}' <<<"$out"

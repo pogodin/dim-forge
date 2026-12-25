@@ -32,7 +32,7 @@ jobs:
   report:
     # Nobody looks at a nightly run, so a failure becomes an issue. One open issue at a time.
     needs: proof
-    if: failure() && github.event_name == 'schedule'
+    if: failure() && github.event_name != 'pull_request'   # also when schedules.yml started a late night
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: { issues: write }

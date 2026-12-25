@@ -1,0 +1,35 @@
+name: defects
+# Every pull request says whether it fixes a defect. A fix names its `problem` issue, and the issue says where the defect
+# came from, who found it and which level of testing should have caught it: factory/problems.md, "The ledger".
+# Products call this file: `uses: pogodin/dim-forge/.github/workflows/defects.yml@main`.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]   # edited: the description is an input
+  workflow_call:
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  ledger:
+    if: github.event.pull_request.user.login != 'dependabot[bot]'   # it cannot write the line; it only changes versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The factory's script; in the factory itself, the pull request's version of it
+        run: |
+          git clone -q --depth 1 https://github.com/pogodin/dim-forge "$RUNNER_TEMP/factory"
+          if [ "$GITHUB_REPOSITORY" = pogodin/dim-forge ]; then
+            git -C "$RUNNER_TEMP/factory" fetch -q --depth 1 origin "$GITHUB_REF"
+            git -C "$RUNNER_TEMP/factory" checkout -q FETCH_HEAD
+          fi
+      - name: The description names the defect, or says that there is none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Read now, not from the event: a re-run then sees a description that was edited since.
+          PR_BODY=$(gh api "repos/$REPO/pulls/${{ github.event.pull_request.number }}" --jq '.body // ""')
+          export PR_BODY
+          python3 "$RUNNER_TEMP/factory/factory/scripts/defects.py" check

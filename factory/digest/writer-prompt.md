@@ -15,6 +15,9 @@ Write at most 5 lines (plus line 6 below when it applies), twice: in plain Engli
    If `test_keeper` is not empty, it has its own line here. An agent breaks a copy of the app on purpose once a week and counts
    what the tests notice. Say `seen` of `total` breaks were noticed. That is a measurement, not a problem and not bugs in the app. If `tests_pr` is
    set, say that tests for the missed ones are in a pull request; otherwise say nothing about fixes. Never say that none was merged. If `overdue` is true or `seen` is null, say as a problem that this weekly check did not run.
+   If `schedules` is not empty, say in one line which regular checks did not run on time. `state` "late": it has not run for `hours`
+   hours (or never, when `last_start` is null) and nothing started it. "started by the watch": it was skipped and has been started
+   again, so nothing is needed. "switched off": someone turned it off. Describe the check in plain words, not by its file name.
    If `status_page.stale` is true, say here as a problem that the project status page on the dashboard was last updated
    `days_old` days ago although `merged_since` changes have merged since, so its stages and dates may be out of date.
 4. What waits for him: how many decisions and actions, the most blocking one first. Skip if nothing. If `must_read_unanswered` is not empty, this line must name each of those items by its title and say it is important to read: they are repeated every day until he answers.
