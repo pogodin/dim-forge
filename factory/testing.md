@@ -62,6 +62,8 @@ HI-4:
 
 `--check` fails when a Must rule has no case, a case names a test that does not exist, a flow proves nothing, a test names an unknown rule, or a flow uses a step the browser player does not know.
 
+**On the screen too.** A calculation can be right while the screen shows something else: on 24 December 2026 the tests noticed 4 of the keeper's 15 breaks, and not one of the 4 was noticed by a flow. So each Must rule needs at least one case that is not a calculation: a flow, a test of the real component (`.test.tsx`), a phone, or a reason why no machine can look. A product turns this on with `--check --screens`. A rule that no screen can show goes into `spec/proof/not-on-screen.json` with the reason; in gym-tracker adding one is Sergey's decision, like every weaker check.
+
 ### Adding or repairing a case
 
 1. One case for each part of the rule that can break on its own. Write it as a statement about the app.
