@@ -48,7 +48,10 @@ elif method == "GET":
         bot = set(s.get("bot", [])); outsider = set(s.get("outsider", []))
         out = [{"body": b, "user": {"login": "github-actions[bot]" if i in bot else "someone-else" if i in outsider else "pogodin"}}
                for i, b in enumerate(s["comments"])]
-    elif path.endswith("/statuses"): out = [{"context": "ai-review", "description": d} for d in reversed(s["statuses"])]
+    elif path.endswith("/statuses"):
+        # "stale": GitHub answering with an older status for a moment after a new one was posted.
+        if s.get("stale"): out = [{"context": "ai-review", "description": s["stale"].pop(0)}]
+        else: out = [{"context": "ai-review", "description": d} for d in reversed(s["statuses"])]
     elif path == "actions/runs": out = {"workflow_runs": [{"workflow_id": 1, "created_at": "1", "check_suite_id": 1, "path": ".github/workflows/ci.yml@refs/heads/x"}]}
     elif path.startswith("contents/"):
         if path in s.get("gone", []): sys.exit("gh: Not Found (HTTP 404)")
@@ -443,6 +446,21 @@ class ActSh(unittest.TestCase):
         self.assertFalse(self.s["merged"])
         self.assertEqual(self.act("review"), 0, self.s)
         self.assertTrue(self.s["merged"], self.log)
+
+    def test_approval_kept_by_the_review_merges_when_github_returns_an_older_status(self):
+        # gym-tracker#144: the review handed over to "approved", read "AI review in progress" back
+        # and stopped, waiting for itself.
+        self.approve(self.approved)
+        self.s["stale"] = ["AI review in progress", "AI review in progress"]
+        self.assertEqual(self.act("review"), 0, self.s)
+        self.assertTrue(self.s["merged"], self.log)
+        self.assertEqual(self.s["statuses"][-1], "Approved by Sergey")
+
+    def test_a_stale_status_does_not_let_an_unsigned_approval_through(self):
+        self.s.update(statuses=["Needs Sergey's decision"], labels=["decision:approved", "needs-decision"])
+        self.approve(self.approved, key="guess")
+        self.assertEqual(self.act("approved", FROM_REVIEW="1"), 1)
+        self.assertFalse(self.s["merged"])
 
     def test_an_outdated_run_leaves_the_newer_commit_alone(self):
         self.s["ci"] = "failure"
