@@ -228,7 +228,12 @@ done
 
 if [ "$mode" = approved ]; then
   desc=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses" --jq '[.[]|select(.context=="ai-review")][0].description // ""')
-  if [ "$desc" = "AI review in progress" ] || [ "$desc" = "$WAITING_CARD" ]; then
+  # FROM_REVIEW is set only by this script when the review run hands over to this mode. That run
+  # has just escalated and posted a newer status, but GitHub may still return the older one for a
+  # moment, so the status read here is not trusted to tell the run apart from a live review.
+  if [ -n "${FROM_REVIEW:-}" ]; then
+    desc="$NEEDS_SERGEY"
+  elif [ "$desc" = "AI review in progress" ] || [ "$desc" = "$WAITING_CARD" ]; then
     # Sergey pressed Approve while a re-review of this commit was still running. Keep his
     # approval: the review run checks for it when it escalates and merges then.
     echo "::notice::Approval recorded while the AI review of $HEAD_SHA is still running; the review will apply it when it finishes."
@@ -345,7 +350,7 @@ case "$verdict" in
     if [ -n "$ok" ]; then
       echo "Sergey already approved this change; continuing as approved."
       status pending "Approved by Sergey, waiting for checks"
-      exec bash "$0" approved
+      FROM_REVIEW=1 exec bash "$0" approved
     fi
     # A card is worth his time only if his approval can lead to a merge (Sergey, 2026-12-22).
     status pending "$WAITING_CARD"
@@ -371,7 +376,7 @@ case "$verdict" in
       printf '\nApprove: the dashboard button. Send back: a comment with the reason.%s' "$footer"
     } | comment
     # He may have pressed Approve in an open tab while the checks were running.
-    if [ "$(approved_sha)" = "$HEAD_SHA" ]; then exec bash "$0" approved; fi
+    if [ "$(approved_sha)" = "$HEAD_SHA" ]; then FROM_REVIEW=1 exec bash "$0" approved; fi
     ;;
   *) status error "Unknown verdict: $verdict"; exit 1 ;;
 esac
