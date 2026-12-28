@@ -45,7 +45,7 @@ Every card has a comment box, always visible, and two buttons. Unsent text is ke
 
 - **Одобрить** → `POST /api/decide`: posts a comment with an HMAC signature of `repo#pr@sha` and adds `decision:approved`. Any text in the box goes into the same comment as Sergey's note (it does not block the merge). The ai-review workflow checks the signature and merges once CI is green. Agents don't have the key, so they can't fake an approval. A second press posts nothing new.
 - **Отклонить** (text required) → comment with Sergey's reason + `status:sent-back`; the author agent revises.
-- If the agent pushed after the card was shown, the button refuses and asks to reload.
+- A card names the commit it was written for (`<!-- ai-review:card sha=... -->`). The list shows a card only while that commit is the PR's head, and `/api/decide` signs only that commit, so an approval never reaches a commit Sergey was shown no card for. After a push the card leaves the list until the new commit is reviewed and green. Cards from before 2026-12-28 name no commit and keep the old rule: if the agent pushed after the card was shown, the button refuses and asks to reload.
 
 The GitHub token lives only in Cloudflare (Pages secrets, set by `deploy-dashboard.yml` from GitHub secrets). Access protects `/api` like the rest of the site; before any function runs, `functions/api/_middleware.ts` verifies the token Access signs for each request (`server/access.ts`), because the plain email header alone could be forged by a request that did not pass Access. Setup: [factory secrets](../ops/factory-secrets.md).
 
