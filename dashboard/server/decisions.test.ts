@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { authorized, decide, listPending, parseDecisionComment, sign, type Env } from './decisions';
+import { authorized, cardSha, decide, listPending, parseDecisionComment, sign, type Env } from './decisions';
 
 const env: Env = { GITHUB_TOKEN: 't', DECISION_SIGNING_KEY: 'k', ALLOWED_EMAIL: 'me@example.com' };
 const b64 = (o: object) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o))));
 const escalation = (d: object) => `<!-- ai-review:decision ${b64(d)} -->\n🧭 **Нужно ваше решение: x**\n\n**Качество кода:** Чисто.\n`;
+
+const A = 'a'.repeat(40), B = 'b'.repeat(40);
+const cardFor = (sha: string, d: object) => `<!-- ai-review:card sha=${sha} -->\n${escalation(d)}`;
+const bot = { login: 'github-actions[bot]' };
 
 describe('parseDecisionComment', () => {
   it('decodes the hidden Cyrillic JSON and the quality line', () => {
@@ -15,6 +19,15 @@ describe('parseDecisionComment', () => {
     expect(parseDecisionComment(body)?.summary).toBe('Чисто.');
   });
   it('ignores other comments', () => expect(parseDecisionComment('hello')).toBeNull());
+  it('reads a card that names its commit, and that commit', () => {
+    const body = cardFor(A, { title_ru: 'x' });
+    expect(parseDecisionComment(body)?.decision).toEqual({ title_ru: 'x' });
+    expect(cardSha(body)).toBe(A);
+    expect(cardSha(escalation({}))).toBeUndefined();
+  });
+  it('takes a card only from the start of a comment, where the reviewer\'s own words cannot be', () => {
+    expect(parseDecisionComment(`🔁 **AI review: changes requested**\n\n${cardFor(A, { title_ru: 'x' })}`)).toBeNull();
+  });
 });
 
 describe('sign', () => {
@@ -90,6 +103,17 @@ describe('listPending', () => {
     expect((await listPending(env, mk('s1')))[0].approved).toBe(true);
     expect((await listPending(env, mk('s2')))[0].approved).toBe(false);
   });
+  it('shows no card while the head commit is newer than the commit the card was written for', async () => {
+    // gym-tracker#144: after a push the label and the old card stay until the review job starts.
+    const mk = (head: string) => fakeGitHub({
+      'repos/pogodin/dim-forge/issues?': [{ number: 7, title: 'PR', html_url: 'u', pull_request: {}, labels: [{ name: 'needs-decision' }] }],
+      'repos/pogodin/gym-tracker/issues?': [],
+      'repos/pogodin/dim-forge/pulls/7': { head: { sha: head }, state: 'open' },
+      'repos/pogodin/dim-forge/issues/7/comments': [{ body: cardFor(A, { title_ru: 'x' }), created_at: '2026-12-26T03:45:25Z', user: bot }],
+    }).f;
+    expect((await listPending(env, mk(A))).map((d) => d.sha)).toEqual([A]);
+    expect(await listPending(env, mk(B))).toEqual([]);
+  });
   it('shows the buttons again when the merge failed and the workflow removed the label', async () => {
     const f = fakeGitHub({
       'repos/pogodin/dim-forge/issues?': [{ number: 7, title: 'PR', html_url: 'u', pull_request: {}, labels: [{ name: 'needs-decision' }] }],
@@ -105,7 +129,8 @@ describe('listPending', () => {
 });
 
 describe('decide', () => {
-  const open = { 'repos/pogodin/gym-tracker/pulls/5': { head: { sha: 's1' }, state: 'open' }, 'repos/pogodin/gym-tracker/issues/5/comments': [] };
+  const card = { body: escalation({ title_ru: 'x' }), user: bot };   // an old card, which names no commit
+  const open = { 'repos/pogodin/gym-tracker/pulls/5': { head: { sha: 's1' }, state: 'open' }, 'repos/pogodin/gym-tracker/issues/5/comments': [card] };
   it('approve posts a signed comment, then adds the label', async () => {
     const { f, calls } = fakeGitHub(open);
     await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve' }, f);
@@ -123,13 +148,26 @@ describe('decide', () => {
     ]);
   });
   it('a look-alike approval without the right signature does not stop a real one', async () => {
-    const { f, calls } = fakeGitHub({ ...open, 'repos/pogodin/gym-tracker/issues/5/comments': [{ body: '<!-- decision:approved sha=s1 sig=x -->' }] });
+    const { f, calls } = fakeGitHub({ ...open, 'repos/pogodin/gym-tracker/issues/5/comments': [card, { body: '<!-- decision:approved sha=s1 sig=x -->' }] });
     await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve' }, f);
     expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/comments'))).toBe(true);
   });
   it('refuses when the PR moved on since the card was shown', async () => {
     const { f } = fakeGitHub(open);
     await expect(decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 'old', action: 'approve' }, f)).rejects.toThrow(/changed/);
+  });
+  it('signs nothing for a commit that has no card of its own', async () => {
+    // gym-tracker#144: the card is about commit A, the agent pushed B, and the page was loaded after the push.
+    const at = (head: string, comments: unknown[]) => fakeGitHub({ 'repos/pogodin/gym-tracker/pulls/5': { head: { sha: head }, state: 'open' }, 'repos/pogodin/gym-tracker/issues/5/comments': comments });
+    const press = (g: ReturnType<typeof fakeGitHub>, sha: string) => decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha, action: 'approve' }, g.f);
+    const stale = at(B, [{ body: cardFor(A, {}), user: bot }]);
+    await expect(press(stale, B)).rejects.toThrow(/No decision card for this commit/);
+    expect(stale.calls.filter((c) => c.method !== 'GET')).toEqual([]);
+    const none = at(B, [{ body: cardFor(B, {}), user: { login: 'someone-else' } }]);
+    await expect(press(none, B)).rejects.toThrow(/No decision card for this commit/);
+    const fresh = at(B, [{ body: cardFor(A, {}), user: bot }, { body: cardFor(B, {}), user: bot }]);
+    await press(fresh, B);
+    expect(fresh.calls.filter((c) => c.method === 'POST').map((c) => c.path.split('/').pop())).toEqual(['comments', 'labels']);
   });
   it('approve with a note puts the note in the same signed comment', async () => {
     const { f, calls } = fakeGitHub(open);

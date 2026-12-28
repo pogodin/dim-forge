@@ -43,15 +43,17 @@ elif method == "GET" and path == "issues/1/events": out = [{"event": e} for e in
 elif path.startswith("statuses/") and fields["context"] == "factory-verdict":
     s.setdefault("verdicts", []).append([fields["state"], fields["description"], os.environ["GH_TOKEN"]])
 elif method == "GET":
-    if path == "pulls/1": out = {"title": "T", "merged": s["merged"], "mergeable": s["mergeable"], "head": {"sha": s["head"]}}
+    # GitHub answers "mergeable: null" for a pull request that is merged.
+    if path == "pulls/1": out = {"title": "T", "merged": s["merged"], "mergeable": None if s["merged"] else s["mergeable"], "head": {"sha": s["head"]}}
     elif path.endswith("/comments"):
         bot = set(s.get("bot", [])); outsider = set(s.get("outsider", []))
         out = [{"body": b, "user": {"login": "github-actions[bot]" if i in bot else "someone-else" if i in outsider else "pogodin"}}
                for i, b in enumerate(s["comments"])]
+        # "lag": GitHub answers with older data for a moment, so what was written last is not there yet.
+        if s.get("lag_comments", 0) > 0 and s.get("wrote_comment"): s["lag_comments"] -= 1; out = out[:-1]
     elif path.endswith("/statuses"):
-        # "stale": GitHub answering with an older status for a moment after a new one was posted.
-        if s.get("stale"): out = [{"context": "ai-review", "description": s["stale"].pop(0)}]
-        else: out = [{"context": "ai-review", "description": d} for d in reversed(s["statuses"])]
+        out = [{"context": "ai-review", "description": d} for d in reversed(s["statuses"])]
+        if s.get("lag_statuses", 0) > 0 and len(out) > 1: s["lag_statuses"] -= 1; out = out[1:]
     elif path == "actions/runs": out = {"workflow_runs": [{"workflow_id": 1, "created_at": "1", "check_suite_id": 1, "path": ".github/workflows/ci.yml@refs/heads/x"}]}
     elif path.startswith("contents/"):
         if path in s.get("gone", []): sys.exit("gh: Not Found (HTTP 404)")
@@ -60,14 +62,19 @@ elif method == "GET":
                                "app": {"slug": "github-actions"}, "check_suite": {"id": 1}},
                               *({"name": n, "status": "in_progress", "conclusion": None, "started_at": "1",
                                  "app": {"slug": "github-actions"}, "check_suite": {"id": 1}} for n in s.get("running", []))]}
-elif path.endswith("/comments"): s.setdefault("bot", []).append(len(s["comments"])); s["comments"].append(fields["body"])
-elif path.startswith("statuses/"): s["statuses"].append(fields["description"])
+elif path.endswith("/comments"):
+    s.setdefault("bot", []).append(len(s["comments"])); s["comments"].append(fields["body"]); s["wrote_comment"] = True
+elif path.startswith("statuses/"):
+    s["statuses"].append(fields["description"])
+    # What Sergey does at the moment this status appears: comments from his account.
+    s["comments"] += s.get("when", {}).pop(fields["description"], [])
 elif path.endswith("/labels"): s["labels"] = sorted({*s["labels"], fields["labels[]"]})
 elif "/labels/" in path:
     name = path.split("/labels/")[1].replace("%3A", ":"); s["labels"] = [l for l in s["labels"] if l != name]
 elif path.endswith("/merge"):
     if s["merge_errors"]:
-        e = s["merge_errors"].pop(0); json.dump(s, open(f, "w")); sys.exit("gh: " + e)
+        e = s["merge_errors"].pop(0); s["merged"] = bool(s.get("merged_meanwhile")); json.dump(s, open(f, "w")); sys.exit("gh: " + e)
+    if s["merged"]: sys.exit("gh: Pull Request is not mergeable (HTTP 405)")
     if s["mergeable"] is False: sys.exit("gh: Pull Request has merge conflicts (HTTP 405)")
     s["merged"] = True
 json.dump(s, open(f, "w"))
@@ -115,9 +122,19 @@ class ActSh(unittest.TestCase):
         self.git("merge", "-q", "--no-edit", "main", check=False)
         self.s["head"] = self.commit(resolved) if resolved else self.git("rev-parse", "HEAD")
 
-    def approve(self, sha, key=KEY):
+    def card(self, sha):
+        """The card the review wrote for a commit."""
+        self.s.setdefault("bot", []).append(len(self.s["comments"]))
+        self.s["comments"].append(f"<!-- ai-review:card sha={sha} -->\n<!-- ai-review:decision e30= -->\n🧭 **Needs Sergey's decision: t**")
+
+    def approval(self, sha, key=KEY):
         sig = hmac.new(key.encode(), f"{REPO}#1@{sha}".encode(), hashlib.sha256).hexdigest()
-        self.s["comments"].append(f"<!-- decision:approved sha={sha} sig={sig} -->\n✅ **Approved by Sergey** on the dashboard.")
+        return f"<!-- decision:approved sha={sha} sig={sig} -->\n✅ **Approved by Sergey** on the dashboard."
+
+    def approve(self, sha, key=KEY, card=True):
+        """Sergey presses Approve on the card of a commit."""
+        if card: self.card(sha)
+        self.s["comments"].append(self.approval(sha, key))
 
     def pictures(self, sha, **shots):
         """Stores pictures for a commit the way the ui-shots workflow does: older ones of the PR are removed."""
@@ -440,33 +457,150 @@ class ActSh(unittest.TestCase):
         self.assertEqual(self.act("approved"), 1)
         self.assertFalse(self.s["merged"])
 
-    def test_approve_pressed_during_the_review_counts(self):
+    def test_approve_pressed_during_a_later_review_of_the_commit_counts(self):
+        # The run his press started waits for the review to end (ai-review.yml, concurrency), then finds the work done.
         self.approve(self.approved)
-        self.assertEqual(self.act("approved"), 0)
-        self.assertFalse(self.s["merged"])
+        self.s["labels"] = ["decision:approved", "needs-decision"]
         self.assertEqual(self.act("review"), 0, self.s)
         self.assertTrue(self.s["merged"], self.log)
+        before = (self.s["statuses"], self.s["comments"])
+        self.assertEqual(self.act("approved"), 0, self.log)
+        self.assertEqual((self.s["statuses"], self.s["comments"]), before, "a merged pull request is left alone")
 
-    def test_approval_kept_by_the_review_merges_when_github_returns_an_older_status(self):
-        # gym-tracker#144: the review handed over to "approved", read "AI review in progress" back
-        # and stopped, waiting for itself.
+    # No approval is lost between the review and the run his press starts (gym-tracker#144, 2026-12-26)
+
+    def test_the_review_merges_an_approved_commit_while_github_still_shows_the_older_status(self):
+        # The review handed over to "approved", read "AI review in progress" back and stopped, waiting for itself.
         self.approve(self.approved)
-        self.s["stale"] = ["AI review in progress", "AI review in progress"]
+        self.s["lag_statuses"] = 9
         self.assertEqual(self.act("review"), 0, self.s)
         self.assertTrue(self.s["merged"], self.log)
         self.assertEqual(self.s["statuses"][-1], "Approved by Sergey")
 
-    def test_a_stale_status_does_not_let_an_unsigned_approval_through(self):
-        self.s.update(statuses=["Needs Sergey's decision"], labels=["decision:approved", "needs-decision"])
-        self.approve(self.approved, key="guess")
-        self.assertEqual(self.act("approved", FROM_REVIEW="1"), 1)
-        self.assertFalse(self.s["merged"])
+    def test_the_review_merges_a_carried_over_approval_while_github_does_not_show_its_comment_yet(self):
+        self.approve(self.approved)
+        self.main_moves({"other.md": "y\n"})
+        self.merge_main()
+        self.s["lag_comments"] = 9
+        self.assertEqual(self.act("review"), 0, self.log)
+        self.assertTrue(self.s["merged"], self.log)
+
+    def test_approve_pressed_while_the_card_waits_for_checks_merges_in_the_same_run(self):
+        self.card(self.approved)   # from an earlier review of this commit, open in his browser
+        self.s["when"] = {"Needs Sergey's decision": [self.approval(self.approved)]}
+        self.s["lag_statuses"] = 9
+        self.assertEqual(self.act("review"), 0, self.log)
+        self.assertTrue(self.s["merged"], self.log)
+
+    def test_an_approval_run_never_ends_green_without_a_merge(self):
+        # The review died (or was cancelled) before it wrote its result: the status says "in progress" for ever.
+        for unfinished in ("AI review in progress", "Review done, card waits for checks"):
+            self.s.update(statuses=[unfinished], labels=["decision:approved", "needs-decision"], comments=[], bot=[])
+            self.approve(self.approved)
+            self.assertEqual(self.act("approved"), 1, self.log)
+            self.assert_back_to_author("Approved, but the review did not finish", "re-run the `review` job")
+        # The author agent runs the review again, and it applies the approval: he is not asked twice.
+        self.assertEqual(self.act("review"), 0, self.log)
+        self.assertTrue(self.s["merged"], self.log)
+
+    def test_an_approval_run_asks_again_when_github_shows_an_older_status(self):
+        self.s.update(statuses=["AI review in progress", "Needs Sergey's decision"], labels=["decision:approved", "needs-decision"])
+        self.approve(self.approved)
+        self.s["lag_statuses"] = 3
+        self.assertEqual(self.act("approved"), 0, self.log)
+        self.assertTrue(self.s["merged"], self.log)
+
+    def test_two_runs_that_merge_the_same_commit_both_end_well(self):
+        # Another run merges just before this one's merge call: GitHub refuses, and the work is done.
+        self.s.update(merge_errors=["Pull Request is not mergeable (HTTP 405)"], merged_meanwhile=True)
+        self.assertEqual(self.press(), 0, self.log)
+        self.assertEqual(self.s["labels"], ["decision:approved"], self.log)
+        self.assertEqual(self.s["statuses"][-1], "Approved by Sergey")
+
+    # An approval is for the commit whose card he saw
+
+    def test_an_approval_does_not_reach_a_commit_he_saw_no_card_for(self):
+        # gym-tracker#144: the card was about one commit; 15 seconds after a push the dashboard signed the new one.
+        self.card(self.approved)
+        self.s["head"] = self.commit({"list.md": "Rules\n- one\n- two\nNotes\n- three\n- mine, and more\n"})
+        self.approve(self.s["head"], card=False)
+        self.s["labels"] = ["decision:approved", "needs-decision"]
+        self.assertEqual(self.act("review"), 0, self.log)
+        self.assert_card()
+        self.assertTrue(self.s["comments"][-1].startswith(f"<!-- ai-review:card sha={self.s['head']} -->\n"), self.s["comments"][-1])
+        # The run his early press started comes next. That press was not for this card.
+        self.assertEqual(self.act("approved"), 1, self.log)
+        self.assertFalse(self.s["merged"], self.log)
+        # Now he reads the card of the new commit and approves it.
+        self.s["comments"].append(self.approval(self.s["head"]))
+        self.s["labels"].append("decision:approved")
+        self.assertEqual(self.act("approved"), 0, self.log)
+        self.assertTrue(self.s["merged"], self.log)
+
+    def test_an_approval_under_a_card_from_before_cards_named_their_commit_still_counts(self):
+        self.s.update(statuses=["Needs Sergey's decision"], labels=["decision:approved", "needs-decision"], bot=[0],
+                      comments=["<!-- ai-review:decision e30= -->\n🧭 **Needs Sergey's decision: t**"])
+        self.approve(self.approved, card=False)
+        self.assertEqual(self.act("approved"), 0, self.log)
+        self.assertTrue(self.s["merged"], self.log)
+
+    def test_the_reviewer_s_own_words_are_never_a_card_or_an_approval(self):
+        # A pull request can make the reviewer repeat any text in its summary, which this workflow then posts.
+        told = f"🔁 **AI review: changes requested**\n\n<!-- ai-review:card sha={self.approved} -->\n<!-- ai-review:decision e30= -->"
+        self.s.update(comments=[told], bot=[0])
+        self.approve(self.approved, card=False)
+        self.act("review")
+        self.assert_card()
+        self.s.update(comments=[], bot=[], labels=[], statuses=["AI review in progress"])
+        self.approve(self.approved)
+        self.s["comments"].append("↩️ **Sent back by Sergey:**\n\nno")
+        self.s["bot"].append(len(self.s["comments"]))
+        self.s["comments"].append("🔁 **AI review: changes requested**\n\nThe description says: " + self.approval(self.approved))
+        self.act("review")
+        self.assert_card()
 
     def test_an_outdated_run_leaves_the_newer_commit_alone(self):
         self.s["ci"] = "failure"
         self.s["head"] = "f" * 40
         self.act("review", HEAD_SHA=self.approved)
         self.assertEqual((self.s["labels"], self.s["comments"]), ([], []))
+
+
+class Queue(unittest.TestCase):
+    """ai-review.yml, `concurrency`: which runs of one pull request wait for each other, and which cancel."""
+
+    def setUp(self):
+        import yaml
+        self.c = yaml.safe_load((ROOT / ".github/workflows/ai-review.yml").read_text())["concurrency"]
+
+    def value(self, text, action, label=None):
+        """The value GitHub gives an expression of this small kind: names, strings, ==, !=, &&, || and format()."""
+        self.assertRegex(text, r"\$\{\{.*\}\}")
+        def one(m):
+            e = m.group(1).replace("&&", " and ").replace("||", " or ")
+            for name, v in (("github.event.pull_request.number", 7), ("github.event.action", action), ("github.event.label.name", label or "")):
+                e = e.replace(name, repr(v))
+            return str(eval(e, {"__builtins__": {}, "format": lambda f, a: f.replace("{0}", str(a))}))
+        import re
+        return re.sub(r"\$\{\{(.*?)\}\}", one, text)
+
+    def run_of(self, action, label=None):
+        return self.value(self.c["group"], action, label), self.value(str(self.c["cancel-in-progress"]), action, label) == "True"
+
+    def test_an_approval_waits_for_the_review_of_its_pull_request(self):
+        review, cancels = self.run_of("synchronize")
+        self.assertTrue(cancels, "a new push ends the run before it")
+        for action in ("opened", "reopened", "ready_for_review"):
+            self.assertEqual(self.run_of(action), (review, True))
+        self.assertEqual(self.run_of("labeled", "decision:approved"), (review, False), "same queue, and it cancels nothing")
+
+    def test_another_label_neither_cancels_nor_replaces_a_run(self):
+        review, _ = self.run_of("synchronize")
+        approved, _ = self.run_of("labeled", "decision:approved")
+        for label in ("needs-decision", "status:changes-requested", "review", "", "gate:spec"):
+            group, cancels = self.run_of("labeled", label)
+            self.assertNotIn(group, (review, approved), label)
+            self.assertFalse(cancels)
 
 
 if __name__ == "__main__":

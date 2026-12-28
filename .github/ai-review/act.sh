@@ -64,10 +64,10 @@ never_started() { # the paths of the workflows that did start, one per line
 }
 
 # Wait until every other check on the head commit has finished; fail if any failed.
-wait_for_ci() {
+wait_for_ci() { # minutes
   # Before a card there is more to wait for: gym-tracker's emulator run alone takes over 20 minutes. Both
   # limits fit the job timeouts in ai-review.yml (review 80 minutes, approved 40).
-  local minutes=30; if [ "$mode" = review ]; then minutes=45; fi
+  local minutes="$1"
   local begin; begin=$(date +%s)
   local deadline=$(( begin + minutes * 60 ))
   while :; do
@@ -122,6 +122,8 @@ merge() {
     if err=$(GH_TOKEN="$MERGE_TOKEN" gh api -X PUT "repos/$REPO/pulls/$PR/merge" \
       -f merge_method=squash -f sha="$HEAD_SHA" -f commit_title="$title (#$PR)" 2>&1 >/dev/null); then merged=true; break; fi
     echo "Merge refused: $err"
+    # Another run of this workflow may have merged it meanwhile: the work is done, whoever did it.
+    if [ "$(gh api "repos/$REPO/pulls/$PR" --jq '.merged')" = true ]; then merged=true; break; fi
     if conflicts; then return 1; fi
     WHY="GitHub refused the merge: ${err//$'\n'/ }"
     # A short hiccup ("Base branch was modified", "Merge already in progress") passes by itself.
@@ -138,18 +140,32 @@ merge() {
 # don't have the key.
 sign() { printf '%s' "$REPO#$PR@$1" | openssl dgst -sha256 -hmac "$DECISION_SIGNING_KEY" -r | cut -d' ' -f1; }
 
-# The commit of his newest validly signed approval. Nothing if there is none, or if he sent the PR back after it.
+# The commit of his newest valid approval. Nothing if there is none, or if he sent the PR back after it.
+# Read from the comments in their order, which nothing rewrites: a card names the commit it was written for,
+# and his approval counts only for the commit of the newest card before it. So an approval never reaches a
+# commit he was shown no card for. gym-tracker#144, 2026-12-26: the dashboard signed a commit pushed 15
+# seconds earlier under the card of the commit before it, and the review of the new commit took that as his
+# approval. Every marker must open its comment: further down a comment there is text the reviewer wrote.
 approved_sha() {
-  local sha sig found=""
-  while read -r sha sig; do
-    if [ "$sha" = back ]; then found=""; elif [ "$sig" = "$(sign "$sha")" ]; then found="$sha"; fi
-  # A send-back counts only from the owner's account (the dashboard posts as it). An approval is signed, but
-  # anyone can copy an old one and post it again after a send-back, so it counts only from the owner's account
-  # or from this workflow, which repeats it when it keeps an approval.
+  local kind sha sig found="" card=""
+  while read -r kind sha sig; do
+    case "$kind" in
+      back) found="" ;;
+      card) card="$sha" ;;   # "any" for a card from before 2026-12-28, which named no commit
+      kept) if [ "$sig" = "$(sign "$sha")" ]; then found="$sha"; fi ;;   # this workflow carried his approval over
+      approved) if [ "$sig" = "$(sign "$sha")" ] && { [ "$card" = "$sha" ] || [ "$card" = any ]; }; then found="$sha"; fi ;;
+    esac
+  # A send-back and an approval count only from the owner's account (the dashboard posts as it). An approval
+  # is signed, but anyone can copy an old one and post it again after a send-back. A card and a carried-over
+  # approval count only from this workflow.
   done < <(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[] | .user.login as $who | .body
     | if startswith("↩️ **Sent back by Sergey") then (if $who == env.OWNER_LOGIN then "back" else empty end)
+      elif $who == "github-actions[bot]" and startswith("<!-- ai-review:card sha=") then
+        "card \(capture("^<!-- ai-review:card sha=(?<sha>[0-9a-f]{40}) -->").sha)"
+      elif $who == "github-actions[bot]" and startswith("<!-- ai-review:decision ") then "card any"
       elif $who != env.OWNER_LOGIN and $who != "github-actions[bot]" then empty
-      else capture("<!-- decision:approved sha=(?<sha>[0-9a-f]{40}) sig=(?<sig>[0-9a-f]{64}) -->") | "\(.sha) \(.sig)" end')
+      else capture("^<!-- decision:approved sha=(?<sha>[0-9a-f]{40}) sig=(?<sig>[0-9a-f]{64}) -->")
+        | "\(if $who == env.OWNER_LOGIN then "approved" else "kept" end) \(.sha) \(.sig)" end')
   echo "$found"
 }
 
@@ -226,18 +242,37 @@ for key in DECISION_SIGNING_KEY MERGE_TOKEN; do
   exit 1
 done
 
+# ---- Applying his approval ----
+# The run that has found a valid approval of HEAD_SHA applies it itself, here, and ends. It does not read back
+# what it has just written, and it does not leave the merge to another run: gym-tracker#144, 2026-12-26.
+apply_approval() {
+  status pending "Approved by Sergey, waiting for checks"
+  if ! wait_for_ci 30; then back_to_author "Approved, but checks failed" "$KEEPS"; exit 1; fi
+  # Success goes on before the merge: branch protection may require the ai-review status.
+  status success "Approved by Sergey"
+  if ! merge; then back_to_author "Approved, merge failed" "$KEEPS"; exit 1; fi
+  label_rm "needs-decision"; label_rm "status:changes-requested"
+  exit 0
+}
+
 if [ "$mode" = approved ]; then
-  desc=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses" --jq '[.[]|select(.context=="ai-review")][0].description // ""')
-  # FROM_REVIEW is set only by this script when the review run hands over to this mode. That run
-  # has just escalated and posted a newer status, but GitHub may still return the older one for a
-  # moment, so the status read here is not trusted to tell the run apart from a live review.
-  if [ -n "${FROM_REVIEW:-}" ]; then
-    desc="$NEEDS_SERGEY"
-  elif [ "$desc" = "AI review in progress" ] || [ "$desc" = "$WAITING_CARD" ]; then
-    # Sergey pressed Approve while a re-review of this commit was still running. Keep his
-    # approval: the review run checks for it when it escalates and merges then.
-    echo "::notice::Approval recorded while the AI review of $HEAD_SHA is still running; the review will apply it when it finishes."
-    exit 0
+  # This run waited in the queue of its pull request (ai-review.yml, concurrency) until the review before it
+  # ended. That review may have applied the approval already.
+  if [ "$(gh api "repos/$REPO/pulls/$PR" --jq '.merged')" = true ]; then
+    echo "Already merged: nothing left to do."; exit 0
+  fi
+  # No review runs beside this one, so an unfinished review is one that died, or GitHub still answers with
+  # an older status. Ask for a minute, then say so in red. Never end green without a merge.
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    desc=$(gh api "repos/$REPO/commits/$HEAD_SHA/statuses" --jq '[.[]|select(.context=="ai-review")][0].description // ""')
+    if [ "$desc" != "AI review in progress" ] && [ "$desc" != "$WAITING_CARD" ]; then break; fi
+    sleep "${RETRY_S:-5}"
+  done
+  if [ "$desc" = "AI review in progress" ] || [ "$desc" = "$WAITING_CARD" ]; then
+    echo "::error::Sergey approved $HEAD_SHA, but its AI review did not finish: the status is still '$desc'. Not merging."
+    WHY="the AI review of this commit did not finish (its status is still \"$desc\")"
+    back_to_author "Approved, but the review did not finish" "Author agent: re-run the \`review\` job of the \`ai-review\` workflow for this commit. Sergey's approval stays valid: the review applies it when it comes to the same result."
+    exit 1
   fi
   # A retry of an approval that already passed once for this commit (the merge or the checks
   # failed afterwards) is allowed, but only with a valid dashboard signature (checked below).
@@ -255,13 +290,7 @@ if [ "$mode" = approved ]; then
     label_rm "decision:approved"; exit 1
   fi
   echo "Dashboard approval signature verified."
-  status pending "Approved by Sergey, waiting for checks"
-  if ! wait_for_ci; then back_to_author "Approved, but checks failed" "$KEEPS"; exit 1; fi
-  # Success goes on before the merge: branch protection may require the ai-review status.
-  status success "Approved by Sergey"
-  if ! merge; then back_to_author "Approved, merge failed" "$KEEPS"; exit 1; fi
-  label_rm "needs-decision"; label_rm "status:changes-requested"
-  exit 0
+  apply_approval
 fi
 
 # ---- mode: review ----
@@ -314,7 +343,7 @@ case "$verdict" in
     printf '✅ **AI review: approved.** Will merge automatically once checks pass.\n\n%s\n%s%s' \
       "$summary" "${findings:+$'\n'Minor notes (not blocking):$'\n'$findings}" "$footer" | comment
     status pending "AI approved, waiting for checks"
-    if wait_for_ci; then
+    if wait_for_ci 45; then
       # Success goes on before the merge: branch protection may require the ai-review status.
       status success "AI approved"
       if merge; then
@@ -334,8 +363,8 @@ case "$verdict" in
       "$(( ${ROUNDS:-0} + 1 ))" "${MAX_REVIEW_ROUNDS:-3}" "$summary" "$findings" "$footer" | comment
     ;;
   escalate)
-    # Sergey's approval still counts if he approved this very commit while the review was running, or if
-    # only the base branch moved since. Not when the reviewer now asks for changes.
+    # Sergey's approval still counts if he approved a card of this very commit (this is a later review of
+    # it), or if only the base branch moved since. Not when the reviewer now asks for changes.
     ok=""; [ "$model_verdict" = changes ] || ok=$(approved_sha)
     if [ -n "$ok" ] && [ "$ok" != "$HEAD_SHA" ]; then
       if ! same_changes "$ok"; then
@@ -348,13 +377,12 @@ case "$verdict" in
       fi
     fi
     if [ -n "$ok" ]; then
-      echo "Sergey already approved this change; continuing as approved."
-      status pending "Approved by Sergey, waiting for checks"
-      FROM_REVIEW=1 exec bash "$0" approved
+      echo "Sergey already approved this change; applying his approval."
+      apply_approval
     fi
     # A card is worth his time only if his approval can lead to a merge (Sergey, 2026-12-22).
     status pending "$WAITING_CARD"
-    if conflicts || ! wait_for_ci; then
+    if conflicts || ! wait_for_ci 45; then
       back_to_author "Not ready for a decision" "${FORCE_REASON:+_Automatic rule: ${FORCE_REASON}_$'\n\n'}**Code quality:** $summary${findings:+$'\n\n'$findings}"$'\n\n'"Author agent: fix it and push. Sergey gets the card once everything is green. If a check only needed another run, re-run it and then this \`review\` job."
       exit 1
     fi
@@ -362,6 +390,8 @@ case "$verdict" in
     status pending "$NEEDS_SERGEY"
     d() { jq -r --arg k "$1" '.decision[$k] // empty' <<<"$RESULT"; }
     {
+      # The commit this card is about: the dashboard shows and signs the card for no other (approved_sha).
+      echo "<!-- ai-review:card sha=$HEAD_SHA -->"
       # Hidden JSON for the dashboard: English fields plus *_ru copies that Sergey reads there.
       echo "<!-- ai-review:decision $(jq -c '(.decision // {}) + {summary: .summary, summary_ru: .summary_ru}' <<<"$RESULT" | base64 -w0) -->"
       title=$(d title); echo "🧭 **Needs Sergey's decision: ${title:-change to CI, factory rules or spec}**"
@@ -375,8 +405,9 @@ case "$verdict" in
       [ -n "$findings" ] && printf '\n%s\n' "$findings"
       printf '\nApprove: the dashboard button. Send back: a comment with the reason.%s' "$footer"
     } | comment
-    # He may have pressed Approve in an open tab while the checks were running.
-    if [ "$(approved_sha)" = "$HEAD_SHA" ]; then FROM_REVIEW=1 exec bash "$0" approved; fi
+    # He may have pressed Approve on an earlier card of this commit while the checks were running. The run
+    # his press started comes after this one and would merge too; this is quicker, and that run can be lost.
+    if [ "$(approved_sha)" = "$HEAD_SHA" ]; then apply_approval; fi
     ;;
   *) status error "Unknown verdict: $verdict"; exit 1 ;;
 esac

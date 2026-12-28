@@ -36,9 +36,15 @@ on:
       FACTORY_REVIEWER_KEY: { required: false }   # the reviewer's own GitHub App; its number is the variable FACTORY_REVIEWER_APP_ID
 
 concurrency:
-  # Unrelated label events get their own group, so they never cancel a running review.
-  group: ai-review-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && github.event.label.name || 'review' }}
-  cancel-in-progress: true
+  # One run at a time for each pull request, so a review and an approval never act side by side and neither
+  # has to guess what the other is doing (gym-tracker#144, 2026-12-26: each left the merge to the other).
+  # - A review event (push, reopen) cancels the run before it: what that run knew is out of date.
+  # - His approval (the label decision:approved) cancels nothing. It waits for the running review to end and
+  #   then acts on what that review left. GitHub keeps one waiting run for a group; a newer one takes its
+  #   place, and that is a newer approval, or a review, which looks for his approval itself (act.sh).
+  # - Any other label gets a group of its own ("-label-<name>"), so it can neither cancel nor replace a run.
+  group: ai-review-${{ github.event.pull_request.number }}${{ github.event.action == 'labeled' && github.event.label.name != 'decision:approved' && format('-label-{0}', github.event.label.name) || '' }}
+  cancel-in-progress: ${{ github.event.action != 'labeled' }}
 
 permissions:
   contents: write        # merge
