@@ -58,7 +58,14 @@ export interface PendingDecision {
 }
 
 export const DEFAULT_REPOS = ['pogodin/dim-forge', 'pogodin/gym-tracker'];
-const MARKER = /<!-- ai-review:decision ([A-Za-z0-9+/=]+) -->/;
+// A card opens with the commit it was written for, then the hidden JSON. Both must open the comment: further
+// down there is text the reviewer wrote. Cards from before 2026-12-28 name no commit.
+const MARKER = /^(?:<!-- ai-review:card sha=([0-9a-f]{40}) -->\n)?<!-- ai-review:decision ([A-Za-z0-9+/=]+) -->/;
+
+/** The commit a card was written for; undefined for a card that names none. */
+export function cardSha(body: string): string | undefined {
+  return MARKER.exec(body)?.[1];
+}
 
 /** True if a dashboard approval comment for this exact commit is among the comments. With `sig`, only an
  *  approval that carries that signature counts, so a look-alike comment from someone else cannot. */
@@ -76,7 +83,7 @@ export function parseDecisionComment(body: string): { decision: Decision; summar
   const m = MARKER.exec(body);
   if (!m) return null;
   try {
-    const bytes = Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
+    const bytes = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
     const decision = JSON.parse(new TextDecoder().decode(bytes)) as Decision;
     const summary = decision.summary_ru ?? decision.summary
       ?? /\*\*(?:Code quality|Качество кода):\*\* (.+)/.exec(body)?.[1]?.trim();
@@ -126,6 +133,12 @@ interface Comment { body: string; created_at: string; user?: { login: string } }
 /** Review cards are written by the workflow token; text from any other account is never shown as a card. */
 export const REVIEW_BOT = 'github-actions[bot]';
 interface Pull { head: { sha: string }; base?: { ref: string }; state: string }
+/** The newest card the review workflow wrote on a pull request. */
+const lastCard = (comments: Comment[]) => [...comments].reverse().find((c) => c.user?.login === REVIEW_BOT && MARKER.test(c.body));
+/** True if the card is about another commit than `sha`: after a push the old card stays on GitHub until the
+ *  new commit is reviewed, and it must not be shown, or signed, as if it described the new commit
+ *  (gym-tracker#144, 2026-12-26: an approval pressed 15 seconds after a push was signed for the new commit). */
+const aboutAnotherCommit = (card: Comment, sha: string) => { const s = cardSha(card.body); return s !== undefined && s !== sha; };
 /** Fire-drill PRs target a throwaway branch (factory/drills.md). They are tests of the line, never a decision for Sergey. */
 export const DRILL_BASE = /^integration\//;
 
@@ -140,9 +153,10 @@ export async function listPending(env: Env, f: Fetch = fetch): Promise<PendingDe
         gh<Comment[]>(`repos/${repo}/issues/${is.number}/comments?per_page=100`),
       ]);
       if (DRILL_BASE.test(pull.base?.ref ?? '')) continue;
-      const last = [...comments].reverse().find((c) => c.user?.login === REVIEW_BOT && MARKER.test(c.body));
+      const last = lastCard(comments);
       const parsed = last ? parseDecisionComment(last.body) : null;
       if (!parsed || !last) continue;
+      if (aboutAnotherCommit(last, pull.head.sha)) continue;   // the new commit gets its own card after its review
       const shots = await loadShots(gh, repo, is.number, pull.head.sha);
       out.push({ repo, pr: is.number, prTitle: is.title, url: is.html_url, sha: pull.head.sha, since: last.created_at, approved: approvedAt(comments, pull.head.sha) && hasLabel(is, 'decision:approved'), shots, ...parsed });
     }
@@ -175,6 +189,9 @@ export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Pr
       await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });
       return;
     }
+    // His signature says "I saw the card of this commit", so there must be one.
+    const card = lastCard(comments);
+    if (!card || aboutAnotherCommit(card, input.sha)) throw new Error('No decision card for this commit yet: it is still being reviewed; reload');
     const note = reason ? `\n\n**Sergey's note** (does not block the merge; take it into account in a follow-up):\n\n${reason}` : '';
     await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Approved by Sergey** on the dashboard. The PR merges by itself once checks pass.${note}${FOOTER}` } });
     await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });
