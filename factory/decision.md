@@ -70,9 +70,21 @@ The [decision workflow](../.github/workflows/decision.yml) runs once a day and b
 python3 factory/decision/shadow.py --since 2026-12-23 --product pogodin/dim-forge=. --product pogodin/gym-tracker=../gym-tracker
 ```
 
+### The first week, 23 to 30 December 2026
+
+53 pull requests, 29 of them were cards. The table as first written asked for 38: every real card, and 9 that the agents had settled. Checked by hand, the 9 had three causes:
+
+| Cause | Pull requests | What changed |
+|---|---|---|
+| `spec/proof/` appeared after the table was written and counted as "what the product promises" | 5 | its own area; the reviewer answers a question |
+| The digest scripts were in the constitution | 3 | the reviewer answers a question |
+| A command changed in a job that holds a secret | 1 | nothing: a leaked secret cannot be taken back |
+
+The files of the test keeper had joined the protected files of the rules in force and were missing here; they are in the constitution now. With these changes the table gives 28 cards and 16 questions to the reviewer. Two of the 16 were cards that the reviewer had raised on its own judgement, which it still can. So the switch does not make cards fewer by itself: that takes Sergey's "not needed" marks.
+
 ## What it cannot see
 
 - Meaning. A changed behaviour, a paid service or an architecture decision written as ordinary code gives no fact. Only the reviewer can raise it.
-- A wrong "yes" of the reviewer to a question. How often that happens has to be measured before the switch.
+- A wrong "yes" of the reviewer to a question. In three [drill](drills.md) runs on 23 December it gave 24 right answers out of 24, on 4 of the 15 questions and on small changes only.
 - Code that a workflow reaches through more than one script, or puts together while it runs.
 - A library that changes only in the lock file.
