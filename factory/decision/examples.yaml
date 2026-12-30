@@ -60,3 +60,7 @@
 - [S54, dim-forge, file.changed, factory/decision/examples.yaml, false, false, ai-clear, "an example of the rules changes"]
 - [S69, dim-forge, policy.not-looser, factory/decision/policy.yaml, false, false, report, "the rules change and let nothing more through"]
 - [S83, dim-forge, file.changed, factory/decision/policy.yaml, false, false, silent, "the rule table changes (whether it got looser is a separate fact)"]
+- [S55, gym-tracker, file.changed, spec/proof/workout.yaml, false, false, ai-clear, "the proof of a rule changes"]
+- [S56, dim-forge, file.changed, factory/digest/collect.sh, false, false, ai-clear, "the digest changes"]
+- [S03b, dim-forge, file.changed, factory/testing/keeper/path-guard.sh, false, false, owner, "the guard of the test keeper changes"]
+- [S03c, gym-tracker, workflow.changed, .github/workflows/test-keeper.yml, false, true, owner, "the product's test keeper workflow changes"]

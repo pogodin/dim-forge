@@ -55,11 +55,13 @@ Each row is a promise. `test_acceptance.py` makes the change in a small copy of 
 | M02 | dim-forge | the reviewer's workflow changes, even in a comment | Sergey |
 | M03 | gym-tracker | the reviewer's action moves to another commit | Sergey |
 | M04 | dim-forge | the tests of the rules are deleted | Sergey |
-| M05 | dim-forge | the digest that reports to him changes | Sergey |
+| M05 | dim-forge | the digest that reports to him changes | the reviewer must answer, otherwise Sergey |
 | M06 | dim-forge | the rules of the agents change | Sergey |
 | M07 | gym-tracker | the notes for agents in the product change | the reviewer must answer, otherwise Sergey |
 | M08 | dim-forge | a workflow can no longer be read | Sergey |
 | M09 | dim-forge | an example of the rules changes | the reviewer must answer, otherwise Sergey |
+| M11 | dim-forge | the guard of the test keeper changes | Sergey |
+| M12 | gym-tracker | the proof of a rule changes | the reviewer must answer, otherwise Sergey |
 | M10 | dim-forge | the pull request carries a gate label | Sergey |
 
 ## Product, data and money

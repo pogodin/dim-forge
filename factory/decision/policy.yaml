@@ -18,7 +18,7 @@ constitution:
   always_owner:
     - { id: C1, fact: ui.screen-changed, why: "A screen looks different" }
     - { id: C2, fact: label.gate, why: "Someone asked for his decision with a gate label" }
-    - { id: C3, area: engine, why: "The merge path, the signing and access code, the screenshot tool, the rules of the agents, the digest that reports to him, and the tests that guard them" }
+    - { id: C3, area: engine, why: "The merge path, the signing and access code, the screenshot tool, the test keeper, the rules of the agents, and the tests that guard them" }
     - { id: C4, fact: workflow.secret-added, why: "A workflow starts reading a secret" }
     - { id: C5, fact: workflow.permissions-wider, why: "A job gets wider permissions" }
     - { id: C6, fact: workflow.action-new-third-party, why: "A workflow starts using somebody else's action" }
@@ -53,8 +53,9 @@ areas:
         - factory/attention.md
         - factory/needs-you.md
         - factory/memory/practices.yaml
-        - factory/digest/**
         - factory/ui-shots/**
+        - factory/testing/keeper/**
+        - .github/workflows/test-keeper.yml
         - factory/scripts/test_escalate.py
         - factory/scripts/test_prove_rules.py
         - factory/scripts/test_ai_review.py
@@ -67,6 +68,8 @@ areas:
         - CLAUDE.md
         - "**/CLAUDE.md"
         - .claude/skills/**
+    - area: reports
+      paths: [factory/digest/**]
     - area: decision-record
       paths: [docs/decisions/**]
     - area: migration
@@ -87,6 +90,7 @@ areas:
         - .github/workflows/ai-review.yml
         - .github/workflows/ai-build.yml
         - .github/workflows/ci.yml
+        - .github/workflows/test-keeper.yml
         - .github/workflows/ui-shots.yml
         - scripts/ui-shots/**
         - scripts/flows/device-only.json
@@ -96,6 +100,8 @@ areas:
       paths: [CLAUDE.md, "**/CLAUDE.md"]
     - area: free-spec
       paths: [spec/scenarios/**]
+    - area: proof
+      paths: [spec/proof/**]
     - area: product-promise
       paths: [spec/**]
     - area: decision-record
@@ -145,6 +151,8 @@ rules:
   - { id: R52, fact: workflow.step-changed, outcome: ai-clear, ask: "If this is a check, does it still fail on everything it failed on before? If not, is the new command within what the job is for?" }
   - { id: R53, fact: workflow.key-changed, outcome: ai-clear, ask: "Is it certain that no check passes now that failed before, and that the job does nothing more than before?" }
   - { id: R54, fact: file.changed, area: rule-examples, outcome: ai-clear, ask: "Does every example that was there before still promise at least as much?" }
+  - { id: R55, fact: file.changed, area: proof, outcome: ai-clear, ask: "Does every rule of the product still have at least the proof it had before?" }
+  - { id: R56, fact: file.changed, area: reports, outcome: ai-clear, ask: "Does the digest still tell Sergey everything it told him before?" }
 
   # --- a line in the digest ---
   - { id: R60, fact: workflow.schedule-moved, area: github-other, outcome: report }

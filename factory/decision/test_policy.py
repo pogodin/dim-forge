@@ -138,7 +138,7 @@ class RuleChange(unittest.TestCase):
 
     def test_protected_files_cannot_be_moved_out(self):
         self.assertFalse(self.verdict(changed(lambda p: area(p, 'dim-forge', 'engine')['paths'].remove('CLAUDE.md'))))
-        self.assertFalse(self.verdict(changed(lambda p: p['areas']['dim-forge'].insert(0, dict(area='ordinary', paths=['factory/digest/publish.sh'])))))
+        self.assertFalse(self.verdict(changed(lambda p: p['areas']['dim-forge'].insert(0, dict(area='ordinary', paths=['factory/ui-shots/ui-shots.mjs'])))))
         self.assertFalse(self.verdict(changed(lambda p: area(p, 'gym-tracker', 'free-spec')['paths'].append('spec/features/**'))))
         self.assertFalse(self.verdict(changed(lambda p: p['areas'].pop('gym-tracker'))))
 
