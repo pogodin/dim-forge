@@ -2,82 +2,111 @@
 """May a change to the rule table merge without Sergey? (factory/decision.md, "How a rule changes")
 
   the constitution, or the files it protects, change     -> no
+  a product is added or removed                          -> no
   nothing gets looser                                    -> yes
   something gets looser, and he marked every such kind
-  of change "did not need me" (cases.yaml)               -> yes
+  of change "not mine" (cases.yaml)                      -> yes
   anything else                                          -> no
 
-"Looser" is computed, not sampled: the table is finite, so every combination of product, area, kind of fact and flags
-is judged by the old policy and by the new one.
+A question to the reviewer that is dropped or worded differently counts as looser, and so do other words on his card.
+Nothing is sampled: every combination of product, area, kind of fact and flags is judged by the old policy and by the new
+one, and for the patterns every move of a file from one area to another that the change makes possible.
 
 Usage: rule_change.py OLD.yaml NEW.yaml CASES.yaml
 """
-import itertools, json, pathlib, sys
+import itertools, json, pathlib, re, sys
 import decide as D, facts as F
 
 
-def protected_areas(policy):
-    return {line['area'] for line in policy['constitution']['always_owner'] if 'area' in line}
+PULL_REQUEST = ''   # the area of a fact about the whole pull request
+REST = ('**', 'unmapped')
 
 
-def protection_shrinks(old, new):
-    """Files the constitution protects by area must stay protected: their patterns may only be added to, and no other
-    area may be put, or grow, in front of them (the first matching area wins)."""
-    out = []
-    guarded = protected_areas(old)
-    for product, rows in old['areas'].items():
-        if product not in new['areas']:
-            out.append(f'{product}: removed from the areas')
-            continue
-        new_rows = new['areas'][product]
-        for row in (r for r in rows if r['area'] in guarded):
-            kept = {p for r in new_rows if r['area'] == row['area'] for p in r['paths']}
-            out += [f'{product} / {row["area"]}: {p} is no longer protected' for p in row['paths'] if p not in kept]
-
-        def in_front(rows_):
-            last = max((i for i, r in enumerate(rows_) if r['area'] in guarded), default=-1)
-            return {(r['area'], p) for r in rows_[:last] if r['area'] not in guarded for p in r['paths']}
-        out += [f'{product} / {area}: {p} now comes before a protected area' for area, p in sorted(in_front(new_rows) - in_front(rows))]
-    return out
-
-
-def sample_paths(*policies):
-    """One made-up path for every pattern in either policy, so that a moved or removed pattern shows up."""
+def ordered(rows):
+    """{(pattern, area): place}, in the order in which patterns are tried."""
     out = {}
-    for policy in policies:
-        for product, rows in policy['areas'].items():
-            out.setdefault(product, {''}).update(
-                p.replace('**/', 'x/').replace('**', 'x/y').replace('*', 'x') for r in rows for p in r['paths'])
+    for entry in [(p, r['area']) for r in rows for p in r['paths']] + [REST]:
+        out.setdefault(entry, len(out))
+        if entry[0] == '**':
+            break   # nothing reaches what comes after it
     return out
+
+
+def moves(old_rows, new_rows):
+    """Every (area before, area now) that some file may get, without guessing file names: which patterns overlap is not
+    worked out, so two patterns always count as overlapping. A file leaves the pattern (q, B) that caught it for (p, A) only if
+      (q, B) is gone, or (p, A) is new and stands before it, or the two changed places."""
+    old, new = ordered(old_rows), ordered(new_rows)
+    out = {(PULL_REQUEST, PULL_REQUEST)} | {(area, area) for _, area in [*old, *new]}
+    for was, now in itertools.product(old, new):
+        gone = was not in new
+        before_it_now = not gone and new[now] < new[was]
+        if gone or before_it_now and (now not in old or old[now] > old[was]):
+            out.add((was[1], now[1]))
+    return out
+
+
+def unprotected(old, new):
+    """Files that the constitution protects by their area and that may leave it."""
+    guarded = {line['area'] for line in old['constitution']['always_owner'] if 'area' in line}
+    return sorted(f'{product} / {was}: some files may become "{now}"' for product, rows in old['areas'].items() if product in new['areas']
+                  for was, now in moves(rows, new['areas'][product]) if was in guarded and now not in guarded)
+
+
+def weaker(old_lines, was, new_lines, now, law):
+    """How the new judgement is less than the old one: its new outcome, or what is lost although the outcome stays. None: it is not."""
+    if D.ORDER.index(now) < D.ORDER.index(was):
+        return now
+    if was == now == 'ai-clear' and not {r['ask'] for r in old_lines} <= {r['ask'] for r in new_lines}:
+        return 'another question'
+    # The words of a rule stand next to his "not mine", so he must have seen them. Those of the constitution he has seen.
+    if was in ('ai-clear', 'owner') and not {r['ru'] for r in new_lines if r not in law and r is not D.NO_RULE} <= {r['ru'] for r in old_lines}:
+        return OTHER_WORDS
+    return None
+
+
+OTHER_WORDS = 'other words on his card'
 
 
 def loosened(old, new):
-    """Every combination that the new policy treats less strictly: (product, area before, kind, was, now)."""
-    out = set()
-    for product, paths in sample_paths(old, new).items():
-        if product not in old['areas'] or product not in new['areas']:
-            continue
-        for path, kind, check, secrets in itertools.product(sorted(paths), F.KINDS, (False, True), (False, True)):
-            f = F.fact(kind, path, '', check, secrets)
-            was, now = D.judge(f, old, product)[0], D.judge(f, new, product)[0]
-            if D.ORDER.index(now) < D.ORDER.index(was):
-                out.add((product, D.area_of(old, product, path), kind, was, now))
+    """Every combination that the new policy treats less strictly: (product, area before, area now, kind, check, secrets, was, now)."""
+    out, law = set(), new['constitution']['always_owner']
+    for product in old['areas'].keys() & new['areas'].keys():
+        for (area, area_now), kind, check, secrets in itertools.product(
+                moves(old['areas'][product], new['areas'][product]), F.KINDS, (False, True), (False, True)):
+            f = F.fact(kind, '', '', check, secrets)
+            (was, before), (now, after) = D.judge(f, old, product, area), D.judge(f, new, product, area_now)
+            less = weaker(before, was, after, now, law)
+            if less:
+                out.add((product, area, area_now, kind, check, secrets, was, less))
     return sorted(out)
+
+
+def covered(cases, product, area, kind, check, secrets):
+    """Did he mark this kind of change as not his? Only in the product of his card, and never for more than he saw: a mark
+    made on a job without a secret says nothing about a job with one."""
+    return any((f['kind'], f['area']) == (kind, area) and bool(f.get('check')) >= check and bool(f.get('secrets')) >= secrets
+               for case in cases if case['mark'] == 'not-needed' and re.fullmatch(rf'(?:[^/]+/)?{re.escape(product)}#\d+', case['case'])
+               for f in case['facts'])
 
 
 def allowed(old, new, cases):
     if json.dumps(old['constitution'], sort_keys=True) != json.dumps(new['constitution'], sort_keys=True):
         return dict(without_sergey=False, why='the constitution changes', details=[])
-    shrinks = protection_shrinks(old, new)
-    if shrinks:
-        return dict(without_sergey=False, why='the constitution protects fewer files', details=shrinks)
+    if set(old['areas']) != set(new['areas']):
+        return dict(without_sergey=False, why='a product is added or removed: which of its files are protected is his to decide',
+                    details=sorted(set(old['areas']) ^ set(new['areas'])))
+    open_ = unprotected(old, new)
+    if open_:
+        return dict(without_sergey=False, why='the constitution may protect fewer files', details=open_)
     looser = loosened(old, new)
-    marked = {(f['kind'], f['area']) for c in cases if c['mark'] == 'not-needed' for f in c['facts']}
-    refused = [f'{product} / {area or "whole pull request"} / {kind}: {was} -> {now}'
-               for product, area, kind, was, now in looser if (kind, area) not in marked]
+    # "Decide it without me" still leaves him a line in the digest, so a mark never allows silence.
+    refused = sorted({f'{product} / {area or "whole pull request"}{f" -> {area_now}" * (area != area_now)} / {kind}{" / check" * check}{" / secrets" * secrets}: {was} -> {now}'
+                      for product, area, area_now, kind, check, secrets, was, now in looser
+                      if now in ('silent', OTHER_WORDS) or not covered(cases, product, area, kind, check, secrets)})
     if refused:
         return dict(without_sergey=False, why='looser without his mark', details=refused)
-    return dict(without_sergey=True, why='looser only where he marked "did not need me"' if looser else 'nothing gets looser', details=[])
+    return dict(without_sergey=True, why='looser only where he marked "not mine"' if looser else 'nothing gets looser', details=[])
 
 
 if __name__ == '__main__':

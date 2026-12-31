@@ -1,9 +1,9 @@
 <!-- spec: covers=factory/decision/**,.github/workflows/decision.yml -->
 # Who decides: the decision mechanism
 
-**Status: shadow, since 23 December 2026.** Sergey chose to build it and to run it in shadow first. It decides nothing yet. The rules in force are in the [review policy](review-policy.md) (`.github/ai-review/escalate.py`). After about a week he sees the numbers and decides about the constitution and the switch, on one card.
+**In force since 31 December 2026** (decision [0008](../docs/decisions/0008-decision-mechanism.md)). It ran in shadow from 23 December. The [review policy](review-policy.md) says what happens around it: review, merge, cards.
 
-**Why.** Too many of Sergey's cards were about the rules that decide what becomes a card. The rules are program code that is copied to every product, so each refinement is a protected change, twice. Here the rules are a table, changing them safely is something a script can check, and his own answers are the test cases.
+**Why.** Too many of Sergey's cards were about the rules that decide what becomes a card. The rules used to be program code, so each refinement was a protected change. Here they are a table, changing them safely is something a script can check, and his own answers are the test cases.
 
 ## The three steps
 
@@ -23,30 +23,39 @@ flowchart LR
 
 1. **Facts** ([facts.py](decision/facts.py)). What the change does, as plain records: "a command changed in a job that holds a secret". Runs from `main`, reads the pull request only through git, runs nothing from it.
 2. **Policy** ([policy.yaml](decision/policy.yaml), applied by [decide.py](decision/decide.py)). First the **constitution**: what always goes to Sergey. No rule can lower it. Then the table. Everything that matches counts and the strictest outcome wins, so the order of rows means nothing and one more fact can never lower a result.
-3. **Action.** Merge, ask or report. This stays in `.github/ai-review/act.sh` and is not connected yet.
+3. **Action.** [ai-review.yml](../.github/workflows/ai-review.yml) runs the first two steps, asks the reviewer the questions, and `act.sh` merges, asks Sergey or labels the pull request for the digest.
 
-What the AI reviewer may do: ask for changes, raise anything to Sergey, and answer the named question of an `ai-clear` row. It can never lower `owner`, and a question it does not clear goes to Sergey.
+What the AI reviewer may do: ask for changes, raise anything to Sergey, and answer the named question of an `ai-clear` row. It can never lower `owner`, and a question it does not answer with a plain "yes" goes to Sergey, with its words on the card.
 
 When unsure: a fact without a rule, a file that cannot be read and an error in the script all go to Sergey.
 
 ## How a rule changes
 
-[rule_change.py](decision/rule_change.py) judges every combination of product, area, kind of fact and flags by the old table and by the new one.
+[rule_change.py](decision/rule_change.py) judges every combination of product, area, kind of fact and flags by the old table and by the new one. For the patterns it does not guess which files they catch: any two patterns count as overlapping, so a pattern put before a stricter area, or two areas that change places, count as looser. That sends him a harmless edit now and then, and never lets a harmful one through.
 
 | The change | Without a card? |
 |---|---|
 | Nothing gets looser | Yes, with a line in the digest |
-| Something gets looser, and Sergey marked each such kind of change "did not need me" | Yes, with a line in the digest |
+| Something gets looser, and Sergey marked each such kind of change "not mine" | Yes, with a line in the digest |
 | Something gets looser without his mark | No |
+| A question to the reviewer is dropped or worded differently | Only with his mark |
+| The words next to "Не моё" on his card change | No |
+| A product is added or removed | No: which of its files are protected is his |
 | The constitution changes, or protects fewer files | No |
 
-His marks are read from `main`, so a pull request cannot bring its own permission.
+His marks are read from `main`, or from the pull request itself when they carry his signature. So one pull request can bring the mark and the rule it allows, and nobody can write a mark for him.
 
-A new kind of fact is code in `facts.py`. For now that is protected, like the rest of the engine. Whether such a change may merge after a replay over past pull requests is part of the decision about the switch.
+A mark covers what he saw and nothing riskier: one made on a job without a secret does not allow a looser rule for a job with one. It counts only for the product of its card, so the looser rule names that `product`, and it still leaves him a line in the digest. A new kind of fact is code in `facts.py`, which is protected like the rest of the engine.
 
 ## His answers become cases
 
-[cases.yaml](decision/cases.yaml) holds them: `his` (must keep reaching him) and `not-needed` (a looser rule is allowed for this kind). Today a line is added by hand and quotes his words. The controls on the dashboard come with the switch.
+A card that a rule or the reviewer sent has a box **"Не моё"** ("not mine") next to Approve. It names the kinds of change it is about. With the press:
+
+1. the dashboard signs those kinds of change with a key that agents do not have, and writes the finished line in a comment on the pull request;
+2. the author agent copies the line into [cases.yaml](decision/cases.yaml) and may loosen exactly that rule in the same pull request;
+3. [marks.py](decision/marks.py) checks the signature, `rule_change.py` checks that nothing else got looser, and it merges with a line in the digest.
+
+When a point of the constitution sent the card, the mark is only collected: the point itself changes by a card of its own. Expect that often. In the shadow week most cards came from the constitution, so marks alone remove few cards; a narrower constitution removes more.
 
 ## Tests
 
@@ -57,20 +66,13 @@ A new kind of fact is code in `facts.py`. For now that is protected, like the re
 | Properties | The constitution holds in every place; one more fact or flag never lowers the outcome | `test_policy.py` |
 | Rules broken on purpose | A rule that no example guards | `test_acceptance.py`, `BrokenRules` |
 | Facts broken on purpose | A kind of change that silently stops being seen | `test_acceptance.py`, `BrokenFacts` |
-| Rule changes | A looser rule that passes as a refinement | `test_policy.py`, `RuleChange` |
-| Shadow run | Mistakes on real pull requests | below |
+| Rule changes and his signature | A looser rule that passes as a refinement, a mark he did not give | `test_policy.py`, `RuleChange`, `Marks` |
+| What the merge script does with the answer | A question without a clear "yes" that merges | `factory/scripts/test_ai_review.py` |
+| Drills | A wrong "yes" of the reviewer | [drills.md](drills.md) |
 
 To change a promise: edit the row in `acceptance.md`, the change behind it in `plants.py`, and the rule. The tests say if the three disagree.
 
-## The shadow run
-
-The [decision workflow](../.github/workflows/decision.yml) runs once a day and by hand. For every recent pull request of both products it puts what the new rules would decide beside what really happened, and writes the table to the run's summary. To run it yourself:
-
-```
-python3 factory/decision/shadow.py --since 2026-12-23 --product pogodin/dim-forge=. --product pogodin/gym-tracker=../gym-tracker
-```
-
-### The first week, 23 to 30 December 2026
+## The shadow week, 23 to 30 December 2026
 
 53 pull requests, 29 of them were cards. The table as first written asked for 38: every real card, and 9 that the agents had settled. Checked by hand, the 9 had three causes:
 
@@ -80,7 +82,7 @@ python3 factory/decision/shadow.py --since 2026-12-23 --product pogodin/dim-forg
 | The digest scripts were in the constitution | 3 | the reviewer answers a question |
 | A command changed in a job that holds a secret | 1 | nothing: a leaked secret cannot be taken back |
 
-The files of the test keeper had joined the protected files of the rules in force and were missing here; they are in the constitution now. With these changes the table gives 28 cards and 16 questions to the reviewer. Two of the 16 were cards that the reviewer had raised on its own judgement, which it still can. So the switch does not make cards fewer by itself: that takes Sergey's "not needed" marks.
+The files of the test keeper had joined the protected files of the rules in force and were missing here; they are in the constitution now. With these changes the table gives 28 cards and 16 questions to the reviewer. Two of the 16 were cards that the reviewer had raised on its own judgement, which it still can. So the switch does not make cards fewer by itself. On the day of the switch the rules were also run over the 40 past pull requests that the old rules kept as proof: 38 go to Sergey by the rules alone. gym-tracker#44 had gone to him on the reviewer's own judgement, as it would now. The commit of dim-forge#40 no longer exists, so it could not be run; it changed `act.sh`, which is protected.
 
 ## What it cannot see
 

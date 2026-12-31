@@ -95,12 +95,12 @@ class Collect(unittest.TestCase):
 
     def test_counts_only_what_belongs(self):
         facts = self.facts({
-            "pulls:closed:": [pull(1, ago(2)), pull(2, ago(30)), pull(3), pull(4, ago(1), ["rules:changed-without-sergey"])],
+            "pulls:closed:": [pull(1, ago(2)), pull(2, ago(30)), pull(3), pull(4, ago(1), ["rules:changed-without-sergey"]), pull(5, ago(1), ["merged:by-the-rules"])],
             "pulls:open:": [pull(5, labels=["needs-decision"]), pull(6)],
             "issues:open:status:needs-sergey": [issue(7, ago(90)), issue(8, ago(90), labels=["must-read"]), issue(9, ago(1), pull_request={})],
             "issues:all:problem": [issue(10, ago(3)), issue(11, ago(90), ago(3)), issue(12, ago(90))],
         })
-        self.assertEqual(self.numbers(facts, "merged"), [1, 4])
+        self.assertEqual(self.numbers(facts, "merged"), [1, 4, 5])
         self.assertEqual(facts["merged"][0], {"repo": "o/a", "number": 1, "title": "PR 1", "summary": "What changed"})
         self.assertEqual(self.numbers(facts, "waiting_for_decision"), [5])
         self.assertEqual(self.numbers(facts, "waiting_for_sergey"), [7, 8])
@@ -108,6 +108,7 @@ class Collect(unittest.TestCase):
         self.assertEqual(self.numbers(facts, "problems_found"), [10])
         self.assertEqual(self.numbers(facts, "problems_fixed"), [11])
         self.assertEqual(facts["rules_changed_without_sergey"][0]["url"], "https://github.com/o/a/pull/4")
+        self.assertEqual([m["url"] for m in facts["merged_by_the_rules"]], ["https://github.com/o/a/pull/5"])
 
     def test_the_test_keepers_report(self):
         def report(body):

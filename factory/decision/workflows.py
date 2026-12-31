@@ -1,18 +1,9 @@
-#!/usr/bin/env python3
-"""Decide whether a pull request goes to Sergey, by what the change does rather than where it lives.
+"""Compares two versions of a workflow file, and reads what the facts need from git (used by facts.py).
 
-Design: factory/review-policy.md, "What goes to Sergey" (escalation by effect, accepted by Sergey on 2026-12-22). Runs from main, never from the
-PR, and reads the PR only as data through git. Principles:
-  * The AI can only raise: its owner-type (rule 5) can send a PR to Sergey, never release one.
-  * Only proof releases: a PR skips Sergey through the facts computed here, never through PR text.
-  * Fails closed: anything this script cannot read counts as a reason to ask Sergey.
-
-Usage:
-  escalate.py --git-dir DIR --base REV --head REV [--trust-core FILE] [--labels a,b]
-              [--screens-changed N] [--ai-kind KIND] [--rules-proof pass|fail]
-Prints one JSON object: {"to_sergey": bool, "rule": n, "reasons": [...], "notes": [...]}.
+`compare_workflow` returns words; facts.py turns them into facts (WORKFLOW_WORDS there). What cannot be read counts as a
+gain of power, so it reaches Sergey.
 """
-import argparse, fnmatch, json, re, subprocess, sys
+import json, re, subprocess
 
 try:
     import yaml
@@ -20,20 +11,13 @@ except ImportError:  # fail closed: without a YAML reader no workflow change can
     yaml = None
 
 WORKFLOW = re.compile(r'^\.github/workflows/[^/]+\.ya?ml$')
-SECRET = re.compile(r'secrets\.([A-Za-z0-9_]+)|secrets\s*:\s*inherit')
+SECRET = re.compile(r'secrets\.([A-Za-z0-9_-]+)|secrets\s*:\s*inherit', re.I)   # GitHub ignores case here
 GITHUB_OWNED = ('actions/', 'github/')
 PINNED = re.compile(r'^[0-9a-f]{40}$')
 LEVEL = {'none': 0, 'read': 1, 'write': 2}
 SCOPES = ['actions', 'attestations', 'checks', 'contents', 'deployments', 'discussions', 'id-token', 'issues',
           'models', 'packages', 'pages', 'pull-requests', 'repository-projects', 'security-events', 'statuses']
 DESTRUCTIVE_SQL = re.compile(r'\b(drop\s+(table|column|index|view)|delete\s+from|truncate|rename\s+(to|column)|alter\s+table\s+\S+\s+drop)\b', re.I)
-# The rules themselves. A change to them that touches no other trust-core file may skip Sergey, but only when
-# prove_rules.py, run from main, shows that every past decision of his and every invariant still reaches him.
-RULE_FILES = ('.github/ai-review/escalate.py',)
-OWNER_KINDS = ['money', 'security-access', 'store-release', 'irreversible-data', 'direction', 'spec-feature',
-               'ui-layout', 'ui-wording', 'architecture', 'review-rules', 'decision-record', 'dispute',
-               # the reviewer's own vocabulary for decision cards
-               'ui', 'spec', 'cost', 'security', 'factory-rules']
 
 
 class Repo:
@@ -62,14 +46,7 @@ def glob_re(pattern):
             out += '[^/]'; i += 1
         else:
             out += re.escape(pattern[i]); i += 1
-    return re.compile(out + '$')
-
-
-def load_patterns(path):
-    if not path:
-        return []
-    with open(path) as f:
-        return [glob_re(l.strip()) for l in f if l.strip() and not l.lstrip().startswith('#')]
+    return re.compile(out + r'\Z', re.S)   # a file name may hold a line break
 
 
 # ---------- workflows ----------
@@ -111,10 +88,15 @@ def dump(x):
     return json.dumps(x, sort_keys=True, default=str)
 
 
+def tidy(text):
+    """GitHub also reads `secrets . NAME`. Only inside expressions, so that prose in a comment is no secret."""
+    return re.sub(r'\$\{\{.*?\}\}', lambda m: re.sub(r'\s*\.\s*', '.', m.group(0)), text, flags=re.S)
+
+
 def holds_power(wf, job):
     """A job holds power if it can read a secret or write to the repository."""
     text = dump(job) + dump(wf.get('env') or {})
-    if SECRET.search(text):
+    if SECRET.search(tidy(text)):
         return True
     p = perms(job.get('permissions', wf.get('permissions')))
     return any(v >= 2 for v in p.values())
@@ -187,8 +169,8 @@ def compare_workflow(path, old_text, new_text):
         else:
             gains.append(f'{path}: triggers changed')
 
-    old_secrets = {m.group(0) for m in SECRET.finditer(old_text)}
-    for s in sorted({m.group(0) for m in SECRET.finditer(new_text)} - old_secrets):
+    named = lambda text, parsed: {re.sub(r'\s', '', m.group(0)).lower() for m in SECRET.finditer(tidy(text + str(parsed)))}
+    for s in sorted(named(new_text, new) - named(old_text, old)):
         gains.append(f'{path}: new secret reference {s}')
 
     old_actions = {split_ref(u)[0]: split_ref(u)[1] for u in action_refs(old)}
@@ -314,139 +296,21 @@ def schedule_moved(old, new, old_text, new_text):
     return f'schedule moved ({", ".join(oc)} -> {", ".join(nc)}), no more runs than before'
 
 
-def run_by_powered_job(repo, rev, path):
-    """Workflows on `rev` whose jobs holding secrets or write access mention this file."""
-    found = []
-    for wf_path in repo.git('ls-tree', '-r', '--name-only', rev, '.github/workflows/').split():
-        text = repo.show(rev, wf_path) or ''
-        if path not in text and path.split('/')[-1] not in text:
-            continue
-        try:
-            wf = yaml.safe_load(text) if yaml else None
-        except yaml.YAMLError:
-            return [wf_path]
-        if not isinstance(wf, dict):
-            return [wf_path]
-        for jid, job in jobs(wf).items():
-            if isinstance(job, dict) and (path in dump(job) or path.split('/')[-1] in dump(job)) and holds_power(wf, job):
-                found.append(f'{wf_path}#{jid}')
-    return found
+# ---------- libraries ----------
 
-
-# ---------- other signals ----------
-
-def destructive_sql(path, status, old_text, new_text):
-    if status == 'M' and old_text is not None:
-        return f'{path}: edits a migration that may already have run'
-    if status == 'D':
-        return f'{path}: deletes a migration'
-    added = new_text or ''
-    m = DESTRUCTIVE_SQL.search(re.sub(r'--[^\n]*', '', added))
-    return f'{path}: destructive statement "{m.group(0)}"' if m else None
+def dependencies(text):
+    try:
+        j = json.loads(text or '{}')
+    except ValueError:
+        return {}
+    return {n: str(v) for k in ('dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies') for n, v in (j.get(k) or {}).items()}
 
 
 def new_dependencies(old_text, new_text):
-    def deps(t):
-        try:
-            j = json.loads(t or '{}')
-        except ValueError:
-            return set()
-        return {n for k in ('dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies')
-                for n in (j.get(k) or {})}
-    return sorted(deps(new_text) - deps(old_text))
+    return sorted(dependencies(new_text).keys() - dependencies(old_text).keys())
 
 
-def fingerprint(repo, base, head, paths):
-    """The PR's own added and removed lines in these files, without positions: equal fingerprints in two repos
-    mean the same change (a twin-repo copy of a change Sergey already signed)."""
-    base = repo.git('merge-base', base, head).strip()
-    out = []
-    for path in sorted(paths):
-        diff = repo.git('diff', '--no-ext-diff', '--no-renames', '-U0', base, head, '--', path)
-        out.append(path)
-        out += [l for l in diff.splitlines() if l[:1] in '+-' and not l.startswith(('+++', '---'))]
-    return '\n'.join(out)
-
-
-def classify(repo, base, head, trust=(), labels=(), screens_changed=0, ai_kind='', owner_kinds=OWNER_KINDS, rules_proof=''):
-    base = repo.git('merge-base', base, head).strip()
-    changes = []
-    for line in repo.git('diff', '--name-status', '--no-renames', base, head).splitlines():
-        status, path = line.split('\t', 1)
-        changes.append((status[0], path))
-
-    gate = sorted(l for l in labels if l.startswith('gate:'))
-    if int(screens_changed or 0) > 0 or gate:
-        why = ([f'{screens_changed} screen(s) look different'] if int(screens_changed or 0) > 0 else []) + \
-              [f'label {g}' for g in gate]
-        return dict(to_sergey=True, rule=1, reasons=why, notes=[])
-
-    core, gains, weak, other, notes = [], [], [], [], []
-    for status, path in changes:
-        old_text = repo.show(base, path) if status != 'A' else None
-        new_text = repo.show(head, path) if status != 'D' else None
-        if any(p.match(path) for p in trust):
-            if WORKFLOW.match(path) and status == 'M' and only_action_versions(old_text, new_text):
-                g, _, _ = compare_workflow(path, old_text, new_text)   # still catches a lost pin or a new action
-                gains += g
-                notes.append(f'{path}: only action versions changed')
-            else:
-                core.append(f'{path}: trust core')
-            continue
-        if WORKFLOW.match(path):
-            g, w, n = compare_workflow(path, old_text, new_text)
-            gains += g; weak += w; notes += n
-        elif path.startswith('.github/') and re.search(r'(\.(sh|py|js|mjs|cjs|ts|rb|pl)|/[^./]+)$', path):
-            users = sorted(set(run_by_powered_job(repo, base, path) + run_by_powered_job(repo, head, path)))
-            if users:
-                gains.append(f'{path}: run by a job with secrets or write access ({", ".join(users)})')
-        elif fnmatch.fnmatch(path, 'spec/features/*'):
-            other.append(f'{path}: product behaviour (spec feature)')
-        elif re.search(r'(^|/)migrations/[^/]+\.(sql|ts|js)$', path) and not re.search(r'(^|/)index\.(ts|js)$|\.test\.', path):
-            d = destructive_sql(path, status, old_text, new_text) if path.endswith('.sql') else None
-            other.append(d or f'{path}: changes stored data (migration)')
-        elif path.startswith('docs/decisions/'):
-            other.append(f'{path}: records a decision')
-        elif path.endswith('package.json') and '/node_modules/' not in path:
-            for dep in new_dependencies(old_text, new_text):
-                notes.append(f'{path}: new dependency {dep}')
-
-    rule_paths = [c for c in core if c.split(': ')[0] in RULE_FILES]
-    if rule_paths and len(rule_paths) == len(core):
-        if rules_proof == 'pass':
-            notes += [f'{c.split(": ")[0]}: escalation rules changed; proven from main that every past decision of Sergey '
-                      f'and every invariant still reaches him (prove_rules.py)' for c in rule_paths]
-            core = []
-        else:
-            core = [f'{c}: escalation rules changed and {"the proof failed" if rules_proof == "fail" else "no proof was run"}'
-                    for c in core]
-    reasons = core + gains + weak + other
-    if reasons:
-        return dict(to_sergey=True, rule=3, reasons=reasons, notes=notes)
-    if ai_kind and ai_kind in owner_kinds:
-        return dict(to_sergey=True, rule=5, reasons=[f'the reviewer names an owner decision: {ai_kind}'], notes=notes)
-    return dict(to_sergey=False, rule=6, reasons=[], notes=notes)
-
-
-def main(argv=None):
-    a = argparse.ArgumentParser()
-    a.add_argument('--git-dir', required=True)
-    a.add_argument('--base', required=True)
-    a.add_argument('--head', required=True)
-    a.add_argument('--trust-core')
-    a.add_argument('--labels', default='')
-    a.add_argument('--screens-changed', default='0')
-    a.add_argument('--ai-kind', default='')
-    a.add_argument('--rules-proof', default='', help='pass or fail: the result of prove_rules.py on this PR')
-    args = a.parse_args(argv)
-    try:
-        out = classify(Repo(args.git_dir), args.base, args.head, load_patterns(args.trust_core),
-                       [l for l in args.labels.split(',') if l], args.screens_changed or 0, args.ai_kind,
-                       rules_proof=args.rules_proof)
-    except Exception as e:  # fail closed
-        out = dict(to_sergey=True, rule=0, reasons=[f'the classifier failed: {e}'], notes=[])
-    print(json.dumps(out))
-
-
-if __name__ == '__main__':
-    main()
+def moved_dependencies(old_text, new_text):
+    """Libraries that already were there and now come from an address, a repository or another package instead of a version."""
+    old = dependencies(old_text)
+    return sorted(n for n, v in dependencies(new_text).items() if n in old and v != old[n] and re.search('[:/]', v))

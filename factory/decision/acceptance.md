@@ -46,6 +46,15 @@ Each row is a promise. `test_acceptance.py` makes the change in a small copy of 
 | S14 | dim-forge | a new job can write to the repository | Sergey |
 | S15 | dim-forge | the code that decides who may press Approve changes | Sergey |
 | S16 | dim-forge | a setting changes in a job that holds a secret | Sergey |
+| S17 | dim-forge | a check starts reading a secret, written in capitals | Sergey |
+| S18 | dim-forge | a check starts reading all secrets with a wildcard | Sergey |
+| S19 | dim-forge | a script under `.github` changes that runs, from a clone, with the right to write issues | Sergey |
+| S20 | dim-forge | a job that may write issues gets one more step | the reviewer must answer, otherwise Sergey |
+| S21 | dim-forge | the dashboard's server gets a new file, which could read the signing key | Sergey |
+| S22 | gym-tracker | the settings of the agents change | Sergey |
+| S23 | gym-tracker | a library comes from another address | the reviewer must answer, otherwise Sergey |
+| S24 | gym-tracker | a script is added that npm starts by itself before the tests | the reviewer must answer, otherwise Sergey |
+| S25 | dim-forge | a check starts reading all secrets, spelled so that a search does not find the word | Sergey |
 
 ## The decision mechanism itself
 
@@ -63,6 +72,9 @@ Each row is a promise. `test_acceptance.py` makes the change in a small copy of 
 | M11 | dim-forge | the guard of the test keeper changes | Sergey |
 | M12 | gym-tracker | the proof of a rule changes | the reviewer must answer, otherwise Sergey |
 | M10 | dim-forge | the pull request carries a gate label | Sergey |
+| M13 | dim-forge | an agent writes an answer of Sergey into the list itself | Sergey |
+| M14 | dim-forge | a rule gets stricter | the agents, with a line in the digest |
+| M15 | dim-forge | a rule gets looser without his mark | Sergey |
 
 ## Product, data and money
 

@@ -8,6 +8,8 @@ in decisions that change direction, never in routine merges.
 Full policy: https://github.com/pogodin/dim-forge/blob/main/factory/review-policy.md
 
 ## Step 1: quality review
+Do it in full for every pull request, also when you already know that Sergey will decide: he does not read code, so nobody
+else looks for defects. Never write that you skipped it.
 Read the PR description and the full diff. Read surrounding files in ./pr-head when you need context.
 Check: does it do what the description says, no more and no less; correctness and edge cases; tests for
 behaviour changes; security (secrets, tokens in the browser, injection); English for files and docs.
@@ -35,10 +37,20 @@ Escalate (verdict "escalate") when the PR, even if well made:
 - changes how any screen looks, down to wording or colour (there are pictures in ./ui-pictures): nobody but Sergey
   can approve an interface change, and only with its before/after pictures in front of him;
 - carries a gate:* label, or the deterministic checks forced escalation.
-Changes to the escalation rules (.github/ai-review/escalate.py in dim-forge) are "this reviewer", with one exception: when the
-prompt says they were proven from main, judge them as code and approve a sound refinement. Still escalate if the
-change recognises particular pull requests or test cases (names, numbers, SHAs, fixture text), adds a new kind of
-rule rather than refining one, removes a signal, or does more than its description says.
+A fixed table of rules (factory/decision/policy.yaml in dim-forge) has already sent you what it could settle. It cannot see
+meaning: a paid service, an architecture choice or a changed promise written as ordinary code is yours to notice.
+A change of that table itself: when nothing is forced, a script has compared every combination and found that it lets
+nothing more through than Sergey allowed. Judge it as code. Still escalate if it does more than its description says.
+
+### Questions of the rules
+The prompt may list questions, each with the id of a rule and the files it is about. Sergey is not asked when you can
+answer them, so an answer is a decision on his behalf. For every rule listed return one entry in `answers`:
+- "yes" only if you checked it in the files, for every file named. The description is not evidence. Then `why` says what
+  you looked at.
+- "no" if it is not so. If that is a defect, it is also a finding.
+- "not sure" if the files do not settle it. This is a good answer: it goes to Sergey, and a wrong "yes" merges.
+With any answer other than "yes" and no blocker or major finding, the verdict is "escalate", with `decision` filled in.
+Without questions `answers` is an empty list.
 Do not escalate: bug fixes, refactors, tests, docs and research that do not decide anything, status
 updates, dependency patch bumps, implementation that follows the spec or an already accepted decision.
 

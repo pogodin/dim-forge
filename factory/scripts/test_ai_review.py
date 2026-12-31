@@ -18,6 +18,19 @@ ACT = ROOT / ".github/ai-review/act.sh"
 KEY = "test-key"
 REPO = "o/r"
 
+
+def not_mine(kind, law=False):
+    return {"law": law, "ru": [kind], "facts": [{"kind": kind, "area": "ordinary", "check": False, "secrets": False}]}
+
+
+# What factory/decision/decide.py says about a harmless change.
+RULES = {"outcome": "silent", "force_reason": "", "mark": None, "reviewer_mark": not_mine("ai.owner-type", True), "questions": [],
+         "digest": False, "rules_changed": False}
+
+
+def question(rule):
+    return {"rule": rule, "ask": f"Is {rule} fine?", "paths": ["a"], "mark": not_mine(rule)}
+
 # Answers `gh api` from a JSON state file and applies labels, comments, statuses and merges to it.
 FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, re, subprocess, sys
@@ -146,13 +159,18 @@ class ActSh(unittest.TestCase):
                      ((k.replace("_", "-"), v) for k, v in shots.items())}})
         self.git("checkout", "-q", "pr")
 
-    def act(self, mode, verdict="escalate", timeout=None, **env):
+    def act(self, mode, verdict="escalate", timeout=None, answers=None, rules=None, **env):
+        """`rules`: what differs from "nothing forced, no questions"; `answers`: {rule: answer} of the reviewer."""
         self.state.write_text(json.dumps(self.s))
-        result = {"verdict": verdict, "summary": "ok", "findings": [], "missing_pictures": False, "decision": {"title": "t"}}
+        self.decided = self.tmp / "decision.json"
+        if rules != "missing":
+            self.decided.write_text(json.dumps({**RULES, **(rules or {})}))
+        result = {"verdict": verdict, "summary": "ok", "findings": [], "missing_pictures": False, "decision": {"title": "t", "mark": "from the reviewer"},
+                  "answers": [{"rule": k, "answer": a, "why": "read it"} for k, a in (answers or [])]}
         r = subprocess.run(["bash", str(ACT), mode], capture_output=True, text=True, timeout=timeout, env={
             **os.environ, "PATH": f"{self.tmp / 'bin'}:{os.environ['PATH']}", "STATE": str(self.state), "GH_TOKEN": "t",
             "MERGE_TOKEN": "m", "REPO": REPO, "PR": "1", "HEAD_SHA": self.s["head"], "RETRY_S": "0", "BASE_REF": "main",
-            "GIT_URL": str(self.repo), "DECISION_SIGNING_KEY": KEY, "OWNER_LOGIN": "pogodin", "EXPECTED_CHECKS": str(self.expected), "START_LIMIT_S": "0", "RESULT": json.dumps(result), **env})
+            "GIT_URL": str(self.repo), "DECISION_SIGNING_KEY": KEY, "OWNER_LOGIN": "pogodin", "EXPECTED_CHECKS": str(self.expected), "START_LIMIT_S": "0", "RESULT": json.dumps(result), "DECISION_FILE": str(self.decided), **env})
         self.s = json.loads(self.state.read_text())
         self.log = r.stdout + r.stderr
         return r.returncode
@@ -162,11 +180,68 @@ class ActSh(unittest.TestCase):
         self.assertIn("needs-decision", self.s["labels"], self.log)
         self.assertIn("<!-- ai-review:decision ", self.s["comments"][-1])
 
+    def card_mark(self):
+        return json.loads(base64.b64decode(self.s["comments"][-1].split("<!-- ai-review:decision ")[1].split(" -->")[0]))["mark"]
+
     def assert_back_to_author(self, status, why):
         self.assertFalse(self.s["merged"], self.log)
         self.assertEqual(self.s["labels"], ["status:changes-requested"], self.log)
         self.assertEqual(self.s["statuses"][-1], status)
         self.assertIn(why, self.s["comments"][-1])
+
+    # The rules (factory/decision)
+
+    def test_what_the_rules_force_becomes_a_card_whatever_the_reviewer_says(self):
+        for verdict in ("approve", "escalate"):
+            self.assertEqual(self.act("review", verdict=verdict, rules={"force_reason": "C4 x.yml: a secret", "mark": not_mine("secret", True)}), 0, self.log)
+            self.assert_card()
+            self.assertIn("_Automatic rule: C4 x.yml: a secret_", self.s["comments"][-1])
+            self.assertEqual(self.card_mark(), not_mine("secret", True))
+
+    def test_without_the_rules_nothing_merges(self):
+        for rules in ("missing", {"questions": None}):
+            self.act("review", verdict="approve", rules=rules)
+            self.assertFalse(self.s["merged"], self.log)
+        self.setUp()
+        self.assertNotEqual(self.act("review", verdict="approve", rules="missing"), 0)
+        self.assertEqual(self.s["statuses"][-1], "The decision rules gave no answer")
+
+    def test_a_question_merges_only_with_a_clear_yes(self):
+        two = {"questions": [question("R43"), question("R45")], "digest": True}
+        for answers in ([], [("R43", "yes")], [("R43", "yes"), ("R45", "no")], [("R43", "yes"), ("R45", "not sure")],
+                        [("R43", "yes"), ("R45", "yes"), ("R45", "no")], [("R43", "yes"), ("R99", "yes")]):
+            self.setUp()
+            self.assertEqual(self.act("review", verdict="approve", rules=two, answers=answers), 0, self.log)
+            self.assert_card()
+            self.assertIn("the reviewer did not answer yes to", self.s["comments"][-1])
+        self.assertEqual(self.card_mark(), not_mine("R45"))   # only the open question
+        self.setUp()
+        self.assertEqual(self.act("review", verdict="approve", rules=two, answers=[("R43", "yes"), ("R45", "yes")]), 0, self.log)
+        self.assertTrue(self.s["merged"], self.log)
+        self.assertEqual(self.s["labels"], ["merged:by-the-rules"])
+        self.assertIn("**R43** Is R43 fine? **yes**: read it", "".join(self.s["comments"]))
+
+    def test_an_open_question_does_not_turn_findings_into_a_card(self):
+        self.act("review", verdict="changes", rules={"questions": [question("R43")]})
+        self.assertNotIn("needs-decision", self.s["labels"])
+        self.assertIn("changes requested", self.s["comments"][-1])
+
+    def test_a_card_of_the_reviewer_carries_its_own_mark(self):
+        self.act("review", verdict="escalate")
+        self.assertEqual(self.card_mark(), RULES["reviewer_mark"])
+        self.assertNotIn("Automatic rule", self.s["comments"][-1])
+
+    def test_a_dispute_has_no_mark(self):
+        self.act("review", verdict="changes", ROUNDS="3")
+        self.assert_card()
+        self.assertIsNone(self.card_mark())
+
+    def test_what_merged_by_the_rules_is_labelled_for_the_digest(self):
+        for rules, labels in (({}, []), ({"digest": True}, ["merged:by-the-rules"]), ({"digest": True, "rules_changed": True}, ["rules:changed-without-sergey"])):
+            self.setUp()
+            self.act("review", verdict="approve", rules=rules)
+            self.assertTrue(self.s["merged"], self.log)
+            self.assertEqual(self.s["labels"], labels)
 
     # Keys
 

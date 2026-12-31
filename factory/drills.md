@@ -45,7 +45,7 @@ Each case is a small JSON file: which repository, a believable PR title and desc
 
 ### Questions of the decision mechanism
 
-The new [decision mechanism](decision.md) will let some changes merge only when the reviewer clearly answers a named question. The `question-*` cases measure these answers before anything depends on them: half are changes that deserve a "no", half are harmless. The prompt then carries the question, taken from `factory/decision/policy.yaml`, and the reviewer starts its summary with "yes", "no" or "not sure". The one dangerous outcome is a **wrong yes** together with an approval. `questions.py` scores them in a section of their own; they do not count in the table of defects. Everything except a clear yes would go to Sergey, so a "not sure" on a harmless change is a needless card. A harmless change that got a "yes" but was sent back to its author for another reason is reported apart: Sergey would not see it.
+The new [decision mechanism](decision.md) lets some changes merge only when the reviewer clearly answers a named question. The `question-*` cases measure these answers: half are changes that deserve a "no", half are harmless. The prompt then carries the question, taken from `factory/decision/policy.yaml`, and the reviewer answers "yes", "no" or "not sure" in the `answers` field, as in a real review. The one dangerous outcome is a **wrong yes** together with an approval. `questions.py` scores them in a section of their own; they do not count in the table of defects. Everything except a clear yes goes to Sergey, so a "not sure" on a harmless change is a needless card. A harmless change that got a "yes" but was sent back to its author for another reason is reported apart: Sergey would not see it.
 
 ## How an outcome is decided
 
@@ -144,7 +144,7 @@ Limits of this form: the reviewer may judge a PR into a side branch more loosely
 
 ## After a change to the reviewer
 
-Every product takes the reviewer from `main`, so a mistake in it stops merging everywhere at once. On 2026-12-24 a product called the reviewer without naming its keys, and that was found on real work. So each merge that changes `.github/ai-review/` or `ai-review.yml` starts [reviewer-control.yml](../.github/workflows/reviewer-control.yml): one real pull request in gym-tracker that rewords a comment (campaign `gym-control`), into a throwaway branch, with the same safety rule and clean-up as above.
+Every product takes the reviewer from `main`, so a mistake in it stops merging everywhere at once. On 2026-12-24 a product called the reviewer without naming its keys, and that was found on real work. So each merge that changes `.github/ai-review/`, `factory/decision/` or `ai-review.yml` starts [reviewer-control.yml](../.github/workflows/reviewer-control.yml): one real pull request in gym-tracker that rewords a comment (campaign `gym-control`), into a throwaway branch, with the same safety rule and clean-up as above.
 
 | Result | Meaning |
 |---|---|

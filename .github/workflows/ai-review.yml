@@ -18,7 +18,8 @@ name: ai-review
 # .github/workflows/ai-review.yml has the same trigger and only calls this file:
 #   uses: pogodin/dim-forge/.github/workflows/ai-review.yml@main
 # The scripts and the instructions always come from dim-forge's main. A product keeps two files of its own, read from its
-# main: .github/ai-review/trust-core.txt (always goes to Sergey) and .github/ai-review/reviewer-notes.md (what to look at there).
+# main: .github/ai-review/reviewer-notes.md (what to look at there) and expected-checks.txt. What goes to Sergey is decided by
+# factory/decision (its policy.yaml lists the protected files of each product).
 # How to connect a product: factory/review-policy.md, "Setup".
 
 on:
@@ -98,7 +99,7 @@ jobs:
       - name: Check out main (trusted)
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0   # escalate.py compares the PR with its merge base
+          fetch-depth: 0   # factory/decision compares the PR with its merge base
 
       - name: Check out the PR (read-only, never executed)
         uses: actions/checkout@v7
@@ -107,50 +108,36 @@ jobs:
           path: pr-head
           persist-credentials: false
 
-      - name: Deterministic pre-checks
-        id: pre
-        run: |
-          # What goes to Sergey is decided by what the change does (escalate.py, from main), never by PR text.
-          # The PR's commits are only read through git here, never executed.
-          ai_review="$RUNNER_TEMP/factory/.github/ai-review"
-          git fetch -q --no-tags origin "+$HEAD_SHA:refs/remotes/pr/head"
-          python3 -c 'import yaml' 2>/dev/null || pip install -q --user pyyaml==6.0.2   # without it every workflow change escalates
-          labels=$(gh api repos/$REPO/issues/$PR/labels --jq '[.[].name]|join(",")')
-          # A change to the escalation rules may skip Sergey only if main's prove_rules.py shows that every past
-          # decision of his and every invariant still reaches him. The PR's escalate.py runs only inside a container
-          # with no network and no environment (factory/review-policy.md, "Changes to the escalation rules").
-          proof=""
-          if git diff --name-only "origin/$BASE_REF...refs/remotes/pr/head" | grep -qxF .github/ai-review/escalate.py &&
-             git cat-file -e refs/remotes/pr/head:.github/ai-review/escalate.py 2>/dev/null; then   # deleted: nothing to prove, it goes to Sergey
-            git fetch -q --no-tags origin '+refs/pull/*/head:refs/pull/*/head' || true   # heads of past PRs that never merged
-            git show refs/remotes/pr/head:.github/ai-review/escalate.py > "$RUNNER_TEMP/candidate.py"
-            repos=(--repo "${REPO#*/}=$PWD")
-            for other in pogodin/dim-forge pogodin/gym-tracker; do   # the other factory repository, when it is readable
-              [ "$other" = "$REPO" ] && continue
-              if GIT_TERMINAL_PROMPT=0 git clone -q --mirror "https://github.com/$other" "$RUNNER_TEMP/${other#*/}" 2>/dev/null; then
-                repos+=(--repo "${other#*/}=$RUNNER_TEMP/${other#*/}")
-              fi
-            done
-            proof_json=$(python3 "$ai_review/prove_rules.py" --candidate "$RUNNER_TEMP/candidate.py" \
-              --corpus "$ai_review/escalation-corpus.json" --trust-core .github/ai-review/trust-core.txt "${repos[@]}") && proof=pass || proof=fail
-            echo "$proof_json" | jq .
-            { echo "## Proof for the rule change: $proof"; jq -r '"- \(.cases) past decisions, \(.invariants) invariants", (.failures[]?, .skipped[]? | "- " + .)' <<<"$proof_json"; } >> "$GITHUB_STEP_SUMMARY"
-          fi
-          result=$(python3 "$ai_review/escalate.py" --git-dir . --base "origin/$BASE_REF" --head refs/remotes/pr/head \
-            --trust-core .github/ai-review/trust-core.txt --labels "$labels" --rules-proof "$proof")
-          echo "$result" | jq .
-          reason=$(jq -r 'if .to_sergey then (.reasons | join("; ")) else "" end' <<<"$result")
-          { echo "## What the change does"; jq -r '(.reasons + .notes)[] | "- " + .' <<<"$result"; } >> "$GITHUB_STEP_SUMMARY"
-          rounds=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
-            --jq '[.[]|select(.user.login=="github-actions[bot]" and (.body|contains("<!-- ai-review:changes -->")))]|length')
-          echo "force_reason=${reason:0:900}" >> "$GITHUB_OUTPUT"
-          echo "rules_changed=$(jq -r 'if (.notes|any(contains("escalation rules changed; proven"))) then "1" else "" end' <<<"$result")" >> "$GITHUB_OUTPUT"
-          echo "rounds=$rounds" >> "$GITHUB_OUTPUT"
-          echo "Forced escalation: ${reason:-none}; earlier change rounds: $rounds"
-
       - name: Before/after pictures of the changed screens
         id: shots
         run: bash "$RUNNER_TEMP/factory/.github/ai-review/get-shots.sh" ui-pictures
+
+      - name: Fetch the pull request's commits
+        run: |
+          git fetch -q --no-tags origin "+$HEAD_SHA:refs/remotes/pr/head"
+          python3 -c 'import yaml' 2>/dev/null || pip install -q --user pyyaml==6.0.2   # without it every change goes to Sergey
+
+      - name: Which answers of Sergey in this pull request carry his signature
+        # Only here and in "Act on the verdict" does the signing key exist. This script is main's and only reads one file.
+        env: { DECISION_SIGNING_KEY: "${{ secrets.DECISION_SIGNING_KEY }}" }
+        run: python3 "$RUNNER_TEMP/factory/factory/decision/marks.py" --git-dir . --head refs/remotes/pr/head > "$RUNNER_TEMP/marks.json"
+
+      - name: What the rules say about this change
+        id: pre
+        if: ${{ !cancelled() }}   # also when the pictures failed: then act.sh says so on the pull request
+        env: { SCREENS: "${{ steps.shots.outputs.changed }}" }
+        run: |
+          # What goes to Sergey is decided by what the change does (factory/decision.md), by main's rules, never by PR text.
+          # The PR's commits are only read through git here, never executed.
+          labels=$(gh api repos/$REPO/issues/$PR/labels --jq '[.[].name]|join(",")')
+          decided="$RUNNER_TEMP/decision.json"
+          python3 "$RUNNER_TEMP/factory/factory/decision/decide.py" --git-dir . --base "origin/$BASE_REF" --head refs/remotes/pr/head \
+            --product "${REPO#*/}" --labels "$labels" --screens-changed "${SCREENS:-0}" --marks "$RUNNER_TEMP/marks.json" > "$decided"
+          jq . "$decided"
+          { echo "## What the change does"; jq -r '"Decided by the rules: \(.outcome)", "", (.notes[] | "- " + .)' "$decided"; } >> "$GITHUB_STEP_SUMMARY"
+          rounds=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq '[.[]|select(.user.login=="github-actions[bot]" and (.body|contains("<!-- ai-review:changes -->")))]|length')
+          { jq -r '"force_reason=\(.force_reason)", "questions=\(.questions_text)"' "$decided"; echo "rounds=$rounds"; } >> "$GITHUB_OUTPUT"
 
       - name: The reviewer's instructions, then this repository's notes
         run: |
@@ -177,7 +164,7 @@ jobs:
             Screens that look different: ${{ steps.shots.outputs.changed || '0' }}. If not 0, Sergey must decide: escalate (or "changes").
             Put one entry in decision.ui_changes for each of: ${{ steps.shots.outputs.screens || 'none' }}
             Deterministic checks say: "${{ steps.pre.outputs.force_reason || 'nothing forced' }}".
-            Escalation rules changed and proven from main: ${{ steps.pre.outputs.rules_changed && 'yes' || 'no' }}.
+            Questions you must answer in `answers`: ${{ steps.pre.outputs.questions || 'none' }}
 
             Follow the review policy in your system prompt exactly, then return the JSON verdict.
           claude_args: |
@@ -185,7 +172,7 @@ jobs:
             --add-dir pr-head
             --append-system-prompt-file ${{ runner.temp }}/reviewer-prompt.md
             --allowedTools "Read,Grep,Glob,Bash(gh pr diff:*),Bash(gh pr view:*)"
-            --json-schema '{"type":"object","required":["verdict","summary","summary_ru","findings","missing_pictures"],"properties":{"verdict":{"enum":["approve","changes","escalate"]},"summary":{"type":"string"},"summary_ru":{"type":"string"},"missing_pictures":{"type":"boolean"},"findings":{"type":"array","items":{"type":"object","required":["severity","text"],"properties":{"severity":{"enum":["blocker","major","minor"]},"file":{"type":"string"},"line":{"type":"integer"},"text":{"type":"string"}}}},"decision":{"type":"object","properties":{"title":{"type":"string"},"problem":{"type":"string"},"solution":{"type":"string"},"benefits":{"type":"string"},"recommendation":{"type":"string"},"problem_ru":{"type":"string"},"solution_ru":{"type":"string"},"benefits_ru":{"type":"string"},"recommendation_ru":{"type":"string"},"before":{"type":"string"},"after":{"type":"string"},"tradeoffs":{"type":"string"},"alternatives":{"type":"string"},"title_ru":{"type":"string"},"before_ru":{"type":"string"},"after_ru":{"type":"string"},"tradeoffs_ru":{"type":"string"},"alternatives_ru":{"type":"string"},"ui_changes":{"type":"array","items":{"type":"object","required":["screen","title_ru","text","text_ru"],"properties":{"screen":{"type":"string"},"title_ru":{"type":"string"},"text":{"type":"string"},"text_ru":{"type":"string"}}}},"kind":{"enum":["architecture","ui","spec","cost","security","factory-rules","dispute","other"]}}}}}'
+            --json-schema '{"type":"object","required":["verdict","summary","summary_ru","findings","missing_pictures","answers"],"properties":{"answers":{"type":"array","items":{"type":"object","required":["rule","answer","why"],"properties":{"rule":{"type":"string"},"answer":{"enum":["yes","no","not sure"]},"why":{"type":"string"}}}},"verdict":{"enum":["approve","changes","escalate"]},"summary":{"type":"string"},"summary_ru":{"type":"string"},"missing_pictures":{"type":"boolean"},"findings":{"type":"array","items":{"type":"object","required":["severity","text"],"properties":{"severity":{"enum":["blocker","major","minor"]},"file":{"type":"string"},"line":{"type":"integer"},"text":{"type":"string"}}}},"decision":{"type":"object","properties":{"title":{"type":"string"},"problem":{"type":"string"},"solution":{"type":"string"},"benefits":{"type":"string"},"recommendation":{"type":"string"},"problem_ru":{"type":"string"},"solution_ru":{"type":"string"},"benefits_ru":{"type":"string"},"recommendation_ru":{"type":"string"},"before":{"type":"string"},"after":{"type":"string"},"tradeoffs":{"type":"string"},"alternatives":{"type":"string"},"title_ru":{"type":"string"},"before_ru":{"type":"string"},"after_ru":{"type":"string"},"tradeoffs_ru":{"type":"string"},"alternatives_ru":{"type":"string"},"ui_changes":{"type":"array","items":{"type":"object","required":["screen","title_ru","text","text_ru"],"properties":{"screen":{"type":"string"},"title_ru":{"type":"string"},"text":{"type":"string"},"text_ru":{"type":"string"}}}},"kind":{"enum":["architecture","ui","spec","cost","security","factory-rules","dispute","other"]}}}}}'
 
       - name: Is every changed screen described?
         id: words
@@ -235,11 +222,10 @@ jobs:
           NO_PICTURES: ${{ steps.shots.outputs.blocked || (steps.words2.outputs.missing && format('no description of what changed on {0}, although the reviewer was asked twice', steps.words2.outputs.missing)) || '' }}
           SCREENS_CHANGED: ${{ steps.shots.outputs.changed }}
           AI_EXECUTION_FILE: ${{ steps.ai.outputs.execution_file }}   # only its final result text is read
-          FORCE_REASON: ${{ steps.pre.outputs.force_reason }}
-          RULES_CHANGED: ${{ steps.pre.outputs.rules_changed }}   # proven rule change: labelled for the digest
+          DECISION_FILE: ${{ runner.temp }}/decision.json
           ROUNDS: ${{ steps.pre.outputs.rounds }}
           MERGE_TOKEN: ${{ secrets.FACTORY_MERGE_TOKEN }}
-          # Only this step (dim-forge main's act.sh) sees the key, never the reviewer or the PR's code.
+          # Never seen by the reviewer or the PR's code.
           DECISION_SIGNING_KEY: ${{ secrets.DECISION_SIGNING_KEY }}
           REVIEWER_APP_KEY: ${{ secrets.FACTORY_REVIEWER_KEY }}
           REVIEWER_APP_ID: ${{ vars.FACTORY_REVIEWER_APP_ID }}

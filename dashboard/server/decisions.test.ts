@@ -37,6 +37,48 @@ describe('sign', () => {
   });
 });
 
+describe('"not mine"', () => {
+  const mark = { law: false, ru: ['новый процесс с секретом'], facts: [{ kind: 'workflow.added-powered', area: 'github-other', check: false, secrets: true }] };
+  const REPO = 'pogodin/gym-tracker';
+  const press = async (body: string, extra: object = {}, more: object[] = []) => {
+    const { f, calls } = fakeGitHub({
+      [`repos/${REPO}/pulls/7`]: { head: { sha: A }, state: 'open' },
+      [`repos/${REPO}/issues/7/comments`]: [{ body, created_at: 'T1', user: bot }, ...more],
+      [`repos/${REPO}/issues/7/labels`]: [],
+    });
+    await decide(env, { repo: REPO, pr: 7, sha: A, action: 'approve', notMine: true, card: 'T1', ...extra }, f);
+    return calls.filter((c) => c.method === 'POST' && c.path.endsWith('/comments')).map((c) => (c.body as { body: string }).body);
+  };
+
+  it('is signed as factory/decision/marks.py checks it', async () => {
+    // The same example is in factory/decision/test_policy.py.
+    const [marked, approved] = await press(cardFor(A, { mark }));
+    expect(marked).toContain('sig: "c2747b5a18dbbe5959a179cd1625f358ddbe92cbc9af4e16ee53e3c8832bfe1d"');
+    expect(marked).toContain('- { case: "pogodin/gym-tracker#7", mark: not-needed, ');
+    expect(marked).toContain('facts: [{ kind: workflow.added-powered, area: "github-other", check: false, secrets: true }]');
+    expect(approved).toMatch(/^<!-- decision:approved /);
+  });
+  it('says that a point of the constitution stays', async () => {
+    expect((await press(cardFor(A, { mark: { ...mark, law: true } })))[0]).toContain('no rule can be loosened');
+  });
+  it('is recorded once, only when he ticked it, and only for a card that has it', async () => {
+    const card = cardFor(A, { mark });
+    expect(await press(card, { notMine: false })).toHaveLength(1);
+    expect(await press(cardFor(A, { mark: null }))).toHaveLength(1);
+    const [marked] = await press(card);
+    expect(await press(card, {}, [{ body: marked, created_at: '' }])).toHaveLength(1);
+  });
+  it('cannot be kept out by a look-alike comment without his signature', async () => {
+    expect(await press(cardFor(A, { mark }), {}, [{ body: `<!-- decision:not-needed sha=${A} sig=x -->`, created_at: '' }])).toHaveLength(2);
+  });
+  it('is refused, with the approval, when the card was written again after he read it', async () => {
+    await expect(press(cardFor(A, { mark }), { card: 'T0' })).rejects.toThrow('written again');
+  });
+  it('is not recorded for a card of another commit', async () => {
+    await expect(press(cardFor(B, { mark }))).rejects.toThrow('No decision card');
+  });
+});
+
 describe('authorized', () => {
   const req = (email?: string) => new Request('https://x/api', { headers: email ? { 'Cf-Access-Authenticated-User-Email': email } : {} });
   it('allows only the configured Access email', () => {

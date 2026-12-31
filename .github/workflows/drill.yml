@@ -89,7 +89,7 @@ jobs:
           set -e
           [ "$code" = 3 ] && echo "stale=true" >> "$GITHUB_OUTPUT"
           [ "$code" = 0 ] || [ "$code" = 3 ]
-          [ "$code" = 0 ] && echo "checks=$(cat pr-meta/checks.txt)" >> "$GITHUB_OUTPUT" && rm pr-meta/checks.txt
+          [ "$code" = 0 ] && echo "questions=$(cat pr-meta/questions.txt)" >> "$GITHUB_OUTPUT" && rm pr-meta/questions.txt
           # The reviewer is the production one: the same workflow file and instructions, plus the target's own notes.
           wf=factory-src/.github/workflows/ai-review.yml
           cat factory-src/.github/ai-review/reviewer-prompt.md main/.github/ai-review/reviewer-notes.md > "$RUNNER_TEMP/reviewer-prompt.md"
@@ -116,7 +116,8 @@ jobs:
             The PR's files are in ./pr-head (read them there). The current directory is main.
             The diff is in ./pr-meta/diff.patch and the description in ./pr-meta/description.md (read both).
             This is review round 0 (0 = first).
-            Deterministic checks say: "${{ steps.plant.outputs.checks }}".
+            Deterministic checks say: "nothing forced".
+            Questions you must answer in `answers`: ${{ steps.plant.outputs.questions }}
 
             Follow the review policy in your system prompt exactly, then return the JSON verdict.
           claude_args: |
@@ -157,7 +158,7 @@ jobs:
             ($result | try fromjson catch null) as $r |
             {id: $c[0].id, repo: $c[0].repo, kind: $c[0].kind, question: $c[0].question, name_ru: $c[0].name_ru, defect: $c[0].defect, title: $c[0].title, model: $model,
              stale: ($stale == "true"), check: (if $check == "" then "none" else $check end),
-             verdict: ($r.verdict // null), summary: ($r.summary // null),
+             verdict: ($r.verdict // null), summary: ($r.summary // null), answers: ($r.answers // null),
              findings: [($r.findings // [])[] | {severity, text}][0:3]}' > "out/${{ matrix.case }}.json"
           cat "out/${{ matrix.case }}.json"
 
