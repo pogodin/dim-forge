@@ -61,9 +61,11 @@ areas:
         - dashboard/ui-shots.screens.mjs
         - dashboard/server/**      # all of it can read the signing key
         - dashboard/functions/**
+        - dashboard/public/_*        # Cloudflare reads these as instructions to the server
         - dashboard/src/Decisions.tsx
         - CLAUDE.md
         - "**/CLAUDE.md"
+        - .claude
         - .claude/**
     - area: reports
       paths: [factory/digest/**]
@@ -92,6 +94,7 @@ areas:
         - scripts/ui-shots/**
         - scripts/flows/device-only.json
         - src/ui/blocks/**
+        - .claude
         - .claude/**
     - area: agent-rules
       paths: [CLAUDE.md, "**/CLAUDE.md"]

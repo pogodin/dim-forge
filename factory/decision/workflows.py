@@ -46,7 +46,7 @@ def glob_re(pattern):
             out += '[^/]'; i += 1
         else:
             out += re.escape(pattern[i]); i += 1
-    return re.compile(out + '$')
+    return re.compile(out + r'\Z', re.S)   # a file name may hold a line break
 
 
 # ---------- workflows ----------
@@ -169,8 +169,8 @@ def compare_workflow(path, old_text, new_text):
         else:
             gains.append(f'{path}: triggers changed')
 
-    named = lambda text: {re.sub(r'\s', '', m.group(0)).lower() for m in SECRET.finditer(tidy(text))}
-    for s in sorted(named(new_text) - named(old_text)):
+    named = lambda text, parsed: {re.sub(r'\s', '', m.group(0)).lower() for m in SECRET.finditer(tidy(text + str(parsed)))}
+    for s in sorted(named(new_text, new) - named(old_text, old)):
         gains.append(f'{path}: new secret reference {s}')
 
     old_actions = {split_ref(u)[0]: split_ref(u)[1] for u in action_refs(old)}

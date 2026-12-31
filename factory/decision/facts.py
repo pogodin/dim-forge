@@ -75,7 +75,7 @@ FREQUENT_RUNS = 2 * 366    # a year
 JOB_KEYS_SEEN = {'name', 'timeout-minutes', 'steps', 'permissions', 'if', 'continue-on-error'}
 WORKFLOW_KEYS_SEEN = {'name', 'on', True, 'jobs', 'permissions', 'concurrency', 'run-name'}   # PyYAML reads `on` as True
 
-ANY_SECRET = re.compile(r'secrets\s*\[|secrets\.\*|\$\{\{(?:(?!\}\}).)*?\bsecrets\s*[,)}]', re.I | re.S)   # by a computed name, or all of them
+ANY_SECRET = re.compile(r'secrets\s*\[|secrets\.\*|\$\{\{(?:(?!\}\}).)*?(?<![\w.\'-])secrets(?![\w\'-]|\s*[.\[])', re.I | re.S)   # by a computed name, or all of them
 NAMED_SECRET = re.compile(r'secrets\.(?!GITHUB_TOKEN\b)[A-Za-z0-9_-]+|secrets"?\s*:\s*"?inherit', re.I)
 FILE_NAME = re.compile(r'\$?[\w.@/-]+\.(?:sh|py|mjs|cjs|js|ts|json|toml|ya?ml)\b')
 SCRIPT = ('.sh', '.py', '.mjs', '.cjs')
@@ -120,6 +120,7 @@ def reads_named_secret(workflow, job):
 
 
 def any_secret_form(text):
+    text += str(parse(text) if text else '')   # YAML can spell a word with escapes
     return {re.sub(r'\s', '', m.group(0)).lower() for m in ANY_SECRET.finditer(W.tidy(text))}
 
 
@@ -370,7 +371,7 @@ def file_facts(repo, base, head, status, path, runners, screens_changed, signed)
         versions = bool(found) and all(f['kind'] == 'workflow.action-version' for f in found) and W.only_action_versions(old_text, new_text)
         return [fact('workflow.versions-only' if versions else 'workflow.changed', path, status, True, secrets)] + found
     out = [fact('file.changed', path, status, check, secrets)]
-    if who and posixpath.basename(path) not in PACKAGE_FILES:   # their scripts and libraries have their own facts
+    if who and posixpath.basename(path) not in PACKAGE_FILES and path not in (POLICY_FILE, CASES_FILE):   # these have their own facts
         out.append(fact('automation.code-changed', path, 'run by ' + ', '.join(sorted(set(who))[:3]), check, secrets))
     if posixpath.basename(path) == 'package.json':
         out += package_facts(path, old_text, new_text, runners)

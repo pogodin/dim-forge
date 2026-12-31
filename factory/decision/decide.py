@@ -21,6 +21,14 @@ def parse_policy(text):
     p = F.yaml.safe_load(text)
     if not isinstance(p, dict) or not {'constitution', 'areas', 'rules'} <= set(p):
         raise ValueError('not a policy')
+    rows = [row for product in p['areas'].values() for row in product]
+    names = {row['area'] for row in rows}
+    words = [*p['areas'], *names, *(path for row in rows for path in row['paths'])]
+    if not all(isinstance(w, str) and w for w in words) or names & {'unmapped'}:
+        raise ValueError('a product, an area and a pattern are words')
+    for line in p['rules'] + p['constitution']['always_owner']:
+        if line.get('area', rows[0]['area']) not in names or line.get('product', next(iter(p['areas']))) not in p['areas']:
+            raise ValueError(f'{line["id"]} names an area or a product that does not exist')
     return p
 
 

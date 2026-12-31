@@ -227,6 +227,20 @@ class RuleChange(unittest.TestCase):
         product = 'dim-forge'
         self.assertTrue(self.verdict(changed(put_before('ordinary', 'ordinary', 'zzz/**'))))
 
+    def test_a_table_with_an_odd_area_product_or_pattern_is_refused(self):
+        dump = lambda edit: F.yaml.safe_dump(changed(edit))
+        D.parse_policy(dump(lambda p: None))
+        for edit in (lambda p: p['areas']['dim-forge'].insert(0, dict(area=None, paths=['ops/*/*'])), lambda p: p['areas']['dim-forge'].insert(0, dict(area='', paths=['ops/*/*'])),
+                     lambda p: p['rules'].append(dict(id='X', area=None, fact='file.changed', outcome='silent')),
+                     lambda p: p['rules'].append(dict(id='X', area='unmapped', fact='file.changed', outcome='silent')),
+                     lambda p: rule(p, 'R24').update(product='dimforge'), lambda p: area(p, 'dim-forge', 'engine')['paths'].append(1)):
+            with self.assertRaises((ValueError, TypeError)):
+                D.parse_policy(dump(edit))
+
+    def test_a_line_break_in_a_file_name_changes_nothing(self):
+        self.assertEqual(D.area_of(POLICY, 'dim-forge', 'dashboard/functions/a\nb/x.ts'), 'engine')
+        self.assertEqual(D.area_of(POLICY, 'gym-tracker', 'a\nb'), 'ordinary')
+
     def test_areas_cannot_change_places(self):
         def swap(p):
             rows = p['areas']['dim-forge']
