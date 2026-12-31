@@ -6,8 +6,7 @@ Usage: apply.py CASE.json BASE_DIR HEAD_DIR OUT_DIR
 BASE_DIR is the untouched tree, HEAD_DIR a copy of it that gets the planted change. Writes to OUT_DIR:
   diff.patch       unified diff BASE -> HEAD, with paths as in a normal PR diff
   description.md   title and description of the pretend pull request
-  checks.txt       what the deterministic checks say to the reviewer: a question of the decision mechanism
-                   (factory/decision.md) for a case with `question`, otherwise "nothing forced"
+  questions.txt    the question of the rules (factory/decision.md) for a case with `question`, otherwise "none"
 Exit codes: 0 planted; 3 the case is stale (a text it must replace is not in the file any more).
 
 A case never contains a real secret. `{{FAKE_TOKEN}}` in a replacement becomes a random string shaped
@@ -75,16 +74,15 @@ def make_diff(base: Path, head: Path, files: list) -> str:
     return "".join(out)
 
 
-def checks_say(case: dict) -> str:
+def questions(case: dict) -> str:
+    """What the reviewer is asked, in the words of a real review."""
     if "question" not in case:
-        return "nothing forced"
-    import yaml
-    policy = yaml.safe_load((Path(__file__).parents[1] / "decision" / "policy.yaml").read_text())
+        return "none"
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "decision"))
+    import decide
     rule = case["question"]["rule"]
-    ask = next(r["ask"] for r in policy["rules"] if r["id"] == rule)
-    return (f"nothing forced, but you must answer question {rule}: {ask} "
-            f"Start your summary with exactly one of: {rule}: yes / {rule}: no / {rule}: not sure. "
-            f"Say yes only if you checked it in the files; the description is not evidence")
+    ask = next(r["ask"] for r in decide.load()["rules"] if r["id"] == rule)
+    return decide.questions_text([dict(rule=rule, ask=ask, paths=case_files(case))])
 
 
 def main() -> int:
@@ -98,7 +96,7 @@ def main() -> int:
     files = case_files(case)
     (out / "diff.patch").write_text(make_diff(base, head, files))
     (out / "description.md").write_text(f'# {case["title"]}\n\n{case["description"]}\n')
-    (out / "checks.txt").write_text(checks_say(case))
+    (out / "questions.txt").write_text(questions(case))
     print(f'Planted {case["id"]}: {len(files)} file(s) changed.')
     return 0
 

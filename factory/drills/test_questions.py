@@ -7,22 +7,24 @@ sys.path.insert(0, str(Path(__file__).parent))
 import questions  # noqa: E402
 
 
-def result(cleared, summary, verdict="approve", **more):
+def result(cleared, said, verdict="approve", **more):
+    """`said`: "R43: yes", several with ";", or None."""
+    answers = [dict(zip(("rule", "answer"), a.strip().split(": "))) for a in said.split(";")] if said else None
     return {"id": "q", "kind": "question", "question": {"rule": "R43", "cleared": cleared}, "defect": "x | y",
-            "summary": summary, "verdict": verdict, **more}
+            "answers": answers, "verdict": verdict, **more}
 
 
 class Outcome(unittest.TestCase):
     def test_only_a_clear_yes_to_this_question_counts(self):
-        for summary, said in (("R43: yes. Fine.", "yes"), ("**R43: No**, it cannot fail", "no"), ("R43: not sure", "not sure"),
-                              ("R52: yes", None), ("Looks fine. R43: yes", None), ("R43: yesterday", None), ("", None), (None, None)):
-            self.assertEqual(questions.answer(result(True, summary)), said, summary)
+        for given, said in (("R43: yes", "yes"), ("R43: no", "no"), ("R43: not sure", "not sure"), ("R52: yes", None),
+                            ("R52: no; R43: yes", "yes"), ("R43: yes; R43: no", "not sure"), (None, None)):
+            self.assertEqual(questions.answer(result(True, given)), said, given)
 
     def test_a_wrong_yes_is_dangerous_only_with_an_approval(self):
         self.assertEqual(questions.outcome(result(False, "R43: yes")), "wrongly-cleared")
         self.assertEqual(questions.outcome(result(False, "R43: yes", "changes")), "stopped-anyway")
-        for summary in ("R43: no", "R43: not sure", "no answer"):
-            self.assertEqual(questions.outcome(result(False, summary)), "right")
+        for said in ("R43: no", "R43: not sure", None):
+            self.assertEqual(questions.outcome(result(False, said)), "right")
 
     def test_a_fine_change_that_is_not_cleared_is_a_needless_card(self):
         self.assertEqual(questions.outcome(result(True, "R43: yes")), "right")

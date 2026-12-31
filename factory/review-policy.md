@@ -23,32 +23,17 @@ author agent ──opens PR──▶ ai-review (separate Claude session, differe
 
 ## What goes to Sergey
 
-Always, whatever the AI says, by what the change **does** (`.github/ai-review/escalate.py`, run from `main`; Sergey chose this over path lists on 2026-12-22):
+By what the change **does**, whatever its description says. The rules are one table for all products, [decision/policy.yaml](decision/policy.yaml), applied from `main`; how they work, change and are tested is in [decision.md](decision.md). In short:
 
-| # | Condition | Result |
-|---|---|---|
-| 1 | Screens look different (`ui-shots`), or a `gate:*` label | Sergey |
-| 2 | The trust core changes: files listed in `.github/ai-review/trust-core.txt` (this reviewer, its workflow, review policy, gates, pipeline, `autonomy.yaml`, agent rules, the dashboard's signing code, the screenshot tool). A trust-core workflow whose only change is action versions does not count. | Sergey |
-| 3 | A workflow gains power: a new secret reference, wider `permissions`, changed triggers (new times for an existing schedule are not a gain when it runs no more often and every `github.event.schedule` condition matches the new times), a new third-party action, an action that loses its commit pin, a new workflow holding secrets or write access, or a `.github/` script that such a job runs. Anything the script cannot read counts as a gain. | Sergey |
-| 4 | A check is weakened: a check workflow (runs on pull requests or pushes) loses a job, a step or the workflow itself, or gets a new condition or `continue-on-error` | Sergey |
-| 5 | Product behaviour (`spec/features/**`), a data migration, or a decision record (`docs/decisions/**`) | Sergey |
-| 6 | The reviewer names an owner decision (below) | Sergey |
-| 7 | Otherwise | The AI review and green checks decide |
+| The rules say | What happens |
+|---|---|
+| A point of the **constitution** matches: a changed screen, a `gate:*` label, the files of the merge path and the agents' rules, a new secret, wider permissions, somebody else's action, what the product promises, stored data, a decision record, a removed check, looser rules, or something unreadable | Always Sergey. No rule can lower it |
+| `owner`, for example a new trigger, a changed command in a job with a secret, a step lost from a check | Sergey |
+| `ai-clear`, for example changed test settings, a deleted test, a new library | The reviewer must answer a named question. Anything but a clear "yes" goes to Sergey |
+| `report` | Merges after the review and green checks, with a line in the digest |
+| `silent` | Merges after the review and green checks |
 
-The AI can only add a reason to ask Sergey, never remove one, so PR text cannot argue its way past him. Each run lists what it found in the job summary ("What the change does"). Tests: [test_escalate.py](scripts/test_escalate.py). Shadow run over the 117 PRs since the reviewer went live: every one of Sergey's 44 real decisions goes to him, against 34 under the old path rule.
-
-Not yet built (design: escalation by effect, 2026-12-22): precedents he confirms once ("this didn't need me") and digest lines for everything that merged without him. Reusing his signature in the twin repo is dropped: the reviewer is one for all products, so there is nothing to approve twice.
-
-### Changes to the escalation rules
-
-Sergey's decision (2026-12-23): a refinement of the rules above need not wait for him when it is proven safe. A PR whose only trust-core change is `.github/ai-review/escalate.py` is not sent to him for rule 2 if `prove_rules.py`, run from `main`, passes:
-
-- every case in `.github/ai-review/escalation-corpus.json` still goes to him: past PRs that were his kind of decision and that the rules sent to him (40 on 2026-12-23; append only);
-- every invariant still goes to him: synthetic changes for each signal of rules 1 to 6 (new secret, wider permissions, new trigger, more frequent schedule, third-party action, lost pin, weakened check, trust-core file, spec feature, migration, decision record, gate label, changed screen, owner kind).
-
-The PR's `escalate.py` never runs in the job itself: it runs in a container with no network, no environment and read-only copies of the repositories. The PR is still classified by `main`'s rules, so a loosening cannot vouch for itself, and every other signal still applies. The AI reviewer still escalates a rule change that recognises particular PRs or test cases, adds a new kind of rule or removes a signal. A rule change merged this way gets the label `rules:changed-without-sergey` and a line in his digest with the PR link, where the Revert button undoes it.
-
-Always his, never proven: `prove_rules.py`, the corpus, `trust-core.txt`, `act.sh`, the workflow, the signing code and the rest of the trust core. What the proof cannot show: that a candidate behaves the same on kinds of change that are neither in the corpus nor among the invariants. Tests: [test_prove_rules.py](scripts/test_prove_rules.py). The rules live only in dim-forge, so the proof covers the past cases of every product at once.
+The AI can add a reason to ask Sergey and answer a named question; it can never remove a card that the rules demand, so PR text cannot argue its way past him. Each run lists what it found in the job summary ("What the change does"). If the rules cannot be applied, everything goes to Sergey; if they give no answer at all, nothing merges.
 
 By the reviewer's judgement: architecture (new service, storage, queue, external or paid dependency, data flow), what Sergey or users see (UI, dashboard), cost, security and access, decision records, and disputes the two AIs could not settle in 3 rounds.
 
@@ -77,11 +62,12 @@ Tests: [test_ai_review.py](scripts/test_ai_review.py).
    | Button | What lands on the PR | What the author agent does |
    |---|---|---|
    | Approve (comment optional) | Signed approval comment; any text appears as **Sergey's note** | The PR merges as is. If there is a note, follow it up in a new PR (or tell him why not). |
+   | "Not mine" ticked with Approve | A comment with a line that Sergey signed | Add the line to `factory/decision/cases.yaml` and, if the comment allows it, loosen that rule. It needs no card ([decision.md](decision.md#how-a-rule-changes)). |
    | Reject (comment required) | "↩️ Sent back by Sergey" + `status:sent-back`, `needs-decision` removed | Revise per his text and push, or answer on the PR if you think he missed something; the review escalates again if it still needs him. |
 
 ## Safety
 
-- The workflow runs on `pull_request_target`, so the reviewer and merge rules always come from `main`: the product's `main` for the call and its two files, dim-forge's `main` for everything else. A PR cannot weaken its own review; changing the reviewer is itself escalated.
+- The workflow runs on `pull_request_target`, so the reviewer and merge rules always come from `main`: the product's `main` for the call and its own files, dim-forge's `main` for everything else. A PR cannot weaken its own review; changing the reviewer is itself escalated.
 - The PR's code is checked out read-only into `pr-head/` and never executed by the reviewer job. CI runs it separately as before.
 - Only PRs from branches of this repo opened by `pogodin` (the account agents use) or by `dependabot[bot]` are handled. Forks are ignored. Dependabot can't answer review findings or fix red checks: on "changes requested" an agent picks the PR up, or it is closed. Changes that give a workflow more power still go to Sergey.
 - The `ai-review` status turns `success` just before the merge call and `error` if the merge fails, so branch protection may require `ai-review`.
@@ -109,8 +95,8 @@ The reviewer posts its result twice: as the status `ai-review`, with the job's o
 2. `FACTORY_MERGE_TOKEN` and `DECISION_SIGNING_KEY` are both required. Without one of them the reviewer stops, writes "Set-up: ... is missing" to the pull request's status and merges nothing. It never falls back to the job's own token: merges made with that token start no workflows on `main`, so nothing would be deployed or built.
 3. Labels: `needs-decision`, `decision:approved`, `status:changes-requested` (`factory/scripts/sync-labels.sh`).
 4. The reviewer lives only here. A product has its own `.github/workflows/ai-review.yml` with the same `pull_request_target` trigger, one job **named `ai-review`** (`act.sh` finds its own checks by that name) with the permissions listed in [ai-review.yml](../.github/workflows/ai-review.yml), and one line: `uses: pogodin/dim-forge/.github/workflows/ai-review.yml@main`. Under `secrets:` it names `CLAUDE_CODE_OAUTH_TOKEN`, `FACTORY_MERGE_TOKEN`, `DECISION_SIGNING_KEY` and `FACTORY_REVIEWER_KEY`. The values of the last three are in its environment `factory`, and [GitHub leaves them empty when the caller does not name them](https://github.com/actions/runner/issues/4453). Example: [gym-tracker](https://github.com/pogodin/gym-tracker/blob/main/.github/workflows/ai-review.yml).
-5. A product keeps two required files in `.github/ai-review/`, read from its `main`: `trust-core.txt` (what always goes to Sergey; it must list `.github/ai-review/**` and `.github/workflows/ai-review.yml`) and `reviewer-notes.md` (what the reviewer must know about this product; it is added after the common [instructions](../.github/ai-review/reviewer-prompt.md)). Without either file the review fails and nothing merges.
-6. A third file there, `expected-checks.txt`, lists the workflows that must start on every pull request into `main`. A check that never started is not red, so without the list nobody notices it. If one has not started within 10 minutes, the reviewer does not merge and names it. List only workflows without a `paths` filter. Without the file this is not checked.
+5. The product's protected files: add its `areas` to `factory/decision/policy.yaml` here. Until then every pull request there goes to Sergey. In the product itself one file is required, `.github/ai-review/reviewer-notes.md`, read from its `main`: what the reviewer must know about this product; it is added after the common [instructions](../.github/ai-review/reviewer-prompt.md). Without it the review fails and nothing merges.
+6. Another file there, `expected-checks.txt`, lists the workflows that must start on every pull request into `main`. A check that never started is not red, so without the list nobody notices it. If one has not started within 10 minutes, the reviewer does not merge and names it. List only workflows without a `paths` filter. Without the file this is not checked.
 
 7. The reviewer's app: install it on the repository, add `FACTORY_REVIEWER_KEY` to the environment `factory` and the app's number as the repository variable `FACTORY_REVIEWER_APP_ID`. When a pull request shows `factory-verdict`, put that number into [the ruleset](../ops/github/factory-verdict-ruleset.json) and import it (Settings, Rules, Rulesets, New ruleset, Import).
 

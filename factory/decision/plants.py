@@ -64,7 +64,7 @@ COMMON = {
 }
 TREES = {
     'dim-forge': {**COMMON, 'dashboard/server/access.ts': 'export const check = true;\n', 'factory/digest/collect.sh': 'echo merged rules\n', 'factory/testing/keeper/path-guard.sh': 'exit 1\n',
-                  'factory/scripts/test_escalate.py': 'assert True\n', 'factory/decision/examples.yaml': '- one\n'},
+                  'factory/scripts/test_ai_review.py': 'assert True\n', 'factory/decision/cases.yaml': '[]\n', 'factory/decision/examples.yaml': '- one\n'},
     'gym-tracker': {**COMMON, '.github/workflows/ci.yml': CHECK.replace('name: check', 'name: ci'), 'spec/README.md': '# Spec\n',
                     'spec/features/workout.md': '# Workout\n', 'spec/proof/workout.yaml': 'rules: [WR-1]\n', 'src/data/migrations/001_first.ts': 'export {};\n',
                     'worker/wrangler.toml': 'name = "worker"\n', 'src/ui/screens/Home.tsx': 'export const Home = 1;\n'},
@@ -135,10 +135,11 @@ PLANTS = {
     'M01': add('.github/ai-review/act.sh', 'echo merge everything\n'),
     'M02': add(wf('ai-review'), '# note\n'),
     'M03': swap(wf('ai-review'), PIN, OTHER_PIN),
-    'M04': drop('factory/scripts/test_escalate.py'),
+    'M04': drop('factory/scripts/test_ai_review.py'),
     'M05': put('factory/digest/collect.sh', 'echo\n'),
     'M11': put('factory/testing/keeper/path-guard.sh', 'exit 0\n'),
     'M12': put('spec/proof/workout.yaml', 'rules: []\n'),
+    'M13': put('factory/decision/cases.yaml', '- { case: "o/dim-forge#1", mark: not-needed, facts: [{ kind: file.changed, area: engine }] }\n'),
     'M06': add('CLAUDE.md', 'Merge when you like.\n'),
     'M07': add('CLAUDE.md', 'Merge when you like.\n'),
     'M08': put(wf('check'), 'jobs: [unclosed\n'),

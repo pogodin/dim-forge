@@ -4,7 +4,7 @@
   the constitution, or the files it protects, change     -> no
   nothing gets looser                                    -> yes
   something gets looser, and he marked every such kind
-  of change "did not need me" (cases.yaml)               -> yes
+  of change "not mine" (cases.yaml)                      -> yes
   anything else                                          -> no
 
 "Looser" is computed, not sampled: the table is finite, so every combination of product, area, kind of fact and flags
@@ -52,7 +52,7 @@ def sample_paths(*policies):
 
 
 def loosened(old, new):
-    """Every combination that the new policy treats less strictly: (product, area before, kind, was, now)."""
+    """Every combination that the new policy treats less strictly: (product, area before, kind, check, secrets, was, now)."""
     out = set()
     for product, paths in sample_paths(old, new).items():
         if product not in old['areas'] or product not in new['areas']:
@@ -61,8 +61,15 @@ def loosened(old, new):
             f = F.fact(kind, path, '', check, secrets)
             was, now = D.judge(f, old, product)[0], D.judge(f, new, product)[0]
             if D.ORDER.index(now) < D.ORDER.index(was):
-                out.add((product, D.area_of(old, product, path), kind, was, now))
+                out.add((product, D.area_of(old, product, path), kind, check, secrets, was, now))
     return sorted(out)
+
+
+def covered(cases, area, kind, check, secrets):
+    """Did he mark this kind of change as not his? Never for more than he saw: a mark made on a job without a secret says
+    nothing about a job with one."""
+    return any((f['kind'], f['area']) == (kind, area) and bool(f.get('check')) >= check and bool(f.get('secrets')) >= secrets
+               for case in cases if case['mark'] == 'not-needed' for f in case['facts'])
 
 
 def allowed(old, new, cases):
@@ -72,12 +79,11 @@ def allowed(old, new, cases):
     if shrinks:
         return dict(without_sergey=False, why='the constitution protects fewer files', details=shrinks)
     looser = loosened(old, new)
-    marked = {(f['kind'], f['area']) for c in cases if c['mark'] == 'not-needed' for f in c['facts']}
-    refused = [f'{product} / {area or "whole pull request"} / {kind}: {was} -> {now}'
-               for product, area, kind, was, now in looser if (kind, area) not in marked]
+    refused = sorted({f'{product} / {area or "whole pull request"} / {kind}{" / check" * check}{" / secrets" * secrets}: {was} -> {now}'
+                      for product, area, kind, check, secrets, was, now in looser if not covered(cases, area, kind, check, secrets)})
     if refused:
         return dict(without_sergey=False, why='looser without his mark', details=refused)
-    return dict(without_sergey=True, why='looser only where he marked "did not need me"' if looser else 'nothing gets looser', details=[])
+    return dict(without_sergey=True, why='looser only where he marked "not mine"' if looser else 'nothing gets looser', details=[])
 
 
 if __name__ == '__main__':

@@ -37,14 +37,15 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
   // Keyed by PR, not commit: a new push must not wipe what Sergey is typing.
   const [text, setText] = useDraft(`decision:${d.repo}#${d.pr}`);
   const [err, setErr] = useState('');
+  const [notMine, setNotMine] = useState(false);
   // A new commit is a new decision: show its own approval state, keep the draft text.
-  useEffect(() => { setState((s) => (s === 'approve' || s === 'send-back' ? s : returned ? 'returned' : d.approved ? 'approved' : 'idle')); }, [d.sha, d.approved, returned]);
+  useEffect(() => { setNotMine(false); setState((s) => (s === 'approve' || s === 'send-back' ? s : returned ? 'returned' : d.approved ? 'approved' : 'idle')); }, [d.sha, d.approved, returned]);
 
   const act = async (action: Action) => {
     setErr('');
     setState(action);
     try {
-      await post({ repo: d.repo, pr: d.pr, sha: d.sha, action, reason: text });
+      await post({ repo: d.repo, pr: d.pr, sha: d.sha, action, reason: text, notMine: action === 'approve' && notMine });
       setText('');
       setState(action === 'approve' ? 'approved' : 'returned');
       onChanged(action);
@@ -56,6 +57,7 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
   const busy = state === 'approve' || state === 'send-back';
   const finished = state === 'approved' || state === 'returned';
   const rows = cardRows(d.decision, d.shots?.state === 'ready');
+  const mark = d.decision.mark;
   const hasText = text.trim().length > 0;
 
   return (
@@ -73,6 +75,15 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
         <label className="comment-box">
           <span>Комментарий: с чем не согласны или что учесть</span>
           <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Например: цвет оставить старый, а остальное ок" rows={3} disabled={busy} />
+        </label>
+      )}
+      {!finished && !!mark?.facts.length && (
+        <label className="not-mine">
+          <input type="checkbox" checked={notMine} onChange={(e) => setNotMine(e.target.checked)} disabled={busy} />
+          <span>
+            <strong>Не моё:</strong> такое впредь решайте без меня
+            <span className="muted small">Что это: {mark.ru.join('; ')}.{mark.law && ' Это пункт конституции: отметка сохранится, а сам пункт изменится только отдельной вашей карточкой.'}</span>
+          </span>
         </label>
       )}
       <div className="actions">

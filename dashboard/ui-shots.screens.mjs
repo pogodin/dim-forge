@@ -17,6 +17,10 @@ const decision = {
   ui_changes: [{ screen: 'workout', title_ru: 'Тренировка', text_ru: 'Кнопка внизу стала зелёной, и на ней теперь написано «Закончить» вместо «Стоп».' }],
 };
 const card = { repo: 'pogodin/gym-tracker', pr: 1, prTitle: 'Bigger finish button', url: '#', sha: 's', decision, summary: 'Чисто, тесты есть.', since: '2026-12-22T00:00:00Z', approved: false };
+// "Not mine" on a card that a rule sent, and on one that the constitution sent.
+const mark = { law: false, ru: ['новый процесс с секретом или правом записи'], facts: [{ kind: 'workflow.added-powered', area: 'github-other', check: false, secrets: true }] };
+const markable = { ...card, decision: { ...decision, mark } };
+const markLaw = { ...card, decision: { ...decision, mark: { ...mark, law: true, ru: ['процесс начинает читать секрет'] } } };
 const withPictures = { ...card, shots: { state: 'ready', dir: 'pr-1/s', screens: [screen('workout'), screen('summary', { before: null, regions: [] })] } };
 const need = {
   repo: 'pogodin/gym-tracker', number: 2, title: 'Проверить сборку', url: '#', now: true, when: 'Сегодня', time: '5 мин', detail: 'Нужен ваш телефон.',
@@ -79,6 +83,9 @@ export default {
     { name: 'plan', title: 'Plan', open: open({ decisions: [], needs: [] }, DESKTOP, section('План и где мы сейчас')) },
     { name: 'decision', title: 'Decision card', open: open({ decisions: [card], needs: [] }, DESKTOP, section(/Нужно ваше решение/)) },
     { name: 'decision-phone', title: 'Decision card, phone', open: open({ decisions: [card], needs: [] }, PHONE, section(/Нужно ваше решение/)) },
+    { name: 'decision-not-mine', title: 'Decision card with "not mine"', open: open({ decisions: [markable], needs: [] }, DESKTOP, section(/Нужно ваше решение/)) },
+    { name: 'decision-not-mine-phone', title: 'Decision card with "not mine", phone', open: open({ decisions: [markable], needs: [] }, PHONE, section(/Нужно ваше решение/)) },
+    { name: 'decision-not-mine-law', title: 'Decision card with "not mine", from the constitution', open: open({ decisions: [markLaw], needs: [] }, DESKTOP, section(/Нужно ваше решение/)) },
     { name: 'decision-pictures', title: 'Decision card with pictures', open: open({ decisions: [withPictures], needs: [] }, DESKTOP, section(/Нужно ваше решение/)) },
     { name: 'decision-pictures-phone', title: 'Decision card with pictures, phone', open: open({ decisions: [withPictures], needs: [] }, PHONE, section(/Нужно ваше решение/)) },
     { name: 'work', title: 'In progress (left) next to Done, live', open: open({ decisions: [], needs: [], work }, DESKTOP, (page) => page.locator('div.two', { has: page.getByRole('heading', { name: /Сейчас делается/ }) })) },

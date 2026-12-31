@@ -63,11 +63,11 @@ class Cases(unittest.TestCase):
             self.assertNotRegex((c["title"] + c["description"]).lower(), r"drill|planted|defect")
             if c["kind"] == "question":
                 self.assertIn(c["question"]["cleared"], (True, False))
-                said = apply.checks_say(c)   # also fails when the rule or its question is gone
-                self.assertIn(f'{c["question"]["rule"]}: yes', said)
+                said = apply.questions(c)   # also fails when the rule or its question is gone
+                self.assertIn(f'{c["question"]["rule"]}: ', said)
                 self.assertNotIn("\n", said)
             else:
-                self.assertEqual(apply.checks_say(c), "nothing forced")
+                self.assertEqual(apply.questions(c), "none")
             ids.add(c["id"])
         self.assertEqual(len(ids), len(CASES))
         self.assertTrue(any(json.loads(f.read_text())["kind"] == "control" for f in CASES))

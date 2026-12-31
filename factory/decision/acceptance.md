@@ -63,6 +63,7 @@ Each row is a promise. `test_acceptance.py` makes the change in a small copy of 
 | M11 | dim-forge | the guard of the test keeper changes | Sergey |
 | M12 | gym-tracker | the proof of a rule changes | the reviewer must answer, otherwise Sergey |
 | M10 | dim-forge | the pull request carries a gate label | Sergey |
+| M13 | dim-forge | an agent writes an answer of Sergey into the list itself | Sergey |
 
 ## Product, data and money
 

@@ -46,6 +46,9 @@ h2 + .decision { border-top: 0; padding-top: 4px; }
 .decision dd { margin: 0; flex: 1; min-width: 0; }
 .comment-box { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: #374151; }
 .decision .small { font-size: 13px; }
+.not-mine { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: #374151; }
+.not-mine input { margin: 3px 0 0; }
+.not-mine .small { display: block; }
 .decision textarea { font: inherit; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; resize: vertical; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .actions > a { margin-left: auto; }

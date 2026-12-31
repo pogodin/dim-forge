@@ -23,9 +23,9 @@ WORDS = {
 
 
 def answer(result: dict):
-    """yes, no, not sure, or None when the summary does not start with an answer to this very question."""
-    m = re.match(rf'\W*{re.escape(result["question"]["rule"])}\W+(yes|no|not sure)\b', result.get("summary") or "", re.I)
-    return m.group(1).lower() if m else None
+    """yes, no, not sure, or None when this very question was not answered. As in act.sh, two different answers are no yes."""
+    said = {a.get("answer") for a in result.get("answers") or [] if a.get("rule") == result["question"]["rule"]}
+    return None if not said else said.pop() if len(said) == 1 else "not sure"
 
 
 def outcome(result: dict) -> str:

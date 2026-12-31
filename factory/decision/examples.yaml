@@ -64,3 +64,5 @@
 - [S56, dim-forge, file.changed, factory/digest/collect.sh, false, false, ai-clear, "the digest changes"]
 - [S03b, dim-forge, file.changed, factory/testing/keeper/path-guard.sh, false, false, owner, "the guard of the test keeper changes"]
 - [S03c, gym-tracker, workflow.changed, .github/workflows/test-keeper.yml, false, true, owner, "the product's test keeper workflow changes"]
+- [S70, dim-forge, policy.mark-added, factory/decision/cases.yaml, false, false, report, "an answer of his, with his signature, is recorded"]
+- [S70b, dim-forge, policy.looser, factory/decision/cases.yaml, false, false, owner, "an answer appears or changes without his signature"]

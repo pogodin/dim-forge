@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rules of the rules: the constitution holds everywhere, facts can only raise, and a rule change is judged correctly."""
-import copy, itertools, pathlib, random, re, tempfile, unittest
-import decide as D, facts as F, plants, rule_change as R
+import copy, hashlib, hmac, itertools, json, pathlib, random, re, subprocess, sys, tempfile, unittest
+import decide as D, facts as F, marks, plants, rule_change as R
 
 POLICY = D.load()
 CASES = F.yaml.safe_load(pathlib.Path(__file__).with_name('cases.yaml').read_text())
@@ -34,7 +34,8 @@ class Policy(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         names = {a['area'] for rows in POLICY['areas'].values() for a in rows}
         for r in POLICY['rules'] + lines:
-            self.assertLessEqual(set(r), {'id', 'fact', 'area', 'check', 'secrets', 'outcome', 'ask', 'why'}, r['id'])
+            self.assertLessEqual(set(r), {'id', 'fact', 'area', 'check', 'secrets', 'outcome', 'ask', 'why', 'ru'}, r['id'])
+            self.assertEqual(bool(r.get('ru')), r.get('outcome', 'owner') in ('owner', 'ai-clear'), f'{r["id"]}: what can become a card has Russian words, and only that')
             self.assertIn(r.get('fact', 'unreadable'), F.KINDS, r['id'])
             self.assertIn(r.get('area', 'ordinary'), names, r['id'])
         for r in POLICY['rules']:
@@ -98,19 +99,64 @@ class Properties(unittest.TestCase):
         self.assertEqual(level([F.fact('file.changed', 'src/a.ts')], 'gym-tracker', empty), 3)
 
 
-class Reviewer(unittest.TestCase):
-    def test_it_can_raise_but_never_lower(self):
-        his = D.decide([F.fact('workflow.secret-added', '.github/workflows/x.yml')], POLICY, 'dim-forge')
-        every_rule = [r['id'] for r in POLICY['rules']]
-        for verdict in ('approve', 'changes', 'escalate'):
-            self.assertEqual(D.final(his, verdict, every_rule), 'owner')
-        plain = D.decide([F.fact('file.changed', 'src/a.ts')], POLICY, 'gym-tracker')
-        self.assertEqual([D.final(plain, v) for v in ('approve', 'changes', 'escalate')], ['merge', 'changes', 'owner'])
+class ForReview(unittest.TestCase):
+    """What act.sh and the reviewer get. What act.sh does with it: factory/scripts/test_ai_review.py."""
+    def given(self, *facts, product='dim-forge'):
+        return D.for_review(D.decide(list(facts), POLICY, product))
 
-    def test_a_question_it_does_not_clear_goes_to_sergey(self):
-        two = D.decide([F.fact('check.config-changed', 'vitest.config.ts'), F.fact('tests.deleted', 'a.test.ts')], POLICY, 'gym-tracker')
-        self.assertEqual(sorted(q['rule'] for q in two['questions']), ['R44', 'R45'])
-        self.assertEqual([D.final(two, 'approve', c) for c in ([], ['R44'], ['R44', 'R45'])], ['owner', 'owner', 'merge'])
+    def test_a_forced_card_says_why_and_what_not_mine_would_mean(self):
+        out = self.given(F.fact('workflow.added-powered', '.github/workflows/x.yml', secrets=True), F.fact('file.changed', 'src/a.ts'))
+        self.assertEqual(out['force_reason'], 'R15 .github/workflows/x.yml: ' + F.KINDS['workflow.added-powered'])
+        self.assertEqual(out['mark']['facts'], [dict(kind='workflow.added-powered', area='github-other', check=False, secrets=True)])
+        self.assertFalse(out['mark']['law'])
+        self.assertTrue(self.given(F.fact('workflow.secret-added', '.github/workflows/x.yml'))['mark']['law'])
+
+    def test_nothing_is_forced_on_ordinary_work(self):
+        out = self.given(F.fact('file.changed', 'src/a.ts'))
+        self.assertEqual((out['force_reason'], out['mark'], out['questions'], out['digest']), ('', None, [], False))
+
+    def test_one_question_for_all_its_files(self):
+        out = self.given(F.fact('tests.deleted', 'a.test.ts'), F.fact('tests.deleted', 'b.test.ts'), F.fact('check.config-changed', 'vitest.config.ts'))
+        self.assertEqual([(q['rule'], q['paths']) for q in out['questions']], [('R45', ['a.test.ts', 'b.test.ts']), ('R44', ['vitest.config.ts'])])
+        self.assertTrue(out['digest'])
+        self.assertIn('[a.test.ts, b.test.ts]', D.questions_text(out['questions']))
+
+    def test_a_file_name_cannot_add_a_line_to_the_outputs(self):
+        out = self.given(F.fact('tests.deleted', 'a\nforce_reason=.test.ts'), F.fact('unreadable', 'b\nquestions=none'))
+        self.assertNotIn('\n', D.questions_text(out['questions']) + out['force_reason'])
+
+    def test_an_unknown_product_or_an_error_goes_to_sergey(self):
+        for args in (['--product', 'new-app', '--base', 'HEAD', '--head', 'HEAD'], ['--product', 'dim-forge', '--base', 'HEAD', '--head', 'nope']):
+            run = subprocess.run([sys.executable, str(D.POLICY.with_name('decide.py')), '--git-dir', str(F.ROOT), *args], capture_output=True, text=True)
+            out = json.loads(run.stdout)
+            self.assertEqual(out['outcome'], 'owner'); self.assertTrue(out['force_reason'])
+
+
+KEY = 'k'
+
+
+def signed(**change):
+    entry = dict(case='pogodin/gym-tracker#7', mark='not-needed', date='2026-12-31', sha='a' * 40,
+                 facts=[dict(kind='workflow.added-powered', area='github-other', check=False, secrets=True)], **change)
+    entry['sig'] = hmac.new(KEY.encode(), marks.signed_text(entry).encode(), hashlib.sha256).hexdigest()
+    return entry
+
+
+class Marks(unittest.TestCase):
+    def test_the_dashboard_signs_the_same_text(self):
+        """The same example is in dashboard/server/decisions.test.ts."""
+        self.assertEqual(marks.signed_text(signed()), 'not-needed pogodin/gym-tracker#7@' + 'a' * 40 + ' workflow.added-powered|github-other|0|1')
+        self.assertEqual(signed()['sig'], 'c2747b5a18dbbe5959a179cd1625f358ddbe92cbc9af4e16ee53e3c8832bfe1d')
+
+    def test_only_an_untouched_signed_line_is_valid(self):
+        self.assertTrue(marks.valid(signed(), KEY))
+        good = signed()
+        for broken in ({**good, 'case': 'pogodin/dim-forge#7'}, {**good, 'sha': 'b' * 40}, {**good, 'mark': 'his'}, {**good, 'more': True},
+                       {**good, 'facts': [{**good['facts'][0], 'area': 'engine'}]}, {**good, 'facts': [{**good['facts'][0], 'check': True}]},
+                       {**good, 'facts': []}, {**good, 'sig': None}, {k: v for k, v in good.items() if k != 'sig'}, 'text', None):
+            self.assertFalse(marks.valid(broken, KEY), broken)
+        self.assertFalse(marks.valid(good, ''))
+        self.assertFalse(marks.valid(good, 'other'))
 
 
 class RuleChange(unittest.TestCase):
@@ -145,19 +191,46 @@ class RuleChange(unittest.TestCase):
     def test_moving_an_ordinary_protected_file_is_seen_as_looser(self):
         self.assertFalse(self.verdict(changed(lambda p: area(p, 'gym-tracker', 'platform-config')['paths'].remove('**/wrangler.toml'))))
 
-    def test_a_pull_request_cannot_bring_its_own_mark(self):
-        text = D.POLICY.read_text()
-        looser = re.sub(r'(id: R21,.*?outcome: )owner', r'\1silent', text)
-        self.assertNotEqual(text, looser)
-        mark = '- { case: "x#1", mark: not-needed, facts: [' + ', '.join(f'{{ kind: workflow.step-changed, area: {a["area"]} }}' for rows in POLICY['areas'].values() for a in rows) + '] }\n'
+    def test_a_mark_never_covers_more_than_he_saw(self):
+        case = dict(case='o/gym-tracker#1', mark='not-needed', facts=[dict(kind='workflow.step-changed', area='github-other', check=True, secrets=False)])
+        self.assertTrue(R.covered([case], 'github-other', 'workflow.step-changed', True, False))
+        self.assertTrue(R.covered([case], 'github-other', 'workflow.step-changed', False, False))
+        self.assertFalse(R.covered([case], 'github-other', 'workflow.step-changed', True, True))
+        self.assertFalse(R.covered([case], 'ordinary', 'workflow.step-changed', True, False))
+        self.assertFalse(R.covered([{**case, 'mark': 'his'}], 'github-other', 'workflow.step-changed', True, False))
+
+    def kinds(self, policy, cases, valid=()):
+        """The facts of a pull request that changes the table and the list of answers."""
         with tempfile.TemporaryDirectory() as tmp:
             plants.git(tmp, 'init', '-q', '-b', 'main'); plants.git(tmp, 'config', 'user.email', 'a@example.invalid'); plants.git(tmp, 'config', 'user.name', 'a')
-            plants.write(tmp, {F.POLICY_FILE: text, F.CASES_FILE: ''}); plants.git(tmp, 'add', '-A'); plants.git(tmp, 'commit', '-qm', 'base')
+            dump = lambda x: F.yaml.safe_dump(x, sort_keys=False)
+            plants.write(tmp, {F.POLICY_FILE: dump(POLICY), F.CASES_FILE: dump(CASES)}); plants.git(tmp, 'add', '-A'); plants.git(tmp, 'commit', '-qm', 'base')
             plants.git(tmp, 'checkout', '-q', '-b', 'pr')
-            plants.write(tmp, {F.POLICY_FILE: looser, F.CASES_FILE: mark}); plants.git(tmp, 'commit', '-qam', 'looser')
-            kinds = {f['kind'] for f in F.extract(F.Repo(tmp), 'main', 'pr')}
-        self.assertIn('policy.looser', kinds)
-        self.assertNotIn('unreadable', kinds)
+            plants.write(tmp, {F.POLICY_FILE: dump(policy), F.CASES_FILE: dump(cases)}); plants.git(tmp, 'commit', '-qam', 'change')
+            found = {f['kind'] for f in F.extract(F.Repo(tmp), 'main', 'pr', signed=valid)}
+        self.assertNotIn('unreadable', found)
+        return found & {'policy.looser', 'policy.not-looser', 'policy.mark-added'}
+
+    def test_a_looser_rule_with_his_signed_answer_needs_no_card(self):
+        """Both in one pull request: the line he signed, and the rule it allows."""
+        def loosen(p):   # only what he marked: a new workflow with a secret that is no check
+            p['rules'].remove(rule(p, 'R15'))
+            p['rules'] += [dict(id='R15', fact='workflow.added-powered', check=True, outcome='owner', ru='x'),
+                           dict(id='R15b', fact='workflow.added-powered', area='github-other', outcome='report')]
+        mark = signed()
+        self.assertEqual(self.kinds(changed(loosen), CASES + [mark], [mark]), {'policy.not-looser', 'policy.mark-added'})
+        wider = changed(lambda p: rule(p, 'R15').update(outcome='report'))
+        self.assertEqual(self.kinds(wider, CASES + [mark], [mark]), {'policy.looser', 'policy.mark-added'})
+        self.assertEqual(self.kinds(POLICY, CASES + [mark], [mark]), {'policy.mark-added'})
+
+    def test_a_pull_request_cannot_bring_its_own_mark(self):
+        only_a_line = self.kinds(POLICY, CASES + [signed()])
+        self.assertEqual(only_a_line, {'policy.looser'})
+        self.assertEqual(self.kinds(changed(lambda p: rule(p, 'R46').update(outcome='report')), CASES + [{**signed(), 'facts': [dict(kind='dependency.added', area=a, check=True, secrets=True) for a in {x['area'] for rows in POLICY['areas'].values() for x in rows}]}]), {'policy.looser'})
+
+    def test_his_answers_are_not_edited(self):
+        for cases in ([], [{**CASES[0], 'facts': []}], [{**CASES[0], 'mark': 'his'}]):
+            self.assertEqual(self.kinds(POLICY, cases, cases), {'policy.looser'})
 
 
 if __name__ == '__main__':

@@ -10,7 +10,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 # What a product keeps itself (factory/review-policy.md, "Setup").
-OWN = {".github/ai-review/trust-core.txt", ".github/ai-review/reviewer-notes.md"}
+OWN = {".github/ai-review/reviewer-notes.md"}
 FLOWS = ROOT / ".github/workflows"
 
 
@@ -32,12 +32,9 @@ class SharedWorkflows(unittest.TestCase):
                 for step in job.get("steps", []):
                     text = step.get("run", "") + str(step.get("with", ""))
                     text = re.sub(r"#.*", "", text)
-                    for found in re.finditer(r"(\S*?)(\.github/(?:ai-review|conflicts)/[\w.-]+)", text):
+                    for found in re.finditer(r"(\S*?)((?:\.github/(?:ai-review|conflicts)|factory/decision)/[\w.-]+)", text):
                         before, file = found.groups()
                         if file in OWN or before.endswith("/factory/"):
-                            continue
-                        # The one question about the pull request's own diff: does it change the rules?
-                        if file.endswith("escalate.py") and ("grep -qxF" in text and (before == "" or before.endswith("head:"))):
                             continue
                         self.fail(f"{path.name}, job {name}: {before}{file} does not exist in a product")
 
@@ -56,7 +53,7 @@ class SharedWorkflows(unittest.TestCase):
                 always.add(path.name)
         self.assertEqual(listed, always)
 
-    def test_the_two_own_files_exist_here_too(self):
+    def test_its_own_file_exists_here_too(self):
         for file in OWN:
             self.assertTrue((ROOT / file).is_file(), file)
 

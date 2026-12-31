@@ -6,7 +6,7 @@ name: reviewer-control
 on:
   push:
     branches: [main]
-    paths: ['.github/ai-review/**', '.github/workflows/ai-review.yml']
+    paths: ['.github/ai-review/**', 'factory/decision/**', '.github/workflows/ai-review.yml']
   workflow_dispatch:
 
 # The same group as the fire drill: each run starts by sweeping drill branches, also those of a run next to it.

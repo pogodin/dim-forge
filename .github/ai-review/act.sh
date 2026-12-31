@@ -57,7 +57,7 @@ never_started() { # the paths of the workflows that did start, one per line
   [ -f "$file" ] || return 0
   while read -r wf; do
     if grep -qxF ".github/workflows/$wf" <<<"$1"; then continue; fi
-    # A pull request that removes the workflow cannot start it; whether it may be removed is escalate.py's question.
+    # A pull request that removes the workflow cannot start it; whether it may be removed is a question for factory/decision.
     if ! out=$(gh api "repos/$REPO/contents/.github/workflows/$wf?ref=$HEAD_SHA" 2>&1) && grep -q "HTTP 404" <<<"$out"; then continue; fi
     printf '%s ' "$wf"
   done < <(sed 's/#.*//' "$file" | awk 'NF {print $1}')
@@ -319,6 +319,12 @@ if [ -z "${RESULT:-}" ]; then
   fi
   exit 1
 fi
+# What the rules say about this change (factory/decision/decide.py, for_review). Without it nothing can be decided.
+if ! DECIDED=$(jq -ce 'select(has("force_reason") and has("questions"))' "${DECISION_FILE:?}" 2>/dev/null); then
+  status error "The decision rules gave no answer"; echo "::error::No usable $DECISION_FILE. Not merging."; exit 1
+fi
+FORCE_REASON=$(jq -r .force_reason <<<"$DECIDED")
+MARK=$(jq -c .mark <<<"$DECIDED")   # what "not mine" would mean for this card
 verdict=$(jq -r .verdict <<<"$RESULT")
 summary=$(jq -r .summary <<<"$RESULT")
 findings=$(jq -r '.findings[]? | "- **\(.severity)** \(if .file then "`\(.file)\(if .line then ":\(.line)" else "" end)` " else "" end)\(.text)"' <<<"$RESULT")
@@ -328,9 +334,22 @@ model_verdict="$verdict"
 # Deterministic rules beat the model.
 # An interface change goes in only after Sergey has looked at the pictures and approved it (Sergey, 2026-12-22).
 if [ "${SCREENS_CHANGED:-0}" != 0 ]; then FORCE_REASON="${FORCE_REASON:+$FORCE_REASON; }Screens that look different: $SCREENS_CHANGED"; fi
-if [ -n "${FORCE_REASON:-}" ] && [ "$verdict" = approve ]; then verdict=escalate; fi
+# A question of the rules counts as answered only by a "yes" and nothing else for that rule. Otherwise it is his.
+open=$(jq -c --argjson result "$RESULT" '[.questions[] | .rule as $rule
+  | [$result.answers[]? | select(.rule == $rule) | .answer] as $said | select(($said | length) == 0 or any($said[]; . != "yes"))]' <<<"$DECIDED")
+answers=$(jq -r --argjson result "$RESULT" '.questions[] | .rule as $rule | [$result.answers[]? | select(.rule == $rule)] as $said
+  | "- **\($rule)** \(.ask) " + (if ($said | length) == 0 then "**No answer.**" else ($said | map("**\(.answer)**: \(.why // "")") | join("; ")) end)' <<<"$DECIDED")
+[ -z "$answers" ] || summary+=$'\n\nQuestions of the rules:\n'"$answers"
+if [ -z "$FORCE_REASON" ] && [ "$verdict" != changes ]; then
+  if [ "$open" != '[]' ]; then
+    FORCE_REASON="the reviewer did not answer yes to $(jq -r 'map(.rule) | join(", ")' <<<"$open")"
+    MARK=$(jq -c 'map(.mark) | {law: any(.law), ru: (map(.ru[]) | unique), facts: (map(.facts[]) | unique)}' <<<"$open")
+  elif [ "$verdict" = escalate ]; then MARK=$(jq -c .reviewer_mark <<<"$DECIDED"); fi
+fi
+if [ -n "$FORCE_REASON" ] && [ "$verdict" = approve ]; then verdict=escalate; fi
 if [ "$verdict" = changes ] && [ "${ROUNDS:-0}" -ge "${MAX_REVIEW_ROUNDS:-3}" ]; then
   verdict=escalate
+  MARK=null   # a dispute is no kind of change
   RESULT=$(jq '.decision = (.decision // {}) + {kind:"dispute", title:"The author and the reviewer did not agree after several review rounds", title_ru:"Агенты не сошлись после нескольких кругов ревью"}' <<<"$RESULT")
 fi
 # Last, so that neither a forced escalation nor the round limit puts a card without pictures before Sergey.
@@ -347,8 +366,9 @@ case "$verdict" in
       # Success goes on before the merge: branch protection may require the ai-review status.
       status success "AI approved"
       if merge; then
-        # A rule change that skipped Sergey is listed in his digest with its revert link.
-        [ -z "${RULES_CHANGED:-}" ] || label_add "rules:changed-without-sergey"
+        # What the rules let through without Sergey is listed in his digest with its revert link.
+        if [ "$(jq -r .rules_changed <<<"$DECIDED")" = true ]; then label_add "rules:changed-without-sergey"
+        elif [ "$(jq -r .digest <<<"$DECIDED")" = true ]; then label_add "merged:by-the-rules"; fi
       else
         status error "AI approved, merge failed"
         printf 'AI review approved and checks passed, but the merge failed (see the workflow log). A new push re-runs the review.%s' "$footer" | comment
@@ -393,7 +413,7 @@ case "$verdict" in
       # The commit this card is about: the dashboard shows and signs the card for no other (approved_sha).
       echo "<!-- ai-review:card sha=$HEAD_SHA -->"
       # Hidden JSON for the dashboard: English fields plus *_ru copies that Sergey reads there.
-      echo "<!-- ai-review:decision $(jq -c '(.decision // {}) + {summary: .summary, summary_ru: .summary_ru}' <<<"$RESULT" | base64 -w0) -->"
+      echo "<!-- ai-review:decision $(jq -c --argjson mark "$MARK" '(.decision // {}) + {summary: .summary, summary_ru: .summary_ru, mark: $mark}' <<<"$RESULT" | base64 -w0) -->"
       title=$(d title); echo "🧭 **Needs Sergey's decision: ${title:-change to CI, factory rules or spec}**"
       [ -n "${FORCE_REASON:-}" ] && echo "" && echo "_Automatic rule: ${FORCE_REASON}_"
       for pair in "Problem:problem" "Solution:solution" "Benefits:benefits" "Trade-offs:tradeoffs" "Alternatives:alternatives" "Before:before" "After:after" "Reviewer recommends:recommendation"; do
