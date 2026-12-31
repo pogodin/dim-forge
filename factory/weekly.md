@@ -7,7 +7,7 @@ Every Friday Sergey gets two things: a short review of the week with the factory
 <!-- spec: covers=factory/weekly/** -->
 ```mermaid
 flowchart LR
-  CRON["Fridays 15:00 UTC<br/>weekly.yml"] --> COL["collect.sh<br/>facts + metrics,<br/>defects by finder,<br/>mutation score<br/>(arithmetic, no model)"]
+  CRON["Fridays 08:17 UTC<br/>weekly.yml"] --> COL["collect.sh<br/>facts + metrics,<br/>defects by finder,<br/>mutation score<br/>(arithmetic, no model)"]
   COL --> W["Writer (strongest model)<br/>reads facts, specs, plans"]
   W --> REV["Issue: weekly<br/>review, metrics,<br/>proposed improvements"]
   W --> DIR["Issue: needs-sergey + direction<br/>3 bets, one recommended"]
@@ -48,7 +48,7 @@ Not measured yet: Sergey's minutes per shipped feature, cost per feature, and ho
 - **Scheduled runs belong to a bot**, so both writer steps name it in `allowed_bots` ([why](digest.md#rules)).
 - **The strongest model writes it.** Choosing direction needs analysis and ideas, and it runs once a week, so the cost is small (Sergey, 2026-12-21). If that model is unavailable, a mid-size model writes the review instead; if that fails too, only the metrics are published and no request is sent.
 - **No empty week by mistake.** The facts are read from plain lists, not from GitHub's search, for [the reason the digest has](digest.md#rules). A refused call stops the run. The workflow's token may not list pull requests of a private repository, so for `dim-forge-notes` only issues are read, and the facts name it under `pull_requests_not_read`. Test: `factory/scripts/test_weekly_collect.py`.
-- **Friday, not Monday.** Sergey's choice (2026-12-21).
+- **Friday, not Monday.** Sergey's choice (2026-12-21). Planned for 08:17 UTC, so that it is ready in the California morning even when GitHub starts it [hours late](schedules.md).
 - **Three different bets.** One recommended, with a reason and honest evidence ("a guess" when it is one). Sergey can always answer with his own idea.
 - **Every bet has its own button**, in Russian on the dashboard; his pick is recorded as a comment and closes the request. A reply means something else; the agent that picks the issue up reads the reply ([needs-you.md](needs-you.md)).
 - **A new week supersedes the old request.** An unanswered direction request is closed when the next one opens.
