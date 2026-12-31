@@ -38,7 +38,7 @@ Owner time for this part: about an hour, mostly finding pages and copying keys.
 | `CLOUDFLARE_API_TOKEN` (token `gym-tracker-worker`) | gym-tracker | Same page, by an agent in the owner's Chrome; owner copied the value | Account: Workers Scripts, D1, KV, R2, Queues (edit); Tail logs, Observability; Account Settings (read). No DNS, billing or members. No expiry | CI deploys the Worker, creates D1, runs migrations, sets Worker secrets | First made with Workers + D1 only, widened at the owner's request |
 | `ANTHROPIC_API_KEY` (key `gym-tracker-dev`) | gym-tracker | Claude Console → API keys → Create key → "Somewhere else", by owner | Claude models, paid from prepaid balance | In-app AI assistant, called only by the Worker | $10 prepaid, auto-reload off = hard cap |
 | `GH_ISSUES_TOKEN` (fine-grained PAT `gym-tracker-issues`) | gym-tracker | GitHub → Settings → Developer settings → Fine-grained tokens, by an agent in the owner's Chrome | Issues read/write on gym-tracker and dim-forge; no code. No expiry | When the in-app AI can't make a change, the Worker files an issue for developer agents | Needed the owner's 2FA "Confirm access" |
-| Firebase project `gym-tracker-testing` | — | Firebase console, owner (existing project), configured by an agent | Auth: Anonymous, Email/Password, Google. Android app `com.gymtracker.app` with debug SHA-1 | User sign-in; the Worker verifies ID tokens | `google-services.json` is committed: not a secret, Firebase binds it to package + signing key |
+| Firebase project `gym-tracker-testing` | — | Firebase console, owner (existing project), configured by an agent | Auth: Anonymous, Email/Password, Google. Android app `ai.pogodin.gymtracker` with debug SHA-1 | User sign-in; the Worker verifies ID tokens | `google-services.json` is committed: not a secret, Firebase binds it to package + signing key |
 | `android/app/debug.keystore` | gym-tracker | Committed by the build agent | Debug signing | Stable SHA-1: each CI APK installs over the last, Google sign-in keeps working | |
 
 Keys for the reviewer and dashboard buttons (`CLAUDE_CODE_OAUTH_TOKEN`, `DECISION_SIGNING_KEY`, `DASHBOARD_GITHUB_TOKEN`, `FACTORY_MERGE_TOKEN`) are listed in [factory-secrets.md](../../ops/factory-secrets.md).
@@ -61,6 +61,7 @@ Keys for the reviewer and dashboard buttons (`CLAUDE_CODE_OAUTH_TOKEN`, `DECISIO
 14. **Browser access is per request.** The owner lets agents use their Chrome only for a named task; ask again for anything else.
 15. **Figma Make source isn't readable from the sandbox.** UI was built from the spec text and shown as screenshots for review.
 16. **Show the picture first.** The owner wanted the systems-and-tokens diagram *before* being asked for keys. → For any setup with several systems, draw who talks to whom and where each key lives, then ask.
+17. **The package name was taken.** The app was built as `com.gymtracker.app` before anyone checked it. Google Play said on the day of the upload that another app has that name, and the domain gymtracker.com belongs to someone else. The rename touched the code, both Firebase projects and every emulator flow. The name is permanent after the first upload. → Before the first build, check the name in Play Console and use a domain the owner controls, reversed: here `ai.pogodin.<app>`.
 
 ## What only the owner could do
 
