@@ -8,7 +8,7 @@
     { "type": "required_status_checks", "parameters": {
         "strict_required_status_checks_policy": false,
         "do_not_enforce_on_create": false,
-        "required_status_checks": [ { "context": "factory-verdict", "integration_id": 0 } ] } }
+        "required_status_checks": [ { "context": "factory-verdict", "integration_id": 6477813 } ] } }
   ],
   "bypass_actors": []
 }
