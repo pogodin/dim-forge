@@ -38,21 +38,22 @@ def area_of(policy, product, path):
     return 'unmapped'
 
 
-def matches(row, fact, area):
-    """A row names a kind of fact, an area, or both, and may ask for the check or secrets flag."""
-    return (row.get('fact', fact['kind']) == fact['kind'] and row.get('area', area) == area
+def matches(row, fact, area, product):
+    """A row names a kind of fact, an area, or both, and may ask for the check or secrets flag, or name one product."""
+    return (row.get('product', product) == product and row.get('fact', fact['kind']) == fact['kind'] and row.get('area', area) == area
             and all(fact[flag] for flag in ('check', 'secrets') if row.get(flag)))
 
 
-def judge(fact, policy, product):
+def judge(fact, policy, product, area=None):
     """(outcome, the lines that set it): one line, or every question that applies."""
-    area = area_of(policy, product, fact['path'])
+    if area is None:
+        area = area_of(policy, product, fact['path'])
     law = policy['constitution']
     for line in law['always_owner']:
         by_area_only = 'fact' not in line
-        if matches(line, fact, area) and not (by_area_only and fact['kind'] in law['version_bumps']):
+        if matches(line, fact, area, product) and not (by_area_only and fact['kind'] in law['version_bumps']):
             return 'owner', [line]
-    hits = [r for r in policy['rules'] if matches(r, fact, area)]
+    hits = [r for r in policy['rules'] if matches(r, fact, area, product)]
     if not hits:
         return 'owner', [NO_RULE]
     outcome = max((r['outcome'] for r in hits), key=ORDER.index)
@@ -82,6 +83,12 @@ def plain(text, limit=200):
     return re.sub(r'\s+', ' ', ''.join(c if c.isprintable() else '?' for c in text))[:limit]
 
 
+def files(rows, limit=20):
+    """The files a question is about. A long list says how many are missing: a "yes" is about all of them."""
+    paths = unique(plain(r['path']) for r in rows if r['path'])
+    return paths[:limit] + ([f'and {len(paths) - limit} more files, find them all in the diff'] if len(paths) > limit else [])
+
+
 def mark(rows):
     """What Sergey would say with "not mine" about these reasons. The dashboard signs exactly these facts.
     When the constitution is among the reasons, the mark is only kept as an example, so it covers nothing of the table."""
@@ -105,7 +112,7 @@ def for_review(decision, reviewer_mark=None):
         force_reason='; '.join(unique(plain(f"{r['rule']} {r['path'] or 'the pull request'}: {F.KINDS[r['kind']]}") for r in owner))[:900],
         mark=mark(owner) if owner else None,
         reviewer_mark=reviewer_mark,
-        questions=[dict(rule=rule, ask=rows[0]['ask'], paths=unique(plain(r['path']) for r in rows if r['path'])[:20], mark=mark(rows))
+        questions=[dict(rule=rule, ask=rows[0]['ask'], paths=files(rows), mark=mark(rows))
                    for rule, rows in asked.items()],
         digest=bool(decision['report'] or decision['questions']),
         rules_changed=any(r['kind'] in ('policy.not-looser', 'policy.mark-added') for r in decision['report']),

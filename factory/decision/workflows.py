@@ -11,7 +11,7 @@ except ImportError:  # fail closed: without a YAML reader no workflow change can
     yaml = None
 
 WORKFLOW = re.compile(r'^\.github/workflows/[^/]+\.ya?ml$')
-SECRET = re.compile(r'secrets\.([A-Za-z0-9_]+)|secrets\s*:\s*inherit')
+SECRET = re.compile(r'secrets\.([A-Za-z0-9_-]+)|secrets\s*:\s*inherit', re.I)   # GitHub ignores case here
 GITHUB_OWNED = ('actions/', 'github/')
 PINNED = re.compile(r'^[0-9a-f]{40}$')
 LEVEL = {'none': 0, 'read': 1, 'write': 2}
@@ -88,10 +88,15 @@ def dump(x):
     return json.dumps(x, sort_keys=True, default=str)
 
 
+def tidy(text):
+    """GitHub also reads `secrets . NAME`. Only inside expressions, so that prose in a comment is no secret."""
+    return re.sub(r'\$\{\{.*?\}\}', lambda m: re.sub(r'\s*\.\s*', '.', m.group(0)), text, flags=re.S)
+
+
 def holds_power(wf, job):
     """A job holds power if it can read a secret or write to the repository."""
     text = dump(job) + dump(wf.get('env') or {})
-    if SECRET.search(text):
+    if SECRET.search(tidy(text)):
         return True
     p = perms(job.get('permissions', wf.get('permissions')))
     return any(v >= 2 for v in p.values())
@@ -164,8 +169,8 @@ def compare_workflow(path, old_text, new_text):
         else:
             gains.append(f'{path}: triggers changed')
 
-    old_secrets = {m.group(0) for m in SECRET.finditer(old_text)}
-    for s in sorted({m.group(0) for m in SECRET.finditer(new_text)} - old_secrets):
+    named = lambda text: {re.sub(r'\s', '', m.group(0)).lower() for m in SECRET.finditer(tidy(text))}
+    for s in sorted(named(new_text) - named(old_text)):
         gains.append(f'{path}: new secret reference {s}')
 
     old_actions = {split_ref(u)[0]: split_ref(u)[1] for u in action_refs(old)}
@@ -293,12 +298,19 @@ def schedule_moved(old, new, old_text, new_text):
 
 # ---------- libraries ----------
 
+def dependencies(text):
+    try:
+        j = json.loads(text or '{}')
+    except ValueError:
+        return {}
+    return {n: str(v) for k in ('dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies') for n, v in (j.get(k) or {}).items()}
+
+
 def new_dependencies(old_text, new_text):
-    def deps(t):
-        try:
-            j = json.loads(t or '{}')
-        except ValueError:
-            return set()
-        return {n for k in ('dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies')
-                for n in (j.get(k) or {})}
-    return sorted(deps(new_text) - deps(old_text))
+    return sorted(dependencies(new_text).keys() - dependencies(old_text).keys())
+
+
+def moved_dependencies(old_text, new_text):
+    """Libraries that already were there and now come from an address, a repository or another package instead of a version."""
+    old = dependencies(old_text)
+    return sorted(n for n, v in dependencies(new_text).items() if n in old and v != old[n] and re.search('[:/]', v))

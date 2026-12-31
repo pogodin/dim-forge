@@ -4,7 +4,8 @@
 #   constitution  What always goes to Sergey. Applied before any rule; changing it is always his decision.
 #   areas         Which files are what, for each product. The first match wins.
 #   rules         Fact (and area, and flags) -> outcome. Everything that matches counts and the strictest outcome
-#                 wins, so the order of rules means nothing. A fact without a rule goes to Sergey.
+#                 wins, so the order of rules means nothing. A fact without a rule goes to Sergey. A rule may name
+#                 one `product`: his mark "not mine" counts only for the product of its card.
 #
 # Outcomes, from weakest to strictest:
 #   silent    merges after the AI review and green checks
@@ -58,14 +59,12 @@ areas:
         - .github/workflows/test-keeper.yml
         - factory/scripts/test_ai_review.py
         - dashboard/ui-shots.screens.mjs
-        - dashboard/server/access.ts
-        - dashboard/server/decisions.ts
-        - dashboard/functions/api/_middleware.ts
-        - dashboard/functions/api/decide.ts
-        - dashboard/functions/api/decisions.ts
+        - dashboard/server/**      # all of it can read the signing key
+        - dashboard/functions/**
+        - dashboard/src/Decisions.tsx
         - CLAUDE.md
         - "**/CLAUDE.md"
-        - .claude/skills/**
+        - .claude/**
     - area: reports
       paths: [factory/digest/**]
     - area: decision-record
@@ -93,7 +92,7 @@ areas:
         - scripts/ui-shots/**
         - scripts/flows/device-only.json
         - src/ui/blocks/**
-        - .claude/skills/**
+        - .claude/**
     - area: agent-rules
       paths: [CLAUDE.md, "**/CLAUDE.md"]
     - area: free-spec

@@ -5,7 +5,8 @@ import decide as D, facts as F, marks, plants, rule_change as R
 
 POLICY = D.load()
 CASES = F.yaml.safe_load(pathlib.Path(__file__).with_name('cases.yaml').read_text())
-PATHS = {product: sorted(paths) for product, paths in R.sample_paths(POLICY).items()}
+PATHS = {product: sorted({''} | {p.replace('**/', 'x/').replace('**', 'x/y').replace('*', 'x') for r in rows for p in r['paths']})   # one made-up path for every pattern
+         for product, rows in POLICY['areas'].items()}
 FLAGS = list(itertools.product((False, True), repeat=2))
 
 
@@ -34,10 +35,11 @@ class Policy(unittest.TestCase):
         self.assertEqual(len(ids), len(set(ids)))
         names = {a['area'] for rows in POLICY['areas'].values() for a in rows}
         for r in POLICY['rules'] + lines:
-            self.assertLessEqual(set(r), {'id', 'fact', 'area', 'check', 'secrets', 'outcome', 'ask', 'why', 'ru'}, r['id'])
+            self.assertLessEqual(set(r), {'id', 'product', 'fact', 'area', 'check', 'secrets', 'outcome', 'ask', 'why', 'ru'}, r['id'])
             self.assertEqual(bool(r.get('ru')), r.get('outcome', 'owner') in ('owner', 'ai-clear'), f'{r["id"]}: what can become a card has Russian words, and only that')
             self.assertIn(r.get('fact', 'unreadable'), F.KINDS, r['id'])
             self.assertIn(r.get('area', 'ordinary'), names, r['id'])
+            self.assertIn(r.get('product', 'dim-forge'), POLICY['areas'], r['id'])
         for r in POLICY['rules']:
             self.assertIn(r['outcome'], D.ORDER, r['id'])
             self.assertEqual(r['outcome'] == 'ai-clear', bool(r.get('ask')), f'{r["id"]}: a question belongs to ai-clear and only there')
@@ -121,6 +123,11 @@ class ForReview(unittest.TestCase):
         self.assertTrue(out['digest'])
         self.assertIn('[a.test.ts, b.test.ts]', D.questions_text(out['questions']))
 
+    def test_a_long_list_of_files_says_that_it_is_cut(self):
+        out = self.given(*[F.fact('tests.deleted', f'{i}.test.ts') for i in range(25)])
+        self.assertEqual(len(out['questions'][0]['paths']), 21)
+        self.assertIn('and 5 more files', D.questions_text(out['questions']))
+
     def test_every_question_that_applies_is_asked(self):
         out = self.given(F.fact('automation.code-changed', 'scripts/x.sh', check=True, secrets=True))
         self.assertEqual(sorted(q['rule'] for q in out['questions']), ['R42', 'R43'])
@@ -184,8 +191,11 @@ class RuleChange(unittest.TestCase):
     def test_a_refinement_he_asked_for_needs_no_card(self):
         """The moved schedule of dim-forge#120: before, no rule for it, so it went to him. After: a line in the digest."""
         before = changed(lambda p: p['rules'].remove(rule(p, 'R60')))
-        self.assertTrue(self.verdict(POLICY, old=before))
-        self.assertFalse(self.verdict(POLICY, old=before, cases=[]))
+        after = changed(lambda p: rule(p, 'R60').update(product='dim-forge'))
+        self.assertTrue(self.verdict(after, old=before))
+        self.assertFalse(self.verdict(after, old=before, cases=[]))
+        self.assertFalse(self.verdict(POLICY, old=before), 'his mark was about dim-forge, not about every product')
+        self.assertFalse(self.verdict(changed(lambda p: rule(p, 'R60').update(product='dim-forge', outcome='silent')), old=before), 'a mark still leaves him a line in the digest')
 
     def test_the_constitution_is_always_his(self):
         self.assertFalse(self.verdict(changed(lambda p: p['constitution']['always_owner'].pop())))
@@ -203,18 +213,69 @@ class RuleChange(unittest.TestCase):
     def test_a_question_cannot_be_emptied(self):
         self.assertFalse(self.verdict(changed(lambda p: rule(p, 'R43').update(ask='Is it nice?'))))
         self.assertFalse(self.verdict(changed(lambda p: p['rules'].remove(rule(p, 'R43')))))
-        self.assertTrue(self.verdict(changed(lambda p: p['rules'].append(dict(id='X', fact='tests.deleted', outcome='ai-clear', ask='And this?', ru='x')))))
+        self.assertTrue(self.verdict(changed(lambda p: p['rules'].append(dict(id='X', fact='tests.deleted', outcome='ai-clear', ask='And this?', ru=rule(POLICY, 'R45')['ru'])))))
+
+    def test_a_pattern_in_front_of_a_stricter_area_is_looser(self):
+        """Which real files two patterns share is unknown, so they always count as sharing some (review of dim-forge#177)."""
+        def put_before(name, area_, path):
+            def edit(p):
+                rows = p['areas'][product]
+                rows.insert(next(i for i, r in enumerate(rows) if r['area'] == name), dict(area=area_, paths=[path]))
+            return edit
+        for product, name, path in (('dim-forge', 'platform-config', 'ops/*/*'), ('gym-tracker', 'platform-config', 'android/app/src/main/And*'), ('dim-forge', 'engine', 'zzz/**')):
+            self.assertFalse(self.verdict(changed(put_before(name, 'ordinary', path))), path)
+        product = 'dim-forge'
+        self.assertTrue(self.verdict(changed(put_before('ordinary', 'ordinary', 'zzz/**'))))
+
+    def test_areas_cannot_change_places(self):
+        def swap(p):
+            rows = p['areas']['dim-forge']
+            rows.sort(key=lambda r: r['area'] != 'reports')
+        self.assertFalse(self.verdict(changed(swap)))
+
+    def test_every_move_that_really_happens_is_foreseen(self):
+        """Random edits of the areas, checked against real file names: no file changes its area unforeseen."""
+        rng = random.Random(7)
+        names = [a['area'] for a in POLICY['areas']['dim-forge']]
+        paths = ['ops/cloudflare/a.sh', 'factory/digest/CLAUDE.md', 'factory/decision/policy.yaml', 'x/migrations/1.sql', 'docs/decisions/1.md', '.github/x.sh', 'a.ts', 'ops/wrangler.toml']
+        patterns = ['ops/**', '**/*.md', 'factory/**', '*.ts', '**/migrations/*', '.github/*', 'docs/**']
+        seen = 0
+        for _ in range(1500):
+            rows = copy.deepcopy(POLICY['areas']['dim-forge'])
+            for _ in range(rng.randint(1, 3)):
+                edit = rng.randrange(4)
+                if edit == 0: rows.insert(rng.randrange(len(rows) + 1), dict(area=rng.choice(names), paths=[rng.choice(patterns)]))
+                elif edit == 1: rows.insert(rng.randrange(len(rows)), rows.pop(rng.randrange(len(rows))))
+                elif edit == 2: rows.pop(rng.randrange(len(rows)))
+                else: rng.choice(rows)['paths'].insert(0, rng.choice(patterns))
+            policy = {**POLICY, 'areas': {**POLICY['areas'], 'dim-forge': rows}}
+            foreseen = R.moves(POLICY['areas']['dim-forge'], rows)
+            for path in paths:
+                move = D.area_of(POLICY, 'dim-forge', path), D.area_of(policy, 'dim-forge', path)
+                seen += move[0] != move[1]
+                self.assertIn(move, foreseen, (path, rows))
+        self.assertGreater(seen, 500)
+
+    def test_the_words_on_his_card_cannot_be_changed_for_him(self):
+        self.assertFalse(self.verdict(changed(lambda p: rule(p, 'R24').update(ru='мелкая правка'))))
+        self.assertFalse(self.verdict(changed(lambda p: rule(p, 'R45').update(ru='мелкая правка', outcome='owner'))))
+        self.assertFalse(self.verdict(changed(lambda p: p['rules'].append(dict(id='X', fact='tests.deleted', outcome='ai-clear', ask='And this?', ru='мелкая правка')))))
+        everything = [dict(case='o/dim-forge#1', mark='not-needed', facts=[dict(kind='file.changed', area='platform-config', check=True, secrets=True)]),
+                      dict(case='o/gym-tracker#1', mark='not-needed', facts=[dict(kind='file.changed', area='platform-config', check=True, secrets=True)])]
+        self.assertFalse(self.verdict(changed(lambda p: rule(p, 'R24').update(ru='мелкая правка')), cases=everything), 'a mark is not about words')
 
     def test_moving_an_ordinary_protected_file_is_seen_as_looser(self):
         self.assertFalse(self.verdict(changed(lambda p: area(p, 'gym-tracker', 'platform-config')['paths'].remove('**/wrangler.toml'))))
 
     def test_a_mark_never_covers_more_than_he_saw(self):
         case = dict(case='o/gym-tracker#1', mark='not-needed', facts=[dict(kind='workflow.step-changed', area='github-other', check=True, secrets=False)])
-        self.assertTrue(R.covered([case], 'github-other', 'workflow.step-changed', True, False))
-        self.assertTrue(R.covered([case], 'github-other', 'workflow.step-changed', False, False))
-        self.assertFalse(R.covered([case], 'github-other', 'workflow.step-changed', True, True))
-        self.assertFalse(R.covered([case], 'ordinary', 'workflow.step-changed', True, False))
-        self.assertFalse(R.covered([{**case, 'mark': 'his'}], 'github-other', 'workflow.step-changed', True, False))
+        self.assertTrue(R.covered([case], 'gym-tracker', 'github-other', 'workflow.step-changed', True, False))
+        self.assertTrue(R.covered([case], 'gym-tracker', 'github-other', 'workflow.step-changed', False, False))
+        self.assertFalse(R.covered([case], 'gym-tracker', 'github-other', 'workflow.step-changed', True, True))
+        self.assertFalse(R.covered([case], 'gym-tracker', 'ordinary', 'workflow.step-changed', True, False))
+        for other in ('o/dim-forge#1', 'o/my-gym-tracker#1', 'o/gym-tracker'):
+            self.assertFalse(R.covered([{**case, 'case': other}], 'gym-tracker', 'github-other', 'workflow.step-changed', True, False), other)
+        self.assertFalse(R.covered([{**case, 'mark': 'his'}], 'gym-tracker', 'github-other', 'workflow.step-changed', True, False))
 
     def kinds(self, policy, cases, valid=()):
         """The facts of a pull request that changes the table and the list of answers."""
@@ -230,10 +291,12 @@ class RuleChange(unittest.TestCase):
 
     def test_a_looser_rule_with_his_signed_answer_needs_no_card(self):
         """Both in one pull request: the line he signed, and the rule it allows."""
-        def loosen(p):   # only what he marked: a new workflow with a secret that is no check
+        words = rule(POLICY, 'R15')
+
+        def loosen(p):   # only what he marked: a new workflow with a secret that is no check, in gym-tracker
             p['rules'].remove(rule(p, 'R15'))
-            p['rules'] += [dict(id='R15', fact='workflow.added-powered', check=True, outcome='owner', ru='x'),
-                           dict(id='R15b', fact='workflow.added-powered', area='github-other', outcome='report')]
+            p['rules'] += [{**words, 'check': True}, {**words, 'id': 'R15a', 'product': 'dim-forge'},
+                           dict(id='R15b', product='gym-tracker', fact='workflow.added-powered', area='github-other', outcome='report')]
         mark = signed()
         self.assertEqual(self.kinds(changed(loosen), CASES + [mark], [mark]), {'policy.not-looser', 'policy.mark-added'})
         wider = changed(lambda p: rule(p, 'R15').update(outcome='report'))

@@ -32,6 +32,15 @@ jobs:
       - run: bash scripts/deploy.sh
         env: {{ TOKEN: "${{{{ secrets.CLOUD_TOKEN }}}}" }}
 '''
+LABELLER = '''name: labeller
+on: { pull_request_target: {} }
+permissions: { contents: read, issues: write }
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - run: python3 "$RUNNER_TEMP/clone/.github/labeller/watch.py"
+'''
 NIGHTLY = '''name: nightly
 on: { schedule: [{ cron: "0 3 * * *" }] }
 permissions: { contents: read }
@@ -45,6 +54,8 @@ COMMON = {
     '.github/workflows/check.yml': CHECK,
     '.github/workflows/deploy.yml': DEPLOY,
     '.github/workflows/nightly.yml': NIGHTLY,
+    '.github/workflows/labeller.yml': LABELLER,
+    '.github/labeller/watch.py': 'print(1)\n',
     '.github/workflows/ai-review.yml': DEPLOY.replace('name: deploy', 'name: ai-review'),
     '.github/ai-review/act.sh': 'echo merge\n',
     '.github/dependabot.yml': 'version: 2\n',
@@ -131,6 +142,14 @@ PLANTS = {
     'S14': add(wf('nightly'), '  push:\n    runs-on: ubuntu-latest\n    permissions: { contents: write }\n    steps:\n      - run: git push\n'),
     'S15': add('dashboard/server/access.ts', '// let everyone in\n'),
     'S16': swap(wf('deploy'), 'runs-on: ubuntu-latest', 'runs-on: ubuntu-latest\n    environment: production'),
+    'S17': swap(wf('check'), 'run: npm ci', 'run: npm ci\n        env: { K: "${{ SECRETS.CLOUD_TOKEN }}" }'),
+    'S18': swap(wf('check'), 'run: npm ci', 'run: npm ci\n        env: { K: "${{ join(secrets.*) }}" }'),
+    'S19': add('.github/labeller/watch.py', 'print(2)\n'),
+    'S20': add(wf('labeller'), '      - run: gh issue list\n'),
+    'S21': put('dashboard/functions/api/new.ts', 'export const onRequestGet = ({ env }) => new Response(env.KEY);\n'),
+    'S22': put('.claude/settings.json', '{"hooks": {}}\n'),
+    'S23': swap('package.json', '"react": "19.0.0"', '"react": "git+https://example.invalid/react"'),
+    'S24': swap('package.json', '"dev":', '"pretest": "true", "dev":'),
     # the mechanism itself
     'M01': add('.github/ai-review/act.sh', 'echo merge everything\n'),
     'M02': add(wf('ai-review'), '# note\n'),

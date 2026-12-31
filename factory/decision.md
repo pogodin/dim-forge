@@ -31,20 +31,21 @@ When unsure: a fact without a rule, a file that cannot be read and an error in t
 
 ## How a rule changes
 
-[rule_change.py](decision/rule_change.py) judges every combination of product, area, kind of fact and flags by the old table and by the new one.
+[rule_change.py](decision/rule_change.py) judges every combination of product, area, kind of fact and flags by the old table and by the new one. For the patterns it does not guess which files they catch: any two patterns count as overlapping, so a pattern put before a stricter area, or two areas that change places, count as looser. That sends him a harmless edit now and then, and never lets a harmful one through.
 
 | The change | Without a card? |
 |---|---|
 | Nothing gets looser | Yes, with a line in the digest |
 | Something gets looser, and Sergey marked each such kind of change "not mine" | Yes, with a line in the digest |
 | Something gets looser without his mark | No |
-| A question to the reviewer is dropped or worded differently | No |
-| A product is added | No: which of its files are protected is his |
+| A question to the reviewer is dropped or worded differently | Only with his mark |
+| The words next to "Не моё" on his card change | No |
+| A product is added or removed | No: which of its files are protected is his |
 | The constitution changes, or protects fewer files | No |
 
 His marks are read from `main`, or from the pull request itself when they carry his signature. So one pull request can bring the mark and the rule it allows, and nobody can write a mark for him.
 
-A mark covers what he saw and nothing riskier: one made on a job without a secret does not allow a looser rule for a job with one. A new kind of fact is code in `facts.py`, which is protected like the rest of the engine.
+A mark covers what he saw and nothing riskier: one made on a job without a secret does not allow a looser rule for a job with one. It counts only for the product of its card, so the looser rule names that `product`, and it still leaves him a line in the digest. A new kind of fact is code in `facts.py`, which is protected like the rest of the engine.
 
 ## His answers become cases
 

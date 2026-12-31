@@ -45,7 +45,7 @@ function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolea
     setErr('');
     setState(action);
     try {
-      await post({ repo: d.repo, pr: d.pr, sha: d.sha, action, reason: text, notMine: action === 'approve' && notMine });
+      await post({ repo: d.repo, pr: d.pr, sha: d.sha, action, reason: text, notMine: action === 'approve' && notMine, card: d.since });
       setText('');
       setState(action === 'approve' ? 'approved' : 'returned');
       onChanged(action);

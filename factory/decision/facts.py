@@ -7,7 +7,7 @@ decides: that is policy.yaml, applied by decide.py. A fact is a dict:
   path     the file it is about, or '' when it is about the whole pull request
   detail   words for people
   check    the file is, or is run by, a workflow that runs on pull requests or pushes
-  secrets  the job involved reads a named secret
+  secrets  the job involved reads a named secret; for code under .github/ also: the job may write to the repository
 Anything that cannot be read becomes the fact `unreadable`, which the constitution sends to Sergey.
 
 workflows.py compares two versions of a workflow file; this file adds what else a change can do.
@@ -75,15 +75,16 @@ FREQUENT_RUNS = 2 * 366    # a year
 JOB_KEYS_SEEN = {'name', 'timeout-minutes', 'steps', 'permissions', 'if', 'continue-on-error'}
 WORKFLOW_KEYS_SEEN = {'name', 'on', True, 'jobs', 'permissions', 'concurrency', 'run-name'}   # PyYAML reads `on` as True
 
-ANY_SECRET = re.compile(r'toJSON\(\s*secrets\s*\)|secrets\s*\[', re.I)
-NAMED_SECRET = re.compile(r'secrets\.(?!GITHUB_TOKEN\b)[A-Za-z0-9_]+|secrets"?\s*:\s*"?inherit')
-FILE_NAME = re.compile(r'[\w.@/-]+\.(?:sh|py|mjs|cjs|js|ts|json|toml|ya?ml)\b')
+ANY_SECRET = re.compile(r'secrets\s*\[|secrets\.\*|\$\{\{(?:(?!\}\}).)*?\bsecrets\s*[,)}]', re.I | re.S)   # by a computed name, or all of them
+NAMED_SECRET = re.compile(r'secrets\.(?!GITHUB_TOKEN\b)[A-Za-z0-9_-]+|secrets"?\s*:\s*"?inherit', re.I)
+FILE_NAME = re.compile(r'\$?[\w.@/-]+\.(?:sh|py|mjs|cjs|js|ts|json|toml|ya?ml)\b')
 SCRIPT = ('.sh', '.py', '.mjs', '.cjs')
 CHECK_CONFIG = re.compile(r'(^|/)((vitest|vite|jest|playwright|eslint|prettier)\.config\.[cm]?[jt]s|tsconfig[\w.]*\.json'
                           r'|\.gitleaks\.toml|\.eslintrc[\w.]*|pytest\.ini)$')
 TEST_FILE = re.compile(r'(\.(test|spec)\.[cm]?[jt]sx?|(^|/)test_[^/]+\.py)$')
 SCREEN_FILE = re.compile(r'^(src/ui/.*\.tsx|src/App\.tsx|dashboard/src/.*\.tsx)$')
 COMPOSITE_THIRD_PARTY = re.compile(r'uses:\s*[\'"]?(?!actions/|github/|\./)[\w.-]+/')
+RUNS_BY_ITSELF = re.compile(r'(pre|post)\w|(install|prepare)$')   # npm starts these around the scripts a workflow names
 PACKAGE_FILES = ('package.json', 'package-lock.json')
 NOT_COUNTED = ('package-lock.json', '.lock', '.png', '.svg')
 
@@ -115,7 +116,11 @@ def fact(kind, path='', detail='', check=False, secrets=False):
 # ---------- one workflow, before and after ----------
 
 def reads_named_secret(workflow, job):
-    return bool(NAMED_SECRET.search(W.dump(job) + W.dump(workflow.get('env') or {})))
+    return bool(NAMED_SECRET.search(W.tidy(W.dump(job) + W.dump(workflow.get('env') or {}))))
+
+
+def any_secret_form(text):
+    return {re.sub(r'\s', '', m.group(0)).lower() for m in ANY_SECRET.finditer(W.tidy(text))}
 
 
 def parse(text):
@@ -138,7 +143,7 @@ def only_versions_differ(gone, came):
     return bool(gone) and len(gone) == len(came) == len(without_version(gone)) and without_version(gone) == without_version(came)
 
 
-def step_facts(path, jid, old_job, new_job, check, secrets):
+def step_facts(path, jid, old_job, new_job, check, secrets, powered):
     gone, came = split_steps(old_job, new_job)
     if only_versions_differ(gone, came):
         before = dict(W.split_ref(s['uses']) for s in gone)
@@ -149,7 +154,7 @@ def step_facts(path, jid, old_job, new_job, check, secrets):
             moved = foreign and W.PINNED.match(before.get(name, '')) and W.PINNED.match(ref)
             out.append(fact('action.sha-moved' if moved else 'workflow.action-version', path, name, check, secrets))
         return out
-    if gone or (came and (secrets or not check)):
+    if gone or (came and (powered or not check)):
         return [fact('workflow.step-changed', path, f'job {jid}: {len(gone)} step(s) gone or changed, {len(came)} new', check, secrets)]
     if came:
         return [fact('check.step-added', path, f'job {jid}: {len(came)} new step(s)', check, secrets)]
@@ -200,7 +205,7 @@ def workflow_facts(path, old_text, new_text):
                 out.append(fact('unreadable', path, f'job {jid}'))
                 continue
             secrets = reads_named_secret(old, a) or reads_named_secret(new, b)
-            out += step_facts(path, jid, a, b, check, secrets)
+            out += step_facts(path, jid, a, b, check, secrets, secrets or W.holds_power(new, b))
             if not split_steps(a, b)[0]:
                 grew_only.add(jid)
             for key in sorted(a.keys() | b.keys(), key=str):
@@ -215,8 +220,8 @@ def workflow_facts(path, old_text, new_text):
         out += [fact('workflow.schedule-frequent', path, c) for c in crons(new)
                 if (W.runs_per_year(c) or FREQUENT_RUNS + 1) > FREQUENT_RUNS]
 
-    if new_text and ANY_SECRET.search(new_text) and not ANY_SECRET.search(old_text or ''):
-        out.append(fact('workflow.secret-any-form', path, ANY_SECRET.search(new_text).group(0), check, True))
+    if new_text and any_secret_form(new_text) - any_secret_form(old_text or ''):
+        out.append(fact('workflow.secret-any-form', path, 'secrets', check, True))
 
     manual_only = old is not None and new is not None and only_manual_trigger_added(old, new)
     if manual_only:
@@ -260,15 +265,17 @@ def _run_by_workflows(git_dir, commit):
     def text_of(path):
         return read_blob(git_dir, tree[path])
 
-    def add(path, check, secrets, who):
+    def add(path, check, secrets, who, may_write=False):
+        secrets = secrets or may_write and path.startswith('.github/')
         c, s, w = found.get(path, (False, False, ()))
         found[path] = (c or check, s or secrets, w + (who,))
 
     def named_in(text, folder):
         """Files of the repository that a text mentions, looked up from a folder and from the root."""
         for word in set(FILE_NAME.findall(text)):
-            for start in (folder, ''):
-                path = posixpath.normpath(posixpath.join(start, word))
+            # "$RUNNER_TEMP/factory/scripts/x.sh" is a clone of the repository somewhere else.
+            inside = ['/'.join(word.split('/')[i:]) for i in range(1, word.count('/'))] if word.startswith(('/', '$')) else []
+            for path in [posixpath.normpath(posixpath.join(start, word)) for start in (folder, '')] + inside:
                 if path in tree and not W.WORKFLOW.match(path):
                     yield path
                     break
@@ -283,15 +290,16 @@ def _run_by_workflows(git_dir, commit):
         for jid, job in W.jobs(wf).items():
             if not isinstance(job, dict):
                 continue
+            may_write = W.holds_power(wf, job)
             check, secrets, who = W.is_check(wf), reads_named_secret(wf, job), f'{wf_path}#{jid}'
             for step in W.steps(job):
                 folder = working_directory(step, job, wf)
                 text = W.dump({k: step.get(k) for k in ('run', 'with', 'env')}) + W.dump(wf.get('env') or {})
                 for path in named_in(text, folder):
-                    add(path, check, secrets, who)
+                    add(path, check, secrets, who, may_write)
                     if path.endswith(SCRIPT):   # one level deep: what the script itself names
                         for inner in named_in(text_of(path), posixpath.dirname(path)):
-                            add(inner, check, secrets, who)
+                            add(inner, check, secrets, who, may_write)
                 if re.search(r'\bnpm (test|run|ci)\b|\bnpx\b', str(step.get('run') or '')):
                     package = next((p for p in named_in('package.json', folder)), None)
                     if package:
@@ -314,9 +322,10 @@ def run_by_workflows(repo, *revs):
 def package_facts(path, old_text, new_text, runners):
     old, new = (json.loads(t) if t else {} for t in (old_text, new_text))
     out = [fact('dependency.added', path, name) for name in W.new_dependencies(old_text, new_text)]
+    out += [fact('dependency.added', path, f'{name} from another source') for name in W.moved_dependencies(old_text, new_text)]
     check, secrets, who = runners.get(path + '#scripts', (False, False, ()))
     before, after = old.get('scripts') or {}, new.get('scripts') or {}
-    changed = sorted(k for k in before if before[k] != after.get(k))
+    changed = sorted(k for k in before if before[k] != after.get(k)) + sorted(k for k in after if k not in before and RUNS_BY_ITSELF.match(k))
     if who and changed:
         out.append(fact('automation.code-changed', path, 'scripts changed: ' + ', '.join(changed), check, secrets))
     return out

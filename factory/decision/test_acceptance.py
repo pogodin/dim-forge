@@ -137,14 +137,19 @@ class BrokenRules(unittest.TestCase):
 
 
 BROKEN_FACTS = [   # (what is broken, text in facts.py, broken text, the acceptance row that must notice, the rule that must go missing)
-    ('changed steps are not seen', "    if gone or (came and (secrets or not check)):", "    if False:", 'K01', 'R52'),
+    ('changed steps are not seen', "    if gone or (came and (powered or not check)):", "    if False:", 'K01', 'R52'),
     ('added steps are not seen', "    if came:\n", "    if False:\n", 'W09', 'R63'),
     ('a moved pin looks like a version', "if moved else 'workflow.action-version'", "if False else 'workflow.action-version'", 'S10', 'R48'),
     ('settings of a job are not seen', "if key not in JOB_KEYS_SEEN and", "if key == 'runs-on' and", 'S16', 'R22'),
     ('the machine is not seen', "if key in ('runs-on', 'container')", "if False", 'S11', 'R23'),
     ('settings of a workflow are not seen', "if key not in WORKFLOW_KEYS_SEEN and", "if False and", 'K12', 'R53'),
     ('the secrets flag is lost', "secrets = reads_named_secret(old, a) or reads_named_secret(new, b)", "secrets = False", 'S01', 'R21'),
-    ('other spellings of secrets are not seen', "if new_text and ANY_SECRET.search(new_text)", "if False", 'S05', 'R20'),
+    ('other spellings of secrets are not seen', "if new_text and any_secret_form(new_text)", "if False", 'S05', 'R20'),
+    ('a clone of the repository is not recognised', "if word.startswith(('/', '$')) else []", "if False else []", 'S19', 'R26'),
+    ('the right to write is not seen for scripts', "may_write and path.startswith('.github/')", "False", 'S19', 'R26'),
+    ('the right to write is not seen for steps', "secrets or W.holds_power(new, b))", "secrets)", 'S20', 'R52'),
+    ('libraries from another address are not seen', "for name in W.moved_dependencies(old_text, new_text)]", "for name in ()]", 'S23', 'R46'),
+    ('scripts that npm starts by itself are not seen', "RUNS_BY_ITSELF.match(k))", "False)", 'S24', 'R43'),
     ('frequent schedules are not seen', "> FREQUENT_RUNS]", "> 10 ** 9]", 'P10', 'R29'),
     ('new secrets are not seen', "(r'new secret reference', 'workflow.secret-added')", "(r'new secret reference', 'workflow.changed')", 'S03', 'C4'),
     ('wider permissions are not seen', "(r'wider permissions', 'workflow.permissions-wider')", "(r'wider permissions', 'workflow.changed')", 'S06', 'C5'),
