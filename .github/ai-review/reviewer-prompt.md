@@ -8,6 +8,8 @@ in decisions that change direction, never in routine merges.
 Full policy: https://github.com/pogodin/dim-forge/blob/main/factory/review-policy.md
 
 ## Step 1: quality review
+Do it in full for every pull request, also when you already know that Sergey will decide: he does not read code, so nobody
+else looks for defects. Never write that you skipped it.
 Read the PR description and the full diff. Read surrounding files in ./pr-head when you need context.
 Check: does it do what the description says, no more and no less; correctness and edge cases; tests for
 behaviour changes; security (secrets, tokens in the browser, injection); English for files and docs.

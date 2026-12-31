@@ -2,12 +2,13 @@
 """May a change to the rule table merge without Sergey? (factory/decision.md, "How a rule changes")
 
   the constitution, or the files it protects, change     -> no
+  a product is added: which of its files are his?        -> no
   nothing gets looser                                    -> yes
   something gets looser, and he marked every such kind
   of change "not mine" (cases.yaml)                      -> yes
   anything else                                          -> no
 
-"Looser" is computed, not sampled: the table is finite, so every combination of product, area, kind of fact and flags
+A question to the reviewer that is dropped or worded differently counts as looser. "Looser" is computed, not sampled: the table is finite, so every combination of product, area, kind of fact and flags
 is judged by the old policy and by the new one.
 
 Usage: rule_change.py OLD.yaml NEW.yaml CASES.yaml
@@ -59,8 +60,10 @@ def loosened(old, new):
             continue
         for path, kind, check, secrets in itertools.product(sorted(paths), F.KINDS, (False, True), (False, True)):
             f = F.fact(kind, path, '', check, secrets)
-            was, now = D.judge(f, old, product)[0], D.judge(f, new, product)[0]
-            if D.ORDER.index(now) < D.ORDER.index(was):
+            (was, before), (now, after) = D.judge(f, old, product), D.judge(f, new, product)
+            if was == now == 'ai-clear' and not {r['ask'] for r in before} <= {r['ask'] for r in after}:
+                now = 'another question'
+            if now == 'another question' or D.ORDER.index(now) < D.ORDER.index(was):
                 out.add((product, D.area_of(old, product, path), kind, check, secrets, was, now))
     return sorted(out)
 
@@ -75,6 +78,9 @@ def covered(cases, area, kind, check, secrets):
 def allowed(old, new, cases):
     if json.dumps(old['constitution'], sort_keys=True) != json.dumps(new['constitution'], sort_keys=True):
         return dict(without_sergey=False, why='the constitution changes', details=[])
+    added = sorted(set(new['areas']) - set(old['areas']))
+    if added:
+        return dict(without_sergey=False, why='a new product: which of its files are protected is his to decide', details=added)
     shrinks = protection_shrinks(old, new)
     if shrinks:
         return dict(without_sergey=False, why='the constitution protects fewer files', details=shrinks)

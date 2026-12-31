@@ -38,6 +38,8 @@ When unsure: a fact without a rule, a file that cannot be read and an error in t
 | Nothing gets looser | Yes, with a line in the digest |
 | Something gets looser, and Sergey marked each such kind of change "not mine" | Yes, with a line in the digest |
 | Something gets looser without his mark | No |
+| A question to the reviewer is dropped or worded differently | No |
+| A product is added | No: which of its files are protected is his |
 | The constitution changes, or protects fewer files | No |
 
 His marks are read from `main`, or from the pull request itself when they carry his signature. So one pull request can bring the mark and the rule it allows, and nobody can write a mark for him.

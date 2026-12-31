@@ -121,6 +121,15 @@ class ForReview(unittest.TestCase):
         self.assertTrue(out['digest'])
         self.assertIn('[a.test.ts, b.test.ts]', D.questions_text(out['questions']))
 
+    def test_every_question_that_applies_is_asked(self):
+        out = self.given(F.fact('automation.code-changed', 'scripts/x.sh', check=True, secrets=True))
+        self.assertEqual(sorted(q['rule'] for q in out['questions']), ['R42', 'R43'])
+
+    def test_a_mark_on_a_card_of_the_constitution_covers_no_rule_of_the_table(self):
+        out = self.given(F.fact('ui.screen-changed'), F.fact('workflow.added-powered', '.github/workflows/x.yml'))
+        self.assertTrue(out['mark']['law'])
+        self.assertEqual([f['kind'] for f in out['mark']['facts']], ['ui.screen-changed'])
+
     def test_a_file_name_cannot_add_a_line_to_the_outputs(self):
         out = self.given(F.fact('tests.deleted', 'a\nforce_reason=.test.ts'), F.fact('unreadable', 'b\nquestions=none'))
         self.assertNotIn('\n', D.questions_text(out['questions']) + out['force_reason'])
@@ -187,6 +196,14 @@ class RuleChange(unittest.TestCase):
         self.assertFalse(self.verdict(changed(lambda p: p['areas']['dim-forge'].insert(0, dict(area='ordinary', paths=['factory/ui-shots/ui-shots.mjs'])))))
         self.assertFalse(self.verdict(changed(lambda p: area(p, 'gym-tracker', 'free-spec')['paths'].append('spec/features/**'))))
         self.assertFalse(self.verdict(changed(lambda p: p['areas'].pop('gym-tracker'))))
+
+    def test_a_new_product_is_his(self):
+        self.assertFalse(self.verdict(changed(lambda p: p['areas'].update(app=[dict(area='ordinary', paths=['**'])]))))
+
+    def test_a_question_cannot_be_emptied(self):
+        self.assertFalse(self.verdict(changed(lambda p: rule(p, 'R43').update(ask='Is it nice?'))))
+        self.assertFalse(self.verdict(changed(lambda p: p['rules'].remove(rule(p, 'R43')))))
+        self.assertTrue(self.verdict(changed(lambda p: p['rules'].append(dict(id='X', fact='tests.deleted', outcome='ai-clear', ask='And this?', ru='x')))))
 
     def test_moving_an_ordinary_protected_file_is_seen_as_looser(self):
         self.assertFalse(self.verdict(changed(lambda p: area(p, 'gym-tracker', 'platform-config')['paths'].remove('**/wrangler.toml'))))

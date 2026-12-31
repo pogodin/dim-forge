@@ -45,26 +45,27 @@ def matches(row, fact, area):
 
 
 def judge(fact, policy, product):
-    """(outcome, the line that set it)"""
+    """(outcome, the lines that set it): one line, or every question that applies."""
     area = area_of(policy, product, fact['path'])
     law = policy['constitution']
     for line in law['always_owner']:
         by_area_only = 'fact' not in line
         if matches(line, fact, area) and not (by_area_only and fact['kind'] in law['version_bumps']):
-            return 'owner', line
+            return 'owner', [line]
     hits = [r for r in policy['rules'] if matches(r, fact, area)]
     if not hits:
-        return 'owner', NO_RULE
-    best = max(hits, key=lambda r: ORDER.index(r['outcome']))
-    return best['outcome'], best
+        return 'owner', [NO_RULE]
+    outcome = max((r['outcome'] for r in hits), key=ORDER.index)
+    lines = [r for r in hits if r['outcome'] == outcome]
+    return outcome, lines if outcome == 'ai-clear' else lines[:1]
 
 
 def decide(facts, policy, product):
     reasons = []
     for f in facts:
-        outcome, line = judge(f, policy, product)
-        reasons.append(dict(rule=line['id'], outcome=outcome, ask=line.get('ask', ''), ru=line.get('ru', ''),
-                            area=area_of(policy, product, f['path']), **f))
+        outcome, lines = judge(f, policy, product)
+        reasons += [dict(rule=line['id'], outcome=outcome, ask=line.get('ask', ''), ru=line.get('ru', ''),
+                         area=area_of(policy, product, f['path']), **f) for line in lines]
     outcome = max((r['outcome'] for r in reasons), key=ORDER.index, default='silent')
     return dict(outcome=outcome,
                 reasons=[r for r in reasons if r['outcome'] == outcome and outcome != 'silent'],
@@ -82,9 +83,12 @@ def plain(text, limit=200):
 
 
 def mark(rows):
-    """What Sergey would say with "not mine" about these reasons. The dashboard signs exactly these facts."""
+    """What Sergey would say with "not mine" about these reasons. The dashboard signs exactly these facts.
+    When the constitution is among the reasons, the mark is only kept as an example, so it covers nothing of the table."""
+    law = [r for r in rows if r['rule'].startswith('C')]
+    rows = law or rows
     facts = unique((r['kind'], r['area'], r['check'], r['secrets']) for r in rows)
-    return dict(law=any(r['rule'].startswith('C') for r in rows), ru=unique(r['ru'] for r in rows if r['ru']),
+    return dict(law=bool(law), ru=unique(r['ru'] for r in rows if r['ru']),
                 facts=[dict(kind=k, area=a, check=c, secrets=s) for k, a, c, s in facts])
 
 
