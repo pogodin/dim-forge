@@ -39,6 +39,7 @@ Decision: [0004](../decisions/0004-autonomous-merge.md) · Policy: [review-polic
 4. **A failed reviewer step must still report.** Without `if: always()` on the verdict step, the PR status stays "AI review in progress" forever and the author agent waits.
 5. **Merging with `GITHUB_TOKEN` has two limits.** It may not be able to merge a PR that changes `.github/workflows/*` ("refusing to allow a GitHub App to create or update workflow ... without `workflows` permission", seen on gym-tracker#26, although gym-tracker#122 went through on 2026-12-24), and its merges don't fire `push` workflows (e.g. dashboard deploy, APK build). Fix: set `FACTORY_MERGE_TOKEN`, a fine-grained personal token with Contents, Pull requests, Issues, Actions and **Workflows** read/write. It is required: without it the reviewer stops.
 6. **One GitHub account for agents and Sergey.** GitHub can't tell who added a label, and Sergey can't "Approve" PRs his own account opened. Approvals are therefore signed by the dashboard (HMAC with `DECISION_SIGNING_KEY`, which agents don't have) and verified by the workflow. A separate bot account would remove this workaround.
+   Since 2026-12-31 the reviewer has an identity of its own, the GitHub App `dim-forge-reviewer` ([review policy](../../factory/review-policy.md#the-reviewers-own-identity)).
 7. **Agents can't set or read secrets** and can't see some repo settings. Put every secret in one list ([factory-secrets.md](../../ops/factory-secrets.md)) and ask once, with a diagram of what each key is for, before asking.
 8. **Tokens: grant with headroom.** Sergey prefers one fine-grained token with the permissions we'll soon need (Contents, Issues, Pull requests, Actions) over recreating narrow tokens.
 9. **Branch protection and auto-merge are not available for private repos on GitHub Free**, so the workflow merges by API instead of relying on GitHub's auto-merge. It passes the reviewed commit SHA, so a later push can't slip in.
@@ -47,11 +48,18 @@ Decision: [0004](../decisions/0004-autonomous-merge.md) · Policy: [review-polic
 
 1. Add the calling `.github/workflows/ai-review.yml`, `.github/ai-review/trust-core.txt` and `.github/ai-review/reviewer-notes.md`: [review policy, Setup](../../factory/review-policy.md#setup-once-per-repo), points 4 and 5. Do the same for `conflicts.yml` and `ui-shots-refresh.yml`. Nothing is copied.
 2. Labels: `factory/scripts/sync-labels.sh owner/repo`.
-3. Secrets: `CLAUDE_CODE_OAUTH_TOKEN` (the reviewer passes only this one: when `ANTHROPIC_API_KEY` is also passed, Claude Code uses the API key instead), `DECISION_SIGNING_KEY` (same value everywhere), `FACTORY_MERGE_TOKEN` (with Workflows permission). The calling `ai-review.yml` names all three. The values of the last two go into the environment `factory`, limited to `main` ([factory-secrets.md](../../ops/factory-secrets.md)).
+3. Secrets: `CLAUDE_CODE_OAUTH_TOKEN` (the reviewer passes only this one: when `ANTHROPIC_API_KEY` is also passed, Claude Code uses the API key instead), `DECISION_SIGNING_KEY` (same value everywhere), `FACTORY_MERGE_TOKEN` (with Workflows permission), `FACTORY_REVIEWER_KEY` (the reviewer's app). The calling `ai-review.yml` names all four. The values of the last three go into the environment `factory`, limited to `main` ([factory-secrets.md](../../ops/factory-secrets.md)).
 4. Public repo: the Actions policy from pitfall 3.
 5. Repo settings: squash-only merges, "Automatically delete head branches".
 6. Merge the setup PR by hand, then open a docs-only PR and watch it auto-merge.
 7. Add the repo to `REPOS` in the dashboard functions if its decisions should show there.
+8. The reviewer's app: point 7 of [Setup](../../factory/review-policy.md#setup-once-per-repo). Import its ruleset last, after a pull request has shown `factory-verdict`: with the ruleset on and the key missing, nothing merges.
+
+What the owner needs for step 8, found out on 2026-12-31 (about 15 minutes for two repositories):
+- `github.com/settings/apps/new?name=...&public=false&webhook_active=false&statuses=write` opens the app's form already filled in.
+- On a Mac, `pbcopy < ~/Downloads/<app>*.pem` copies the key without opening the file. The same key goes into every repository; then delete the file.
+- Name every button in the instructions, down to the last "Install", "Add secret" and "Create", with a direct link for each repository.
+- A review that is already running does not see a key added meanwhile. Start a new one.
 
 10. **A PR that waits for Sergey can go stale.** If `main` moves while an escalated PR waits, the merge after approval fails on a conflict. The author must merge `main` in, and the push resets the approval, so Sergey approves twice (seen on dim-forge#21). Keep escalated PRs small and fast, and avoid parallel edits to the same files.
 11. **A failed merge after approval used to be a dead end.** gym-tracker#26 changed `.github/workflows/`, which `GITHUB_TOKEN` cannot merge. The status was already "Approved by Sergey", so a re-run refused it as "not an escalation" and the dashboard still showed the card as approved with no buttons. Fix: a failed merge or failed checks now set a failure status and remove `decision:approved`; the dashboard shows the buttons again, and a second Approve retries the merge if the dashboard signature for that commit is valid. `FACTORY_MERGE_TOKEN` (with Workflows permission) removes the cause.

@@ -43,7 +43,7 @@ Every day the check compares each product with the practices that apply to it:
 | declared | The product file names the place that implements it, and the text is still there. This does not prove that it works well |
 | missing | Listed in one issue per product, labelled `problem` and `problem:factory-gap`, updated in place and closed when nothing is missing |
 
-A new product starts with a file here. What the first check lists is its first work. For the lock on `main`, Sergey imports [`protect-main-ruleset.json`](../ops/github/protect-main-ruleset.json) in the repository's settings; adjust the required checks to the product's CI first.
+A new product starts with a file here. What the first check lists is its first work. For the lock on `main`, Sergey imports [`protect-main-ruleset.json`](../ops/github/protect-main-ruleset.json) in the repository's settings; adjust the required checks to the product's CI first. The second ruleset, for the reviewer's own verdict, comes last: [setup](review-policy.md#setup-once-per-repo), point 7.
 
 The practices are summed up for daily work in the skill [working-with-code](../.claude/skills/working-with-code/SKILL.md). Before outside users come, a product also passes [before-first-users.md](before-first-users.md).
 
