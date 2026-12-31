@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "pr": 177,
+  "sha": "353502a87d154442018192db7b4314e0c28f26c6",
+  "unchanged": 16,
+  "screens": [
+    {
+      "name": "decision-not-mine-phone",
+      "title": "Decision card with \"not mine\", phone",
+      "share": 0.12684,
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.7519,
+          "w": 1,
+          "h": 0.2481
+        }
+      ],
+      "before": {
+        "file": "decision-not-mine-phone-before.png",
+        "width": 362,
+        "height": 978
+      },
+      "after": {
+        "file": "decision-not-mine-phone-after.png",
+        "width": 362,
+        "height": 1068
+      }
+    },
+    {
+      "name": "decision-not-mine-law",
+      "title": "Decision card with \"not mine\", from the constitution",
+      "share": 0.08614,
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.7845,
+          "w": 1,
+          "h": 0.2155
+        },
+        {
+          "x": 0.875,
+          "y": 0.8657,
+          "w": 0.1091,
+          "h": 0.033
+        }
+      ],
+      "before": {
+        "file": "decision-not-mine-law-before.png",
+        "width": 1192,
+        "height": 739
+      },
+      "after": {
+        "file": "decision-not-mine-law-after.png",
+        "width": 1192,
+        "height": 789
+      }
+    },
+    {
+      "name": "decision-not-mine",
+      "title": "Decision card with \"not mine\"",
+      "share": 0.08357,
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.7845,
+          "w": 1,
+          "h": 0.2155
+        },
+        {
+          "x": 0.875,
+          "y": 0.7947,
+          "w": 0.1091,
+          "h": 0.0431
+        },
+        {
+          "x": 0.875,
+          "y": 0.8657,
+          "w": 0.1091,
+          "h": 0.033
+        }
+      ],
+      "before": {
+        "file": "decision-not-mine-before.png",
+        "width": 1192,
+        "height": 739
+      },
+      "after": {
+        "file": "decision-not-mine-after.png",
+        "width": 1192,
+        "height": 789
+      }
+    }
+  ]
+}
