@@ -37,7 +37,7 @@ The architect gives three parts with fixed anchors ([prompt](scout/architect-pro
 | Piece | Where |
 |---|---|
 | Products, competitors, places to look | [`scout/products.json`](scout/products.json): a new product is a new entry |
-| Schedule and steps | `scout.yml` in the private [dim-forge-notes](https://github.com/pogodin/dim-forge-notes), because its logs contain the proposals: the 1st of the month, or by hand |
+| Schedule and steps | `scout.yml` in the private [dim-forge-notes](https://github.com/pogodin/dim-forge-notes), because its logs contain the proposals: the 1st of the month, 06:47 UTC, or by hand |
 | Inputs: brief, store reviews, known ideas | [`scout/collect.py`](scout/collect.py) |
 | Researcher and architect | [`scout/researcher-prompt.md`](scout/researcher-prompt.md), [`scout/architect-prompt.md`](scout/architect-prompt.md) |
 | Scoring and publishing | [`scout/publish.py`](scout/publish.py) |
