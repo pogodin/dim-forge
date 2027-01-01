@@ -28,6 +28,11 @@ RULES = {"outcome": "silent", "force_reason": "", "mark": None, "reviewer_mark":
          "digest": False, "rules_changed": False}
 
 
+# A card has every field of Sergey's template, in both languages.
+DECISION = {f + lang: "1. one" if f == "alternatives" else "t" for lang in ("", "_ru")
+            for f in ("title", "problem", "solution", "benefits", "tradeoffs", "alternatives", "recommendation")}
+
+
 def question(rule):
     return {"rule": rule, "ask": f"Is {rule} fine?", "paths": ["a"], "mark": not_mine(rule)}
 
@@ -165,7 +170,7 @@ class ActSh(unittest.TestCase):
         self.decided = self.tmp / "decision.json"
         if rules != "missing":
             self.decided.write_text(json.dumps({**RULES, **(rules or {})}))
-        result = {"verdict": verdict, "summary": "ok", "findings": [], "missing_pictures": False, "decision": {"title": "t", "mark": "from the reviewer"},
+        result = {"verdict": verdict, "summary": "ok", "findings": [], "missing_pictures": False, "decision": {**DECISION, "mark": "from the reviewer"},
                   "answers": [{"rule": k, "answer": a, "why": "read it"} for k, a in (answers or [])]}
         r = subprocess.run(["bash", str(ACT), mode], capture_output=True, text=True, timeout=timeout, env={
             **os.environ, "PATH": f"{self.tmp / 'bin'}:{os.environ['PATH']}", "STATE": str(self.state), "GH_TOKEN": "t",
@@ -225,6 +230,16 @@ class ActSh(unittest.TestCase):
         self.act("review", verdict="changes", rules={"questions": [question("R43")]})
         self.assertNotIn("needs-decision", self.s["labels"])
         self.assertIn("changes requested", self.s["comments"][-1])
+
+    def test_no_card_without_every_field_of_the_template(self):
+        # gym-tracker#157: a rule forced the card, the reviewer approved and left the decision out.
+        bare = json.dumps({"verdict": "approve", "summary": "ok", "findings": [], "missing_pictures": False, "answers": []})
+        no_alternatives = json.dumps({"verdict": "escalate", "summary": "ok", "findings": [], "missing_pictures": False, "answers": [],
+                                      "decision": {**DECISION, "alternatives_ru": ""}})
+        for result, lacks in ((bare, "title, title_ru, problem"), (no_alternatives, "lacks: alternatives_ru.")):
+            self.setUp()
+            self.assertEqual(self.act("review", rules={"force_reason": "R24 x: a file"}, RESULT=result), 1, self.log)
+            self.assert_back_to_author("No card yet", lacks)
 
     def test_a_card_of_the_reviewer_carries_its_own_mark(self):
         self.act("review", verdict="escalate")

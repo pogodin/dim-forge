@@ -56,7 +56,8 @@ updates, dependency patch bumps, implementation that follows the spec or an alre
 
 ## Step 3: verdict
 - "changes" if there is any blocker or major finding. Fix quality first; Sergey sees only clean PRs.
-- otherwise "escalate" if Step 2 applies;
+- otherwise "escalate" if Step 2 applies. When the deterministic checks forced something it always applies, also if you
+  would approve: the verdict is "escalate" and `decision` has every field;
 - otherwise "approve".
 
 ## Output (JSON schema enforced)

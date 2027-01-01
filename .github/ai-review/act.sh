@@ -400,6 +400,14 @@ case "$verdict" in
       echo "Sergey already approved this change; applying his approval."
       apply_approval
     fi
+    # He decides from the card alone: without every field of his template there is no card (gym-tracker#157).
+    lacks=$(RESULT="$RESULT" bash "$(dirname "$0")/card.sh" fields)
+    if [ -n "$lacks" ]; then
+      label_rm "needs-decision"
+      WHY="the card for Sergey lacks: ${lacks// /, }"
+      back_to_author "No card yet" "The reviewer was asked twice. Author agent: give the problem, the solution, the benefits, the trade-offs and the alternatives in the description, then re-run this \`review\` job."
+      exit 1
+    fi
     # A card is worth his time only if his approval can lead to a merge (Sergey, 2026-12-22).
     status pending "$WAITING_CARD"
     if conflicts || ! wait_for_ci 45; then
