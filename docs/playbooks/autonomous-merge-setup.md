@@ -6,24 +6,24 @@ Decision: [0004](../decisions/0004-autonomous-merge.md) · Policy: [review-polic
 
 ## Result
 
-- Author agent opens a PR → a separate Claude session in GitHub Actions reviews it → **approve** merges it automatically after CI, **changes** sends it back to the author, **escalate** puts a "Было / Стало / Зачем / Trade-offs / Альтернативы" card on the dashboard for the developer.
+- Author agent opens a PR → a separate Claude session in GitHub Actions reviews it → **approve** merges it automatically after CI, **changes** sends it back to the author, **escalate** puts a "Было / Стало / Зачем / Trade-offs / Альтернативы" card on the dashboard for the owner.
 - First fully automatic merges: dim-forge#7 (05:51 UTC) and gym-tracker#11 (06:01 UTC) on 2026-12-21: verdict approve, merged by the workflow, nobody touched GitHub.
-- The developer's effort: ~30 minutes in total, mostly secrets and repo settings, plus 6 manual merges of the setup PRs themselves.
+- The owner's effort: ~30 minutes in total, mostly secrets and repo settings, plus 6 manual merges of the setup PRs themselves.
 
 ## Timeline
 
 | When (UTC) | What happened |
 |---|---|
-| 12-20 18:50 | The developer: "all PRs should merge without me; I only approve direction changes, shown as before/after, ideally on a dashboard". |
-| 12-20 19:00 | Built `ai-review.yml` + `act.sh` + reviewer prompt in both repos (dim-forge#6, gym-tracker#6). The developer asked to rename "Риски" to "Trade-offs" (risks live inside trade-offs). |
-| 12-20 23:29 | The developer merged both by hand (the reviewer cannot review its own introduction). |
+| 12-20 18:50 | The owner: "all PRs should merge without me; I only approve direction changes, shown as before/after, ideally on a dashboard". |
+| 12-20 19:00 | Built `ai-review.yml` + `act.sh` + reviewer prompt in both repos (dim-forge#6, gym-tracker#6). The owner asked to rename "Риски" to "Trade-offs" (risks live inside trade-offs). |
+| 12-20 23:29 | The owner merged both by hand (the reviewer cannot review its own introduction). |
 | 12-20 23:30 | First runs failed: secret `CLAUDE_CODE_OAUTH_TOKEN` missing. Status hung on "in progress" because the verdict step was skipped after the failure. |
 | 12-20 23:45 | Dashboard decision cards + signed approvals (dim-forge#8, gym-tracker#8); verdict step now runs `if: always()` so failures show as `error`. |
-| 12-21 05:40 | The developer added the token to both repos. Runs still failed: **"Invalid OIDC token"**. |
+| 12-21 05:40 | The owner added the token to both repos. Runs still failed: **"Invalid OIDC token"**. |
 | 12-21 05:45 | Fix: pass `github_token` to claude-code-action. Proved on the branch with a temporary `pull_request` self-test, then merged by hand (dim-forge#9, gym-tracker#10). |
 | 12-21 05:45 | gym-tracker runs ended in **startup_failure** (0 jobs). "Allow all actions" did not help. Cause: GitHub blocks `pull_request_target` in public repos by default since 2026-12-02. |
 | 12-21 05:51 | dim-forge#7 (agent's status update) reviewed and auto-merged: first live success. |
-| 12-21 06:00 | The developer created an Actions policy allowing `pull_request_target` for `ai-review.yml`. Next PR (gym-tracker#11) reviewed and auto-merged. |
+| 12-21 06:00 | The owner created an Actions policy allowing `pull_request_target` for `ai-review.yml`. Next PR (gym-tracker#11) reviewed and auto-merged. |
 
 ## Pitfalls and fixes
 
@@ -38,10 +38,10 @@ Decision: [0004](../decisions/0004-autonomous-merge.md) · Policy: [review-polic
    Diagnosis trick: a `pull_request` copy of the same file started fine, which isolated the event type as the cause.
 4. **A failed reviewer step must still report.** Without `if: always()` on the verdict step, the PR status stays "AI review in progress" forever and the author agent waits.
 5. **Merging with `GITHUB_TOKEN` has two limits.** It may not be able to merge a PR that changes `.github/workflows/*` ("refusing to allow a GitHub App to create or update workflow ... without `workflows` permission", seen on gym-tracker#26, although gym-tracker#122 went through on 2026-12-24), and its merges don't fire `push` workflows (e.g. dashboard deploy, APK build). Fix: set `FACTORY_MERGE_TOKEN`, a fine-grained personal token with Contents, Pull requests, Issues, Actions and **Workflows** read/write. It is required: without it the reviewer stops.
-6. **One GitHub account for agents and the developer.** GitHub can't tell who added a label, and the developer can't "Approve" PRs their own account opened. Approvals are therefore signed by the dashboard (HMAC with `DECISION_SIGNING_KEY`, which agents don't have) and verified by the workflow. A separate bot account would remove this workaround.
+6. **One GitHub account for agents and the owner.** GitHub can't tell who added a label, and the owner can't "Approve" PRs their own account opened. Approvals are therefore signed by the dashboard (HMAC with `DECISION_SIGNING_KEY`, which agents don't have) and verified by the workflow. A separate bot account would remove this workaround.
    Since 2026-12-31 the reviewer has an identity of its own, the GitHub App `dim-forge-reviewer` ([review policy](../../factory/review-policy.md#the-reviewers-own-identity)).
 7. **Agents can't set or read secrets** and can't see some repo settings. Put every secret in one list ([factory-secrets.md](../../ops/factory-secrets.md)) and ask once, with a diagram of what each key is for, before asking.
-8. **Tokens: grant with headroom.** The developer prefers one fine-grained token with the permissions we'll soon need (Contents, Issues, Pull requests, Actions) over recreating narrow tokens.
+8. **Tokens: grant with headroom.** The owner prefers one fine-grained token with the permissions we'll soon need (Contents, Issues, Pull requests, Actions) over recreating narrow tokens.
 9. **Branch protection and auto-merge are not available for private repos on GitHub Free**, so the workflow merges by API instead of relying on GitHub's auto-merge. It passes the reviewed commit SHA, so a later push can't slip in.
 
 ## Checklist for a new repo
@@ -61,8 +61,8 @@ What the owner needs for step 8, found out on 2026-12-31 (about 15 minutes for t
 - Name every button in the instructions, down to the last "Install", "Add secret" and "Create", with a direct link for each repository.
 - A review that is already running does not see a key added meanwhile. Start a new one.
 
-10. **A PR that waits for the developer can go stale.** If `main` moves while an escalated PR waits, the merge after approval fails on a conflict. The author must merge `main` in, and the push resets the approval, so the developer approves twice (seen on dim-forge#21). Keep escalated PRs small and fast, and avoid parallel edits to the same files.
-11. **A failed merge after approval used to be a dead end.** gym-tracker#26 changed `.github/workflows/`, which `GITHUB_TOKEN` cannot merge. The status was already "Approved by Sergey", so a re-run refused it as "not an escalation" and the dashboard still showed the card as approved with no buttons. Fix: a failed merge or failed checks now set a failure status and remove `decision:approved`; the dashboard shows the buttons again, and a second Approve retries the merge if the dashboard signature for that commit is valid. `FACTORY_MERGE_TOKEN` (with Workflows permission) removes the cause.
+10. **A PR that waits for the owner can go stale.** If `main` moves while an escalated PR waits, the merge after approval fails on a conflict. The author must merge `main` in, and the push resets the approval, so the owner approves twice (seen on dim-forge#21). Keep escalated PRs small and fast, and avoid parallel edits to the same files.
+11. **A failed merge after approval used to be a dead end.** gym-tracker#26 changed `.github/workflows/`, which `GITHUB_TOKEN` cannot merge. The status was already "Approved by the owner", so a re-run refused it as "not an escalation" and the dashboard still showed the card as approved with no buttons. Fix: a failed merge or failed checks now set a failure status and remove `decision:approved`; the dashboard shows the buttons again, and a second Approve retries the merge if the dashboard signature for that commit is valid. `FACTORY_MERGE_TOKEN` (with Workflows permission) removes the cause.
 12. **AI steps work by hand and fail on schedule.** A scheduled run belongs to `github-actions[bot]`, and claude-code-action answers "Workflow initiated by non-human actor". Name that one bot in `allowed_bots`. Never use `*` in a public repository. When testing a scheduled workflow, a manual run proves nothing about this.
 13. **Superseded check runs blocked approved merges.** When a workflow runs again for the same commit (spec-sync re-runs after a PR description edit), GitHub keeps the old failed check run next to the new green one. `wait_for_ci` counted both, so a valid approval was refused with "Checks failed: check" (gym-tracker#50). Fix: for Actions, only the latest workflow run per workflow counts (matched via its check suite). Grouping by check name alone is wrong, because `ci` and `spec-sync` both name their job `check`.
 14. **Dependabot PRs are refused by claude-code-action** unless the step sets `allowed_bots: 'dependabot[bot]'` ("Workflow initiated by non-human actor"). Secrets were not the problem: `pull_request_target` runs from main get Actions secrets.

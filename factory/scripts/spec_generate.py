@@ -43,8 +43,8 @@ def pipeline_diagram() -> str:
 
 
 LEVELS = {
-    "owner": "the developer decides (a card, the work waits)",
-    "report": "The agent decides and tells the developer in the digest",
+    "owner": "the owner decides (a card, the work waits)",
+    "report": "The agent decides and tells the owner in the digest",
     "silent": "The agent decides, nothing is reported",
 }
 

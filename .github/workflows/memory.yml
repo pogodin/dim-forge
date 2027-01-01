@@ -1,7 +1,7 @@
 name: memory
 # Factory memory (factory/memory.md). No AI, and product code is only read.
-#  - Daily: compares every product with the practices the developer accepted; one issue per product with what is missing.
-#  - Fridays: asks the developer which lessons from products should become factory rules.
+#  - Daily: compares every product with the practices the owner accepted; one issue per product with what is missing.
+#  - Fridays: asks the owner which lessons from products should become factory rules.
 on:
   schedule:
     - cron: '17 7 * * *'     # daily, an hour before the digest
@@ -49,6 +49,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - name: Ask the developer about waiting lessons
+      - name: Ask the owner about waiting lessons
         run: |
           python3 factory/memory/publish.py lessons $(sed -n 's/^repo: *//p' factory/memory/products/*.yaml)

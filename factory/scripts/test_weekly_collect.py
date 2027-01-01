@@ -38,7 +38,7 @@ class Collect(unittest.TestCase):
         facts = self.facts({
             "pulls:closed:": [merged(1), merged(2, open_for=8), merged(3, hours=week + 5), {**merged(4), "merged_at": None}],
             "pulls:open:": [{**merged(5), **pull(5, labels=["needs-decision"])}, merged(6)],
-            "issues:open:status:needs-sergey": [issue(7, ago(900)), issue(8, ago(1), pull_request={})],
+            "issues:open:status:needs-owner": [issue(7, ago(900)), issue(8, ago(1), pull_request={})],
             "issues:open:idea": [issue(9, ago(900))],
             "issues:open:kaizen": [issue(10, ago(900))],
             "issues:all:problem": [
@@ -52,7 +52,7 @@ class Collect(unittest.TestCase):
         })
         self.assertEqual(facts["metrics"], {
             "merged_prs": 2, "merged_by_repo": {"o/a": 2}, "median_hours_open_to_merge": 6, "waiting_for_decision": 1,
-            "waiting_for_sergey": 1, "problems_found": 2, "problems_fixed": 2, "problems_open": 2, "escaped_defects": 1,
+            "waiting_for_owner": 1, "problems_found": 2, "problems_fixed": 2, "problems_open": 2, "escaped_defects": 1,
             "factory_gaps": 0, "defects_by_finder": {"nightly": 1},
             "mutation_score": [{"repo": "o/a", "percent": 78.2, "noticed": 971, "total": 1242, "floor": 75}], "open_ideas": 1, "open_kaizen": 1})
         self.assertEqual(facts["pull_requests_not_read"], [])

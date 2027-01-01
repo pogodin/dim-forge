@@ -16,7 +16,7 @@ if [ -z "$en" ] || [ -z "$ru" ]; then
   en=$(jq -r '
     "- Changes merged: \(.merged | length)" + (if (.merged | length) > 0 then " (" + ([.merged[:3][].title] | join("; ")) + (if (.merged | length) > 3 then " and others" else "" end) + ")" else "" end),
     "- Waiting for a decision: \(.waiting_for_decision | length)",
-    "- Waiting for the owner: \(.waiting_for_sergey | length)",
+    "- Waiting for the owner: \(.waiting_for_owner | length)",
     (.must_read_unanswered // [] | .[] | "- Important to read, not answered yet: \(.title)"),
     "- Problems found: \(.problems_found | length), closed: \(.problems_fixed | length)",
     (.test_keeper // [] | .[] | if .overdue then "- Problem: the weekly check of the tests is overdue, last run \(.last_run // "never" | .[:10])" elif .seen then "- Weekly check of the tests: \(.seen) of \(.total) new breaks noticed" else "- Problem: the weekly check of the tests did not run" end),
@@ -24,7 +24,7 @@ if [ -z "$en" ] || [ -z "$ru" ]; then
   ru=$(jq -r '
     "- Влито изменений: \(.merged | length)",
     "- Ждут вашего решения: \(.waiting_for_decision | length)",
-    "- Ждут вашего участия: \(.waiting_for_sergey | length)",
+    "- Ждут вашего участия: \(.waiting_for_owner | length)",
     (.must_read_unanswered // [] | .[] | "- Важно прочитать, ответа пока нет: \(.title)"),
     "- Проблем найдено: \(.problems_found | length), закрыто: \(.problems_fixed | length)",
     (.test_keeper // [] | .[] | if .overdue then "- Проблема: еженедельная проверка тестов опаздывает, последний запуск: \(.last_run // "не было" | .[:10])" elif .seen then "- Еженедельная проверка тестов: замечено \(.seen) из \(.total) новых поломок" else "- Проблема: еженедельная проверка тестов не сработала" end),

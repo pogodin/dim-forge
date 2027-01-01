@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// Unsent text the developer typed into a card. Kept in localStorage so a refresh, a new commit on the PR,
+// Unsent text the owner typed into a card. Kept in localStorage so a refresh, a new commit on the PR,
 // a reload or a closed tab never loses it (2026-12-21: a long comment was wiped by an auto-refresh).
 const PREFIX = 'dim-forge:draft:';
 

@@ -1,6 +1,6 @@
 # Factory: core concepts
 
-Status: **draft for discussion**. Distils the research into the working model for Factory. Nothing here is final until the developer confirms it.
+Status: **draft for discussion**. Distils the research into the working model for Factory. Nothing here is final until the owner confirms it.
 Last updated: 2026-12-19.
 Sources: [charter](project-charter.md) · [thesis: spec as source of truth](../theses/spec-as-source-of-truth.md) · [research: dark factory landscape](../research/dark-factory-landscape.md) · [research: solo founders](../research/dark-factory-solopreneurs.md) · [research: spec as source of truth](../research/spec-as-source-of-truth.md)
 
@@ -10,7 +10,7 @@ Factory is a **dim factory**: one person directs a small fleet of AI agents. The
 
 ## Concept 1: Dim factory, not dark
 
-**Agreed by the developer (2026-12-19):** the four human gates below.
+**Agreed by the owner (2026-12-19):** the four human gates below.
 
 A fully "dark" factory (no human writes or reads code) is mostly hype for real products: expensive, fragile, and it builds up code nobody understands. The working model at the end of 2026 is **dim**: build and verify run in the dark; a few high-value decisions stay lit.
 
@@ -25,14 +25,14 @@ A step moves from "lit" to "dark" only when its automated check is **cheap, fast
 
 ## Concept 2: The spec is the source of truth
 
-Following the developer's thesis: humans maintain the spec; AI translates spec → code and, to detect drift, code → spec. Code is a **derived artifact** that agents keep updated (full regeneration is not reliable yet).
+Following the owner's thesis: humans maintain the spec; AI translates spec → code and, to detect drift, code → spec. Code is a **derived artifact** that agents keep updated (full regeneration is not reliable yet).
 
 The spec has five layers. Prose explains intent; executable layers carry precision.
 
 | # | Layer | Form | Role | Owner |
 |---|---|---|---|---|
-| 1 | **Intent** | Short prose: problem, users, goals, non-goals | Why | the developer |
-| 2 | **Rules** | Numbered business rules, limits, edge cases (each has an ID) | What, precisely | The developer + agent ("grilling": the agent interviews the developer) |
+| 1 | **Intent** | Short prose: problem, users, goals, non-goals | Why | the owner |
+| 2 | **Rules** | Numbered business rules, limits, edge cases (each has an ID) | What, precisely | The owner + agent ("grilling": the agent interviews the owner) |
 | 3 | **Scenarios** | Given/When/Then or tests-as-data, linked to rule IDs | Acceptance + regression tests | Spec repo; coding agents cannot edit |
 | 4 | **Properties** | "For any…" invariants → property-based tests | Catch what examples miss | Agent drafts, human approves |
 | 5 | **Formal** (optional) | TLA+ / Quint / Lean | Proof for critical cores (payments, auth, concurrency) | Only where risk justifies it |
@@ -95,7 +95,7 @@ The factory improves itself:
 
 ## Open questions
 
-1. ~~Four human gates?~~ **Resolved (the developer, 2026-12-19):** agreed: spec, architecture, acceptance, production release.
+1. ~~Four human gates?~~ **Resolved (the owner, 2026-12-19):** agreed: spec, architecture, acceptance, production release.
 2. Where does the spec live: same repository as the code (in a protected folder) or a separate spec repository?
 3. Which format for scenarios: Gherkin, tests-as-data (YAML/JSON), or plain end-to-end test scripts?
 4. What monthly token budget is acceptable for the gym app pilot?

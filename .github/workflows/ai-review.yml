@@ -5,10 +5,10 @@ name: ai-review
 # session that reviews the PR and returns one verdict:
 #   approve  -> wait for the other checks, then squash-merge. No human involved.
 #   changes  -> comment with findings; the author agent fixes and pushes; review runs again.
-#   escalate -> the change needs the developer (architecture, UI, spec, cost, factory rules).
+#   escalate -> the change needs the owner (architecture, UI, spec, cost, factory rules).
 #               Once the other checks are green, a plain-language "before / after" goes on the PR
 #               and the dashboard.
-#               The developer approves -> label decision:approved -> this workflow merges.
+#               The owner approves -> label decision:approved -> this workflow merges.
 #
 # pull_request_target runs THIS FILE FROM main, never the PR's copy, so a PR cannot
 # weaken its own reviewer. The PR's code is checked out into pr-head/ for reading only;
@@ -18,7 +18,7 @@ name: ai-review
 # .github/workflows/ai-review.yml has the same trigger and only calls this file:
 #   uses: pogodin/dim-forge/.github/workflows/ai-review.yml@main
 # The scripts and the instructions always come from dim-forge's main. A product keeps two files of its own, read from its
-# main: .github/ai-review/reviewer-notes.md (what to look at there) and expected-checks.txt. What goes to the developer is decided by
+# main: .github/ai-review/reviewer-notes.md (what to look at there) and expected-checks.txt. What goes to the owner is decided by
 # factory/decision (its policy.yaml lists the protected files of each product).
 # How to connect a product: factory/review-policy.md, "Setup".
 
@@ -60,7 +60,7 @@ env:
   FACTORY: https://github.com/pogodin/dim-forge
   OWNER_LOGIN: pogodin                    # PRs from this account's branches (and Dependabot's) are handled
   REVIEW_MODEL: claude-sonnet-5-5         # different model from the authors: two opinions, not one
-  MAX_REVIEW_ROUNDS: '3'                  # after this many "changes" rounds, the developer settles it
+  MAX_REVIEW_ROUNDS: '3'                  # after this many "changes" rounds, the owner settles it
 
 jobs:
   review:
@@ -115,9 +115,9 @@ jobs:
       - name: Fetch the pull request's commits
         run: |
           git fetch -q --no-tags origin "+$HEAD_SHA:refs/remotes/pr/head"
-          python3 -c 'import yaml' 2>/dev/null || pip install -q --user pyyaml==6.0.2   # without it every change goes to the developer
+          python3 -c 'import yaml' 2>/dev/null || pip install -q --user pyyaml==6.0.2   # without it every change goes to the owner
 
-      - name: Which answers of the developer in this pull request carry their signature
+      - name: Which answers of the owner in this pull request carry their signature
         # Only here and in "Act on the verdict" does the signing key exist. This script is main's and only reads one file.
         env: { DECISION_SIGNING_KEY: "${{ secrets.DECISION_SIGNING_KEY }}" }
         run: python3 "$RUNNER_TEMP/factory/factory/decision/marks.py" --git-dir . --head refs/remotes/pr/head > "$RUNNER_TEMP/marks.json"
@@ -127,7 +127,7 @@ jobs:
         if: ${{ !cancelled() }}   # also when the pictures failed: then act.sh says so on the pull request
         env: { SCREENS: "${{ steps.shots.outputs.changed }}" }
         run: |
-          # What goes to the developer is decided by what the change does (factory/decision.md), by main's rules, never by PR text.
+          # What goes to the owner is decided by what the change does (factory/decision.md), by main's rules, never by PR text.
           # The PR's commits are only read through git here, never executed.
           labels=$(gh api repos/$REPO/issues/$PR/labels --jq '[.[].name]|join(",")')
           decided="$RUNNER_TEMP/decision.json"
@@ -161,7 +161,7 @@ jobs:
             Get the description with: gh pr view ${{ github.event.pull_request.number }}
             This is review round ${{ steps.pre.outputs.rounds }} (0 = first).
             Before/after pictures of the changed screens, if there are any, are in ./ui-pictures.
-            Screens that look different: ${{ steps.shots.outputs.changed || '0' }}. If not 0, the developer must decide: escalate (or "changes").
+            Screens that look different: ${{ steps.shots.outputs.changed || '0' }}. If not 0, the owner must decide: escalate (or "changes").
             Put one entry in decision.ui_changes for each of: ${{ steps.shots.outputs.screens || 'none' }}
             Deterministic checks say: "${{ steps.pre.outputs.force_reason || 'nothing forced' }}".
             Questions you must answer in `answers`: ${{ steps.pre.outputs.questions || 'none' }}
@@ -234,7 +234,7 @@ jobs:
           allowed_bots: 'dependabot[bot]'
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
-            Pull request #${{ github.event.pull_request.number }} in ${{ github.repository }} goes to the developer for a decision, also if you
+            Pull request #${{ github.event.pull_request.number }} in ${{ github.repository }} goes to the owner for a decision, also if you
             would approve it: that is settled. The rules say: "${{ steps.pre.outputs.force_reason || 'the reviewer asks them' }}".
             They read only the card, not the code, and the card lacks: ${{ steps.card.outputs.missing }}
             Read the diff (gh pr diff ${{ github.event.pull_request.number }}), the description (gh pr view ${{ github.event.pull_request.number }}) and the
@@ -276,7 +276,7 @@ jobs:
         run: bash "$RUNNER_TEMP/factory/.github/ai-review/act.sh" review
 
   approved:
-    # The developer's approval of an escalated PR (dashboard button or the label on GitHub).
+    # The owner's approval of an escalated PR (dashboard button or the label on GitHub).
     if: >-
       github.event.action == 'labeled' &&
       github.event.label.name == 'decision:approved' &&

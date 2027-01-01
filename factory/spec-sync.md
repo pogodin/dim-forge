@@ -5,7 +5,7 @@ Part of the [factory operating model](../docs/design/factory-operating-model.md)
 
 **The spec** is everything in a repository that says what the system is or does: rules, scenarios, screen descriptions, architecture notes, process documents, tables, diagrams. A diagram is one kind of spec item. It gets no mechanism of its own.
 
-**The problem.** A spec that is written once and then left behind becomes wrong, and a wrong spec is worse than none: agents build from it and the developer decides from it.
+**The problem.** A spec that is written once and then left behind becomes wrong, and a wrong spec is worse than none: agents build from it and the owner decides from it.
 
 **The answer.** Every spec item is tied to the code by at least one of four links. Each link is checked by a machine at a fixed moment, so staying in step does not depend on anyone remembering.
 

@@ -5,7 +5,7 @@ import { actOnNeed, listNeeds } from './needs';
 import { NOTES_REPO } from './notes';
 
 const env: Env = { GITHUB_TOKEN: 't', DECISION_SIGNING_KEY: 'k' };
-const issue = { number: 1, title: 'Pick', html_url: 'u', body: '- line', created_at: '2026-12-22', labels: [{ name: 'status:needs-sergey' }] };
+const issue = { number: 1, title: 'Pick', html_url: 'u', body: '- line', created_at: '2026-12-22', labels: [{ name: 'status:needs-owner' }] };
 const only = (repo: string, open = true) => vi.fn(async (url: string) =>
   url.includes(repo) ? (open ? Response.json([issue]) : new Response('no', { status: 404 })) : Response.json([]));
 

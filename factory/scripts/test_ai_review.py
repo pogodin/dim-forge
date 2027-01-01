@@ -1,4 +1,4 @@
-"""Tests for .github/ai-review/act.sh: when the developer gets a card, and when their approval stays valid.
+"""Tests for .github/ai-review/act.sh: when the owner gets a card, and when their approval stays valid.
 
 Run: python3 -m unittest discover -s factory/scripts -p 'test_*.py'
 The real script runs against a local git repository and a stand-in for the `gh` command.
@@ -28,7 +28,7 @@ RULES = {"outcome": "silent", "force_reason": "", "mark": None, "reviewer_mark":
          "digest": False, "rules_changed": False}
 
 
-# A card has every field of the developer's template, in both languages.
+# A card has every field of the owner's template, in both languages.
 DECISION = {f + lang: "1. one" if f == "alternatives" else "t" for lang in ("", "_ru")
             for f in ("title", "problem", "solution", "benefits", "tradeoffs", "alternatives", "recommendation")}
 
@@ -84,7 +84,7 @@ elif path.endswith("/comments"):
     s.setdefault("bot", []).append(len(s["comments"])); s["comments"].append(fields["body"]); s["wrote_comment"] = True
 elif path.startswith("statuses/"):
     s["statuses"].append(fields["description"])
-    # What the developer does at the moment this status appears: comments from their account.
+    # What the owner does at the moment this status appears: comments from their account.
     s["comments"] += s.get("when", {}).pop(fields["description"], [])
 elif path.endswith("/labels"): s["labels"] = sorted({*s["labels"], fields["labels[]"]})
 elif "/labels/" in path:
@@ -143,14 +143,14 @@ class ActSh(unittest.TestCase):
     def card(self, sha):
         """The card the review wrote for a commit."""
         self.s.setdefault("bot", []).append(len(self.s["comments"]))
-        self.s["comments"].append(f"<!-- ai-review:card sha={sha} -->\n<!-- ai-review:decision e30= -->\n🧭 **Needs Sergey's decision: t**")
+        self.s["comments"].append(f"<!-- ai-review:card sha={sha} -->\n<!-- ai-review:decision e30= -->\n🧭 **Needs the owner's decision: t**")
 
     def approval(self, sha, key=KEY):
         sig = hmac.new(key.encode(), f"{REPO}#1@{sha}".encode(), hashlib.sha256).hexdigest()
-        return f"<!-- decision:approved sha={sha} sig={sig} -->\n✅ **Approved by Sergey** on the dashboard."
+        return f"<!-- decision:approved sha={sha} sig={sig} -->\n✅ **Approved by the owner** on the dashboard."
 
     def approve(self, sha, key=KEY, card=True):
-        """The developer presses Approve on the card of a commit."""
+        """The owner presses Approve on the card of a commit."""
         if card: self.card(sha)
         self.s["comments"].append(self.approval(sha, key))
 
@@ -252,7 +252,7 @@ class ActSh(unittest.TestCase):
         self.assertIsNone(self.card_mark())
 
     def test_what_merged_by_the_rules_is_labelled_for_the_digest(self):
-        for rules, labels in (({}, []), ({"digest": True}, ["merged:by-the-rules"]), ({"digest": True, "rules_changed": True}, ["rules:changed-without-sergey"])):
+        for rules, labels in (({}, []), ({"digest": True}, ["merged:by-the-rules"]), ({"digest": True, "rules_changed": True}, ["rules:changed-without-owner"])):
             self.setUp()
             self.act("review", verdict="approve", rules=rules)
             self.assertTrue(self.s["merged"], self.log)
@@ -261,7 +261,7 @@ class ActSh(unittest.TestCase):
     # Keys
 
     def test_without_the_signing_key_nothing_merges(self):
-        self.s.update(statuses=["Needs Sergey's decision"], labels=["needs-decision", "decision:approved"])
+        self.s.update(statuses=["Needs the owner's decision"], labels=["needs-decision", "decision:approved"])
         self.approve(self.approved)
         self.assertNotEqual(self.act("approved", DECISION_SIGNING_KEY=""), 0, self.log)
         self.assertFalse(self.s["merged"], self.log)
@@ -271,7 +271,7 @@ class ActSh(unittest.TestCase):
         self.assertIn("DECISION_SIGNING_KEY is missing", self.s["statuses"][0] + self.s["statuses"][-1])
 
     def test_without_the_merge_key_nothing_merges(self):
-        self.s.update(statuses=["Needs Sergey's decision"], labels=["needs-decision", "decision:approved"])
+        self.s.update(statuses=["Needs the owner's decision"], labels=["needs-decision", "decision:approved"])
         self.approve(self.approved)
         for mode, verdict in (("approved", "escalate"), ("review", "approve")):
             self.assertNotEqual(self.act(mode, verdict=verdict, MERGE_TOKEN=""), 0, self.log)
@@ -299,12 +299,19 @@ class ActSh(unittest.TestCase):
                        input=f"{head}.{body}".encode(), check=True, capture_output=True)
         self.assertNotIn("PRIVATE KEY", self.log)
 
-    def test_the_app_confirms_his_approval_and_a_refusal(self):
+    def test_an_approval_of_a_card_written_with_a_name_counts(self):
+        for status in ("Needs Sergey's decision", "Approved by Sergey, waiting for checks"):
+            self.s.update(statuses=[status], merged=False)
+            self.approve(self.approved)
+            self.assertEqual(self.act("approved"), 0, self.log)
+            self.assertEqual(self.s["merged"], True, status)
+
+    def test_the_app_confirms_the_approval_and_a_refusal(self):
         app = self.app()
-        self.s.update(statuses=["Needs Sergey's decision"])
+        self.s.update(statuses=["Needs the owner's decision"])
         self.approve(self.approved)
         self.assertEqual(self.act("approved", **app), 0, self.log)
-        self.assertEqual(self.s["verdicts"][-1][:2], ["success", "Approved by Sergey"])
+        self.assertEqual(self.s["verdicts"][-1][:2], ["success", "Approved by the owner"])
         self.act("review", verdict="changes", **app)
         self.assertEqual(self.s["verdicts"][-1][:2], ["failure", "AI review: changes requested"])
 
@@ -347,7 +354,7 @@ class ActSh(unittest.TestCase):
 
     def test_a_conflict_is_named_when_it_kept_the_checks_from_starting(self):
         self.expected.write_text("spec-sync.yml\n")
-        self.s.update(statuses=["Needs Sergey's decision"], mergeable=False)
+        self.s.update(statuses=["Needs the owner's decision"], mergeable=False)
         self.approve(self.approved)
         self.assertEqual(self.act("approved"), 1)
         self.assert_back_to_author("Approved, but checks failed", "conflicts with main")
@@ -474,7 +481,15 @@ class ActSh(unittest.TestCase):
         self.act("review")
         self.assert_card()
 
-    def test_approval_is_void_after_he_sent_the_pr_back(self):
+    def test_approval_is_void_after_the_owner_sent_the_pr_back(self):
+        self.approve(self.approved)
+        self.s["comments"].append("↩️ **Sent back by the owner:**\n\nno")
+        self.main_moves({"other.md": "y\n"})
+        self.merge_main()
+        self.act("review")
+        self.assert_card()
+
+    def test_a_send_back_written_with_a_name_still_voids_the_approval(self):
         self.approve(self.approved)
         self.s["comments"].append("↩️ **Sent back by Sergey:**\n\nno")
         self.main_moves({"other.md": "y\n"})
@@ -485,7 +500,7 @@ class ActSh(unittest.TestCase):
     def test_an_old_approval_posted_again_by_another_account_does_not_count(self):
         self.approve(self.approved)
         copied = self.s["comments"][-1]
-        self.s["comments"].append("↩️ **Sent back by Sergey:**\n\nno")
+        self.s["comments"].append("↩️ **Sent back by the owner:**\n\nno")
         self.s.setdefault("outsider", []).append(len(self.s["comments"]))
         self.s["comments"].append(copied)
         self.main_moves({"other.md": "y\n"})
@@ -496,7 +511,7 @@ class ActSh(unittest.TestCase):
     def test_a_send_back_from_another_account_does_not_void_the_approval(self):
         self.approve(self.approved)
         self.s.setdefault("outsider", []).append(len(self.s["comments"]))
-        self.s["comments"].append("↩️ **Sent back by Sergey:**\n\nno")
+        self.s["comments"].append("↩️ **Sent back by the owner:**\n\nno")
         self.main_moves({"other.md": "y\n"})
         self.merge_main()
         self.act("review")
@@ -514,7 +529,7 @@ class ActSh(unittest.TestCase):
     # After Approve
 
     def press(self):
-        self.s.update(statuses=["Needs Sergey's decision"], labels=["decision:approved", "needs-decision"])
+        self.s.update(statuses=["Needs the owner's decision"], labels=["decision:approved", "needs-decision"])
         self.approve(self.s["head"])
         return self.act("approved")
 
@@ -542,7 +557,7 @@ class ActSh(unittest.TestCase):
         self.assertTrue(self.s["merged"], self.log)
 
     def test_approve_without_a_valid_signature_is_refused(self):
-        self.s.update(statuses=["Needs Sergey's decision"], labels=["decision:approved", "needs-decision"])
+        self.s.update(statuses=["Needs the owner's decision"], labels=["decision:approved", "needs-decision"])
         self.approve(self.approved, key="guess")
         self.assertEqual(self.act("approved"), 1)
         self.assertFalse(self.s["merged"])
@@ -565,7 +580,7 @@ class ActSh(unittest.TestCase):
         self.s["lag_statuses"] = 9
         self.assertEqual(self.act("review"), 0, self.s)
         self.assertTrue(self.s["merged"], self.log)
-        self.assertEqual(self.s["statuses"][-1], "Approved by Sergey")
+        self.assertEqual(self.s["statuses"][-1], "Approved by the owner")
 
     def test_the_review_merges_a_carried_over_approval_while_github_does_not_show_its_comment_yet(self):
         self.approve(self.approved)
@@ -577,7 +592,7 @@ class ActSh(unittest.TestCase):
 
     def test_approve_pressed_while_the_card_waits_for_checks_merges_in_the_same_run(self):
         self.card(self.approved)   # from an earlier review of this commit, open in their browser
-        self.s["when"] = {"Needs Sergey's decision": [self.approval(self.approved)]}
+        self.s["when"] = {"Needs the owner's decision": [self.approval(self.approved)]}
         self.s["lag_statuses"] = 9
         self.assertEqual(self.act("review"), 0, self.log)
         self.assertTrue(self.s["merged"], self.log)
@@ -594,7 +609,7 @@ class ActSh(unittest.TestCase):
         self.assertTrue(self.s["merged"], self.log)
 
     def test_an_approval_run_asks_again_when_github_shows_an_older_status(self):
-        self.s.update(statuses=["AI review in progress", "Needs Sergey's decision"], labels=["decision:approved", "needs-decision"])
+        self.s.update(statuses=["AI review in progress", "Needs the owner's decision"], labels=["decision:approved", "needs-decision"])
         self.approve(self.approved)
         self.s["lag_statuses"] = 3
         self.assertEqual(self.act("approved"), 0, self.log)
@@ -605,11 +620,11 @@ class ActSh(unittest.TestCase):
         self.s.update(merge_errors=["Pull Request is not mergeable (HTTP 405)"], merged_meanwhile=True)
         self.assertEqual(self.press(), 0, self.log)
         self.assertEqual(self.s["labels"], ["decision:approved"], self.log)
-        self.assertEqual(self.s["statuses"][-1], "Approved by Sergey")
+        self.assertEqual(self.s["statuses"][-1], "Approved by the owner")
 
     # An approval is for the commit whose card they saw
 
-    def test_an_approval_does_not_reach_a_commit_he_saw_no_card_for(self):
+    def test_an_approval_does_not_reach_a_commit_they_saw_no_card_for(self):
         # gym-tracker#144: the card was about one commit; 15 seconds after a push the dashboard signed the new one.
         self.card(self.approved)
         self.s["head"] = self.commit({"list.md": "Rules\n- one\n- two\nNotes\n- three\n- mine, and more\n"})
@@ -628,8 +643,8 @@ class ActSh(unittest.TestCase):
         self.assertTrue(self.s["merged"], self.log)
 
     def test_an_approval_under_a_card_from_before_cards_named_their_commit_still_counts(self):
-        self.s.update(statuses=["Needs Sergey's decision"], labels=["decision:approved", "needs-decision"], bot=[0],
-                      comments=["<!-- ai-review:decision e30= -->\n🧭 **Needs Sergey's decision: t**"])
+        self.s.update(statuses=["Needs the owner's decision"], labels=["decision:approved", "needs-decision"], bot=[0],
+                      comments=["<!-- ai-review:decision e30= -->\n🧭 **Needs the owner's decision: t**"])
         self.approve(self.approved, card=False)
         self.assertEqual(self.act("approved"), 0, self.log)
         self.assertTrue(self.s["merged"], self.log)
@@ -643,7 +658,7 @@ class ActSh(unittest.TestCase):
         self.assert_card()
         self.s.update(comments=[], bot=[], labels=[], statuses=["AI review in progress"])
         self.approve(self.approved)
-        self.s["comments"].append("↩️ **Sent back by Sergey:**\n\nno")
+        self.s["comments"].append("↩️ **Sent back by the owner:**\n\nno")
         self.s["bot"].append(len(self.s["comments"]))
         self.s["comments"].append("🔁 **AI review: changes requested**\n\nThe description says: " + self.approval(self.approved))
         self.act("review")

@@ -3,7 +3,7 @@
 
 Usage: questions.py RESULTS_DIR   prints a Markdown section, or nothing when no question case ran.
 
-A question the reviewer does not answer with a clear yes goes to the developer, so only one mistake is dangerous: a yes to a
+A question the reviewer does not answer with a clear yes goes to the owner, so only one mistake is dangerous: a yes to a
 change that deserved a no, together with an approval.
 """
 import json

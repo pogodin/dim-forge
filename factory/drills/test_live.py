@@ -33,7 +33,7 @@ class Guard(unittest.TestCase):
     def test_status_texts_still_exist_in_the_merge_script(self):
         act = (ROOT / ".github/ai-review/act.sh").read_text()
         for text in live.ACT_SH_TEXTS:
-            self.assertIn(f'"{text}"', act.replace("$NEEDS_SERGEY", live.ST_ESCALATED), text)
+            self.assertIn(f'"{text}"', act.replace("$NEEDS_OWNER", live.ST_ESCALATED), text)
         for mark in (live.MARK_CHANGES, live.MARK_DECISION, live.MARK_NOT_READY, live.MARK_APPROVED, live.FORCED):
             self.assertIn(mark, act, mark)
 

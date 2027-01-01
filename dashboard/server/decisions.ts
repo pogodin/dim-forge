@@ -1,20 +1,20 @@
 // Server-side logic for the dashboard's "Нужно ваше решение" section.
 // Runs in Cloudflare Pages Functions (functions/api/*). Holds the GitHub token; the browser never sees it.
 // Approvals are signed with DECISION_SIGNING_KEY, which agents don't have, so the ai-review
-// workflow can tell the developer's dashboard approval from an agent adding the label (decision 0004).
+// workflow can tell the owner's dashboard approval from an agent adding the label (decision 0004).
 
 import { loadShots, type Shots } from './shots';
 
 export interface Env {
   GITHUB_TOKEN: string;          // fine-grained token: issues + pull requests write on REPOS
   DECISION_SIGNING_KEY: string;  // same value as the GitHub secret in each repo
-  ALLOWED_EMAIL?: string;        // optional extra check; Cloudflare Access already admits only the developer
+  ALLOWED_EMAIL?: string;        // optional extra check; Cloudflare Access already admits only the owner
   REPOS?: string;                // comma-separated owner/name; default below
 }
 
 export interface Decision {
   kind?: string;
-  // English fields are what GitHub shows; *_ru copies are what the developer reads on the dashboard.
+  // English fields are what GitHub shows; *_ru copies are what the owner reads on the dashboard.
   title?: string;
   problem?: string;
   solution?: string;
@@ -62,7 +62,7 @@ export interface PendingDecision {
   decision: Decision;
   summary?: string;
   since: string;
-  /** The developer already approved this exact commit and the merge is in progress (the label is still on).
+  /** The owner already approved this exact commit and the merge is in progress (the label is still on).
    *  If the merge or the checks fail, the workflow takes the card off and the author agent fixes it. */
   approved: boolean;
   /** Before/after pictures of the screens this PR changes. */
@@ -157,7 +157,7 @@ const lastCard = (comments: Comment[]) => [...comments].reverse().find((c) => c.
  *  new commit is reviewed, and it must not be shown, or signed, as if it described the new commit
  *  (gym-tracker#144, 2026-12-26: an approval pressed 15 seconds after a push was signed for the new commit). */
 const aboutAnotherCommit = (card: Comment, sha: string) => { const s = cardSha(card.body); return s !== undefined && s !== sha; };
-/** Fire-drill PRs target a throwaway branch (factory/drills.md). They are tests of the line, never a decision for the developer. */
+/** Fire-drill PRs target a throwaway branch (factory/drills.md). They are tests of the line, never a decision for the owner. */
 export const DRILL_BASE = /^integration\//;
 
 export async function listPending(env: Env, f: Fetch = fetch): Promise<PendingDecision[]> {
@@ -197,7 +197,7 @@ export async function markComment(key: string, repo: string, pr: number, sha: st
   const next = mark.law
     ? 'A point of the constitution sent this card, so no rule can be loosened for it. Collect the line; a narrower constitution is a card of its own.'
     : 'The pull request that adds it may also loosen the rule for exactly these kinds of change, in this product only and not below a line in the digest (`factory/decision/policy.yaml`). It needs no card.';
-  return `<!-- decision:not-needed sha=${sha} sig=${sig} -->\n🏷️ **"Not mine":** The developer marked on the dashboard that this kind of change did not need them.\n\n`
+  return `<!-- decision:not-needed sha=${sha} sig=${sig} -->\n🏷️ **"Not mine":** The owner marked on the dashboard that this kind of change did not need them.\n\n`
     + `Author agent: add this line, unchanged, to \`factory/decision/cases.yaml\` in dim-forge. ${next}\n\n`
     + `\`\`\`yaml\n- { case: "${repo}#${pr}", mark: not-needed, date: "${date}", sha: "${sha}", facts: [${facts}], sig: "${sig}" }\n\`\`\`${FOOTER}`;
 }
@@ -235,12 +235,12 @@ export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Pr
       return;
     }
     if (!seen) throw new Error('No decision card for this commit yet: it is still being reviewed; reload');
-    const note = reason ? `\n\n**The developer's note** (does not block the merge; take it into account in a follow-up):\n\n${reason}` : '';
-    await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Approved by Sergey** on the dashboard. The PR merges by itself once checks pass.${note}${FOOTER}` } });
+    const note = reason ? `\n\n**The owner's note** (does not block the merge; take it into account in a follow-up):\n\n${reason}` : '';
+    await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Approved by the owner** on the dashboard. The PR merges by itself once checks pass.${note}${FOOTER}` } });
     await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });
   } else if (input.action === 'send-back') {
     if (!reason) throw new Error('reason required');
-    await gh(`${issue}/comments`, { method: 'POST', body: { body: `↩️ **Sent back by Sergey:**\n\n${reason}${FOOTER}` } });
+    await gh(`${issue}/comments`, { method: 'POST', body: { body: `↩️ **Sent back by the owner:**\n\n${reason}${FOOTER}` } });
     await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['status:sent-back'] } });
     await f(`https://api.github.com/${issue}/labels/needs-decision`, { method: 'DELETE', headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, 'User-Agent': 'dim-forge-dashboard' } });
   } else {

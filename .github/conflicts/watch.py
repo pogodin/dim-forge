@@ -15,7 +15,9 @@ import time
 CONFLICT = "status:conflict"
 CARD = "needs-decision"
 APPROVED = "decision:approved"
-ASKS = "Needs Sergey's decision"   # the status act.sh sets together with the card
+# The statuses act.sh sets together with the card and after an approval; the second of each was written before 2027-01-02.
+ASKS = ("Needs the owner's decision", "Needs Sergey's decision")
+APPROVALS = ("Approved by the owner", "Approved by Sergey")
 ME = "github-actions[bot]"
 CARD_OFF = re.compile(r"<!-- conflicts:card-off sha=([0-9a-f]{40}) -->")
 TEXT = """⚠️ **This branch conflicts with `main`.** GitHub can't merge it and does not start its checks.
@@ -74,7 +76,7 @@ def look(api, repo, number, wait):
         # An approval already given is left to the review workflow, which is about to try the merge.
         # An approval it carried over from an earlier commit has no label, only the status.
         card = (CARD in labels and APPROVED not in labels
-                and not review_status(api, repo, sha).startswith("Approved by Sergey"))
+                and not review_status(api, repo, sha).startswith(APPROVALS))
         if CONFLICT in labels and not card:
             return "still conflicts"
         # The comment comes first: if a later call fails, the next run repeats a comment, not hides a card.
@@ -88,10 +90,10 @@ def look(api, repo, number, wait):
     if CONFLICT not in labels:
         return "fine"
     # After a new push the review decides about the card. With the same commit no review runs, so a card
-    # that was taken off here is put back, if the review of this commit still ends with a question to the developer.
+    # that was taken off here is put back, if the review of this commit still ends with a question to the owner.
     mine = [CARD_OFF.search(c["body"]) for c in pages(api, f"{issue}/comments") if c["user"]["login"] == ME]
     taken = [m.group(1) for m in mine if m]
-    if taken and taken[-1] == sha and CARD not in labels and review_status(api, repo, sha) == ASKS:
+    if taken and taken[-1] == sha and CARD not in labels and review_status(api, repo, sha) in ASKS:
         api(f"{issue}/labels", "POST", {"labels": [CARD]})
     api(f"{issue}/labels/{CONFLICT}", "DELETE")
     return "resolved"

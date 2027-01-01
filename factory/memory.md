@@ -1,14 +1,14 @@
 <!-- spec: covers=factory/memory/**,factory/scripts/test_memory.py,.github/workflows/memory.yml -->
 # Factory memory
 
-How the factory keeps what it learns, so the next product starts with it and the developer does not have to say it twice. Decision: [0007](../docs/decisions/0007-factory-memory.md).
+How the factory keeps what it learns, so the next product starts with it and the owner does not have to say it twice. Decision: [0007](../docs/decisions/0007-factory-memory.md).
 
-**The rule above all others: nothing becomes a factory practice until the developer accepts it.** Research and lessons are proposals.
+**The rule above all others: nothing becomes a factory practice until the owner accepts it.** Research and lessons are proposals.
 
 ```mermaid
 flowchart LR
   WORK["Work on a product:<br/>defect, setup trouble,<br/>research"] --> LES["Issue labelled<br/>lesson"]
-  LES --> ASK["Fridays: request<br/>to the developer, up to 5"]
+  LES --> ASK["Fridays: request<br/>to the owner, up to 5"]
   ASK -->|"declined"| NO["Closed with<br/>their reason"]
   ASK -->|"accepted"| PRA["Practice in<br/>practices.yaml"]
   PRA --> CHK["Daily check of<br/>every product"]
@@ -43,7 +43,7 @@ Every day the check compares each product with the practices that apply to it:
 | declared | The product file names the place that implements it, and the text is still there. This does not prove that it works well |
 | missing | Listed in one issue per product, labelled `problem` and `problem:factory-gap`, updated in place and closed when nothing is missing |
 
-A new product starts with a file here. What the first check lists is its first work. For the lock on `main`, the developer imports [`protect-main-ruleset.json`](../ops/github/protect-main-ruleset.json) in the repository's settings; adjust the required checks to the product's CI first. The second ruleset, for the reviewer's own verdict, comes last: [setup](review-policy.md#setup-once-per-repo), point 7.
+A new product starts with a file here. What the first check lists is its first work. For the lock on `main`, the owner imports [`protect-main-ruleset.json`](../ops/github/protect-main-ruleset.json) in the repository's settings; adjust the required checks to the product's CI first. The second ruleset, for the reviewer's own verdict, comes last: [setup](review-policy.md#setup-once-per-repo), point 7.
 
 The practices are summed up for daily work in the skill [working-with-code](../.claude/skills/working-with-code/SKILL.md). Before outside users come, a product also passes [before-first-users.md](before-first-users.md).
 

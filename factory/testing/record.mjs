@@ -1,5 +1,5 @@
 // Records a demo of a product: plays a scenario file slowly in a phone-sized browser, shows every tap, and puts
-// captions above the picture. The result is an mp4 for the developer (factory/lifecycle.md, section 6). Needs ffmpeg.
+// captions above the picture. The result is an mp4 for the owner (factory/lifecycle.md, section 6). Needs ffmpeg.
 // A demo is a scenario file (play.mjs) with one more step, `caption: "text"`, which stays until the next caption.
 // Usage: FLOW_READY_ID=REGEX record.mjs --url URL --out FILE.mp4 [--captions FILE.json] demo.yaml
 // --captions: the captions in another language, {"text in the demo": "text on the video"}. None may be missing.

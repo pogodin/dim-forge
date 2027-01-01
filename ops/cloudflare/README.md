@@ -12,7 +12,7 @@ Hosting per [decision 0003](../../docs/decisions/0003-hosting-platform-proposed.
 
 The dashboard's functions check that a request really passed Access. They need the team domain and the application's audience tag; `deploy-dashboard.yml` reads both from Cloudflare (`access-ids.sh`) and sets them on every deploy. If it cannot, the deploy stops and the running version stays.
 
-## One-time manual steps (the developer)
+## One-time manual steps (the owner)
 
 1. **Zero Trust:** open https://one.dash.cloudflare.com/, pick a team name and the **Free** plan.
 2. **API token:** https://dash.cloudflare.com/profile/api-tokens → Create Token → Custom token, permissions (all *Account*):

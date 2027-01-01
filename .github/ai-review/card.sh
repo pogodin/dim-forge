@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# the developer decides from the card alone, so a card has every field of their template (factory/attention.md): problem, solution,
+# the owner decides from the card alone, so a card has every field of their template (factory/attention.md): problem, solution,
 # benefits, trade-offs, numbered alternatives and a recommendation, in English and in Russian. When a rule asks them about
 # a change that the reviewer itself would approve, the reviewer can leave them out (gym-tracker#157, sent back by them).
 # So ai-review.yml checks it, asks once more for the missing fields only, and act.sh shows no card without them.

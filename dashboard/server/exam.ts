@@ -11,7 +11,7 @@ export const SINCE = '2026-12-20';
 const MAIN = 'main';
 
 export interface Pull { number: number; created_at: string; merged_at: string | null; head: { ref: string }; base: { ref: string } }
-/** An `idea` issue: a proposal the factory (or anyone) brought to the developer (factory/ideas.md). */
+/** An `idea` issue: a proposal the factory (or anyone) brought to the owner (factory/ideas.md). */
 export interface Idea { body: string | null; state: string; state_reason?: string | null; pull_request?: unknown }
 export interface Run { conclusion: string | null; created_at: string }
 
@@ -31,9 +31,9 @@ export interface Facts {
   /** Pull requests merged into main since SINCE, all repos. */
   merged: Pull[];
   ideas: Idea[];          // issues labelled idea, open and closed
-  approvals: number;      // "Approved by Sergey" comments (dashboard button)
-  sentBack: number;       // "Sent back by Sergey" comments (dashboard button)
-  asks: number;           // issues labelled status:needs-sergey, open or closed
+  approvals: number;      // "Approved by the owner" comments (dashboard button)
+  sentBack: number;       // "Sent back by the owner" comments (dashboard button)
+  asks: number;           // issues labelled status:needs-owner, open or closed
   problems: number;       // issues labelled problem
   problemsOpen: number;
   drillTitle: string | null;   // title of the newest fire-drill report
@@ -58,7 +58,7 @@ const ru = (n: number, digits = 1) => n.toFixed(digits).replace(/\.0$/, '').repl
 /** A proposal is complete when it says where it comes from and why it is worth doing. */
 export const hasSourceAndWhy = (i: Idea) => /^\s*Source:\s*\S/im.test(i.body ?? '') && /^\s*Why:\s*\S/im.test(i.body ?? '');
 
-/** Proposals: how many, how many complete, and what the developer answered (closed as done = taken, as not planned = declined). */
+/** Proposals: how many, how many complete, and what the owner answered (closed as done = taken, as not planned = declined). */
 export function ideaCounts(ideas: Idea[]) {
   const closed = ideas.filter((i) => i.state === 'closed');
   return {
@@ -171,16 +171,20 @@ export async function collectFacts(env: Env, f: typeof fetch = fetch): Promise<F
   const rs = repos(env);
   const count = async (q: string) => (await Promise.all(rs.map((repo) =>
     gh<SearchResult>(`search/issues?q=${encodeURIComponent(`repo:${repo} ${q}`)}&per_page=1`)))).reduce((n, r) => n + r.total_count, 0);
+  // Comments written before 2027-01-02 name the owner. A pull request that has both is counted once.
+  const countDecisions = async (said: string) =>
+    (await count(`is:pr in:comments "${said} the owner" created:>=${SINCE}`))
+    + (await count(`is:pr in:comments "${said} Sergey" NOT "${said} the owner" created:>=${SINCE}`));
   // The first repository is the factory: drills, the digest schedule and the reviewer's source of truth live there.
   const factory = rs[0];
   const [merged, ideas, approvals, sentBack, asks, problems, problemsOpen, drills, scheduled, reviewer, starts] = await Promise.all([
     Promise.all(rs.map((repo) => mergedPulls(gh, repo))).then((x) => x.flat()),
     Promise.all(withNotes(env).map((repo) => unlessClosed(env, repo, gh<Issue[]>(`repos/${repo}/issues?labels=idea&state=all&since=${SINCE}T00:00:00Z&per_page=100`), [])))
       .then((x) => x.flat().filter((i) => !i.pull_request)),
-    count(`is:pr in:comments "Approved by Sergey" created:>=${SINCE}`),
-    count(`is:pr in:comments "Sent back by Sergey" created:>=${SINCE}`),
-    Promise.all([count(`is:issue label:status:needs-sergey created:>=${SINCE}`), ...notesRepos(env).map((repo) =>
-      unlessClosed(env, repo, gh<Issue[]>(`repos/${repo}/issues?labels=status:needs-sergey&state=all&since=${SINCE}T00:00:00Z&per_page=100`).then((x) => x.length), 0))])
+    countDecisions('Approved by'),
+    countDecisions('Sent back by'),
+    Promise.all([count(`is:issue label:status:needs-owner created:>=${SINCE}`), ...notesRepos(env).map((repo) =>
+      unlessClosed(env, repo, gh<Issue[]>(`repos/${repo}/issues?labels=status:needs-owner&state=all&since=${SINCE}T00:00:00Z&per_page=100`).then((x) => x.length), 0))])
       .then((x) => x.reduce((a, b) => a + b, 0)),
     count(`is:issue label:problem created:>=${SINCE}`),
     count(`is:issue is:open label:problem created:>=${SINCE}`),

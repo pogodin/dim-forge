@@ -1,4 +1,4 @@
-# The developer's own answers (factory/decision.md, "Their answers become cases").
+# The owner's own answers (factory/decision.md, "Their answers become cases").
 #   not-needed   the card was not worth their time: this kind of change may get a looser rule
 # They give one with "не моё" on the dashboard. The dashboard signs it and writes the finished line in a comment on that
 # pull request; an agent copies the line here unchanged. A line without their signature, or any change to a line that is

@@ -1,12 +1,14 @@
-// Live data for "Где нужно ваше участие": open issues labelled `status:needs-sergey` in the factory repos.
-// An agent opens such an issue when it needs the developer; the dashboard shows the whole body (steps, links, screenshots)
-// with the action buttons, so the developer never has to open GitHub. Format: factory/needs-you.md.
+// Live data for "Где нужно ваше участие": open issues labelled `status:needs-owner` in the factory repos.
+// An agent opens such an issue when it needs the owner; the dashboard shows the whole body (steps, links, screenshots)
+// with the action buttons, so the owner never has to open GitHub. Format: factory/needs-you.md.
 import { github, type Env } from './decisions';
 import { unlessClosed, withNotes } from './notes';
 
-export const NEEDS_LABEL = 'status:needs-sergey';
-export const REPLIED_LABEL = 'status:sergey-replied';
-/** "Важно, прочитать" (factory/attention.md): nothing to decide, but the developer must read it and answer the check questions. */
+export const NEEDS_LABEL = 'status:needs-owner';
+/** The label before the name became a role (2027-01-02): an agent that learned the old one must still reach the owner. */
+export const OLD_NEEDS_LABEL = 'status:needs-sergey';
+export const REPLIED_LABEL = 'status:owner-replied';
+/** "Важно, прочитать" (factory/attention.md): nothing to decide, but the owner must read it and answer the check questions. */
 export const MUST_READ_LABEL = 'must-read';
 
 /** A check question at the end of a must-read item. `answer` is the index of the right option. */
@@ -31,7 +33,7 @@ export interface Need {
   now: boolean;
   since: string;
   isPr: boolean;
-  /** The developer answered and the agent hasn't picked it up yet. */
+  /** The owner answered and the agent hasn't picked it up yet. */
   replied: boolean;
   /** Labelled `must-read`: shown as "Важно, прочитать"; the main button unlocks when the questions are answered right. */
   mustRead: boolean;
@@ -154,7 +156,9 @@ const dropEmptyTitle = ({ title, ...rest }: Parsed) => (title ? { ...rest, title
 export async function listNeeds(env: Env, f: typeof fetch = fetch): Promise<Need[]> {
   const gh = github(env, f);
   const all = await Promise.all(withNotes(env).map(async (repo) => {
-    const issues = await unlessClosed(env, repo, gh<Issue[]>(`repos/${repo}/issues?labels=${encodeURIComponent(NEEDS_LABEL)}&state=open&per_page=100`), []);
+    const found = (await Promise.all([NEEDS_LABEL, OLD_NEEDS_LABEL].map((label) =>
+      unlessClosed(env, repo, gh<Issue[]>(`repos/${repo}/issues?labels=${encodeURIComponent(label)}&state=open&per_page=100`), [])))).flat();
+    const issues = found.filter((i, at) => found.findIndex((x) => x.number === i.number) === at);
     // A PR that also waits for a decision is already shown in "Нужно ваше решение".
     return issues.filter((i) => !(i.pull_request && i.labels.some((l) => l.name === 'needs-decision'))).map((i): Need => ({
       repo, number: i.number, url: i.html_url, title: i.title, since: i.created_at, isPr: !!i.pull_request,
@@ -184,9 +188,9 @@ export async function actOnNeed(env: Env, input: NeedAction, f: typeof fetch = f
   const path = `repos/${input.repo}/issues/${input.number}`;
   const issue = await gh<Issue & { state: string }>(path);
   if (issue.pull_request) throw new Error('PRs are not changed from here');
-  if (!issue.labels.some((l) => l.name === NEEDS_LABEL)) throw new Error('not a needs-sergey issue');
+  if (!issue.labels.some((l) => l.name === NEEDS_LABEL || l.name === OLD_NEEDS_LABEL)) throw new Error('not a needs-owner issue');
   if (input.action === 'reply') {
-    await gh(`${path}/comments`, { method: 'POST', body: { body: `💬 **The developer replied** (from the dashboard):\n\n${text}${FOOTER}` } });
+    await gh(`${path}/comments`, { method: 'POST', body: { body: `💬 **The owner replied** (from the dashboard):\n\n${text}${FOOTER}` } });
     await gh(`${path}/labels`, { method: 'POST', body: { labels: [REPLIED_LABEL] } });
     return;
   }
@@ -195,11 +199,11 @@ export async function actOnNeed(env: Env, input: NeedAction, f: typeof fetch = f
     // Read from the English text, so that the comment on GitHub is in English.
     const option = parseBody(issue.body).options?.find((o) => o.n === input.pick);
     if (!option && input.pick !== 0) throw new Error('no such option');
-    const said = option ? `✅ **The developer picked ${option.n}: ${option.title}**` : '✅ **The developer picked none of them**';
+    const said = option ? `✅ **The owner picked ${option.n}: ${option.title}**` : '✅ **The owner picked none of them**';
     await gh(`${path}/comments`, { method: 'POST', body: { body: `${said} (from the dashboard).${FOOTER}` } });
     await gh(path, { method: 'PATCH', body: { state: 'closed', state_reason: 'completed' } });
     return;
   }
-  await gh(`${path}/comments`, { method: 'POST', body: { body: `✅ **The developer marked this done** (from the dashboard).${text ? `\n\n${text}` : ''}${FOOTER}` } });
+  await gh(`${path}/comments`, { method: 'POST', body: { body: `✅ **The owner marked this done** (from the dashboard).${text ? `\n\n${text}` : ''}${FOOTER}` } });
   await gh(path, { method: 'PATCH', body: { state: 'closed', state_reason: 'completed' } });
 }

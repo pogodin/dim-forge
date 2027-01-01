@@ -1,4 +1,4 @@
-"""Tests for .github/ai-review/card.sh: a card for the developer has every field of their template.
+"""Tests for .github/ai-review/card.sh: a card for the owner has every field of their template.
 
 Run: python3 -m unittest discover -s factory/scripts -p 'test_*.py'
 """

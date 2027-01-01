@@ -2,8 +2,8 @@
 # Publishes the weekly review and the direction request.
 #  - Review: an issue labelled `weekly` (previous one closed). English, with the Russian lines for the
 #    dashboard in a folded block, like the daily digest.
-#  - Direction: an issue labelled `status:needs-sergey` + `direction` with three bets, in the format of
-#    factory/needs-you.md, so the developer picks on the dashboard. A previous unanswered one is closed as superseded.
+#  - Direction: an issue labelled `status:needs-owner` + `direction` with three bets, in the format of
+#    factory/needs-you.md, so the owner picks on the dashboard. A previous unanswered one is closed as superseded.
 # Usage: REPO=owner/repo FACTS=facts.json [RESULT='{...}'] publish.sh
 # Without a usable RESULT only a plain metrics review is published and no direction request is opened.
 set -euo pipefail
@@ -20,13 +20,13 @@ metrics_table=$(jq -r '"| Metric | Last \(.days) days |\n|---|---|", (.metrics |
   "| Problems found / fixed / still open | \(.problems_found) / \(.problems_fixed) / \(.problems_open) |",
   "| Problems that escaped into an app | \(.escaped_defects) |",
   "| Problems the process should have caught | \(.factory_gaps) |",
-  "| Waiting for a decision / for the owner | \(.waiting_for_decision) / \(.waiting_for_sergey) |",
+  "| Waiting for a decision / for the owner | \(.waiting_for_decision) / \(.waiting_for_owner) |",
   "| Open ideas / open factory improvements | \(.open_ideas) / \(.open_kaizen) |")' "$FACTS")
 
 en=$(bullets review_en); ru=$(bullets review_ru); note=""
 if [ -z "$en" ] || [ -z "$ru" ]; then
-  en=$(jq -r '.metrics | "- Changes merged this week: \(.merged_prs).", "- Problems found: \(.problems_found), fixed: \(.problems_fixed), still open: \(.problems_open).", "- Waiting for a decision: \(.waiting_for_decision); waiting for the owner: \(.waiting_for_sergey)."' "$FACTS")
-  ru=$(jq -r '.metrics | "- Влито изменений за неделю: \(.merged_prs).", "- Проблем найдено: \(.problems_found), исправлено: \(.problems_fixed), открыто: \(.problems_open).", "- Ждут вашего решения: \(.waiting_for_decision), вашего участия: \(.waiting_for_sergey).", "- Это автоматическая сводка: AI-автор обзора на этой неделе не сработал."' "$FACTS")
+  en=$(jq -r '.metrics | "- Changes merged this week: \(.merged_prs).", "- Problems found: \(.problems_found), fixed: \(.problems_fixed), still open: \(.problems_open).", "- Waiting for a decision: \(.waiting_for_decision); waiting for the owner: \(.waiting_for_owner)."' "$FACTS")
+  ru=$(jq -r '.metrics | "- Влито изменений за неделю: \(.merged_prs).", "- Проблем найдено: \(.problems_found), исправлено: \(.problems_fixed), открыто: \(.problems_open).", "- Ждут вашего решения: \(.waiting_for_decision), вашего участия: \(.waiting_for_owner).", "- Это автоматическая сводка: AI-автор обзора на этой неделе не сработал."' "$FACTS")
   note=$'\n_Plain summary: the AI writer did not produce a usable review this week._\n'
 fi
 kaizen=$(jq -r '(.kaizen // [])[:3][] | select(.title) | "- **\(.title | gsub("\\s+"; " ") | .[0:120])**: \(.why // "" | gsub("\\s+"; " ") | .[0:400])"' <<<"$RESULT")
@@ -66,7 +66,7 @@ dir_body=$(printf 'Time: 2 min\nPick: one\n\nThree options for what the factory 
   "$bets" "$((rec + 1))" "${reason:-No reason given.}" "$REPO" "$new" "$ru_block" "$footer")
 
 old_dir=$(gh api -X GET "repos/$REPO/issues" -f labels=direction -f state=open -f per_page=50 --jq '.[] | select(.pull_request | not) | .number')
-dir=$(gh api -X POST "repos/$REPO/issues" -f title="Pick what the factory builds next week" -f body="$dir_body" -f "labels[]=status:needs-sergey" -f "labels[]=direction" --jq .number)
+dir=$(gh api -X POST "repos/$REPO/issues" -f title="Pick what the factory builds next week" -f body="$dir_body" -f "labels[]=status:needs-owner" -f "labels[]=direction" --jq .number)
 echo "Opened direction request #$dir"
 for n in $old_dir; do
   gh api -X POST "repos/$REPO/issues/$n/comments" -f body="Superseded by #$dir (a newer weekly review).$footer" >/dev/null

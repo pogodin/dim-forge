@@ -8,7 +8,7 @@ decides: that is policy.yaml, applied by decide.py. A fact is a dict:
   detail   words for people
   check    the file is, or is run by, a workflow that runs on pull requests or pushes
   secrets  the job involved reads a named secret; for code under .github/ also: the job may write to the repository
-Anything that cannot be read becomes the fact `unreadable`, which the constitution sends to the developer.
+Anything that cannot be read becomes the fact `unreadable`, which the constitution sends to the owner.
 
 workflows.py compares two versions of a workflow file; this file adds what else a change can do.
 """
@@ -359,7 +359,7 @@ def policy_facts(repo, base, head, signed):
         return [fact('policy.looser', POLICY_FILE, 'the rule table was deleted')]
     old_marks, added, _ = new_marks(repo, base, head, signed)
     result = rule_change.allowed(decide.parse_policy(old_text), decide.parse_policy(new_text), old_marks + added)
-    return [fact('policy.not-looser' if result['without_sergey'] else 'policy.looser', POLICY_FILE, result['why'])]
+    return [fact('policy.not-looser' if result['without_owner'] else 'policy.looser', POLICY_FILE, result['why'])]
 
 
 def file_facts(repo, base, head, status, path, runners, screens_changed, signed):
@@ -402,7 +402,7 @@ def changed_lines(repo, base, head):
 
 
 def extract(repo, base, head, labels=(), screens_changed=0, ai_owner_type='', signed=()):
-    """All facts of a pull request. Whatever goes wrong becomes the fact `unreadable`. `signed`: the answers of the developer in
+    """All facts of a pull request. Whatever goes wrong becomes the fact `unreadable`. `signed`: the answers of the owner in
     this pull request whose signature is valid."""
     out = [fact('label.gate', '', l) for l in labels if l.startswith('gate:')]
     screens_changed = int(screens_changed or 0)

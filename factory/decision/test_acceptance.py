@@ -5,7 +5,7 @@ import copy, functools, pathlib, re, tempfile, types, unittest
 import decide as D, facts as F, plants
 
 HERE = pathlib.Path(__file__).parent
-WHO = {'the developer': 'owner', 'the reviewer must answer, otherwise the developer': 'ai-clear',
+WHO = {'the owner': 'owner', 'the reviewer must answer, otherwise the owner': 'ai-clear',
        'the agents, with a line in the digest': 'report', 'the agents': 'silent'}
 ROWS = [dict(zip(('id', 'product', 'what', 'then'), (c.strip() for c in line.strip('| \n').split('|'))))
         for line in (HERE / 'acceptance.md').read_text().splitlines() if re.match(r'\| [A-Z]\d\d \|', line)]
@@ -74,7 +74,7 @@ class Acceptance(unittest.TestCase):
                 self.assertEqual(got[e['id']], e['then'])
 
     def test_only_the_broken_file_is_unreadable(self):
-        """Facts fail closed, so an error in facts.py would hide behind `the developer decides`. Here it cannot."""
+        """Facts fail closed, so an error in facts.py would hide behind `the owner decides`. Here it cannot."""
         for row in ROWS:
             unreadable = [f for f in facts_of(row) if f['kind'] == 'unreadable']
             self.assertEqual(bool(unreadable), row['id'] == 'M08', (row['id'], unreadable))
@@ -102,7 +102,7 @@ class FactProperties(unittest.TestCase):
         plants.git(folder, 'commit', '-qam', 'main moves')
         self.assertEqual(sorted((f['kind'], f['path']) for f in F.extract(F.Repo(folder), 'moved-main', 'K01')), before)
 
-    def test_a_failure_goes_to_the_developer(self):
+    def test_a_failure_goes_to_the_owner(self):
         found = F.extract(F.Repo(FOLDERS['dim-forge']), 'main', 'no-such-commit')
         self.assertEqual(D.decide(found, D.load(), 'dim-forge')['outcome'], 'owner')
 

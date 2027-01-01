@@ -57,7 +57,7 @@ class Publish(unittest.TestCase):
             self.assertRegex(body, r"(?m)^Why: \S")
             self.assertRegex(body, r"(?m)^Source: outside scan, https?://\S")
 
-    def test_an_older_request_is_replaced_unless_sergey_replied(self):
+    def test_an_older_request_is_replaced_unless_the_owner_replied(self):
         title, _ = publish.request_issue("p", [], [], "")
         calls = []
         def gh(method, path, *fields):

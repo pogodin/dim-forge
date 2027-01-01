@@ -216,7 +216,7 @@ describe('decide', () => {
     await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve', reason: 'keep the old color' }, f);
     const body = (calls[2].body as { body: string }).body;
     expect(body).toContain('<!-- decision:approved sha=s1 ');
-    expect(body).toContain("The developer's note");
+    expect(body).toContain("The owner's note");
     expect(body).toContain('keep the old color');
   });
   it('refuses repos outside the list and send-back without a reason', async () => {

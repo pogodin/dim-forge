@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every changed screen on a card must say what changed (the developer, 2026-12-22). The reviewer sometimes leaves that out
+# Every changed screen on a card must say what changed (the owner, 2026-12-22). The reviewer sometimes leaves that out
 # (gym-tracker#79), so ai-review.yml checks it, asks once more for the missing words only, and otherwise shows no card.
 # Env: RESULT (the reviewer's JSON), SCREENS (names, space separated), ROUNDS, MAX_REVIEW_ROUNDS, EXTRA (JSON with the
 # words from the second question, if it was asked).

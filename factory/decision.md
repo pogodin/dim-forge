@@ -3,7 +3,7 @@
 
 **In force since 31 December 2026** (decision [0008](../docs/decisions/0008-decision-mechanism.md)). It ran in shadow from 23 December. The [review policy](review-policy.md) says what happens around it: review, merge, cards.
 
-**Why.** Too many of the developer's cards were about the rules that decide what becomes a card. The rules used to be program code, so each refinement was a protected change. Here they are a table, changing them safely is something a script can check, and their own answers are the test cases.
+**Why.** Too many of the owner's cards were about the rules that decide what becomes a card. The rules used to be program code, so each refinement was a protected change. Here they are a table, changing them safely is something a script can check, and their own answers are the test cases.
 
 ## The three steps
 
@@ -11,7 +11,7 @@
 flowchart LR
   PR[Pull request] --> F["1. Facts<br/>facts.py reads the diff,<br/>no opinions"]
   F --> C{"2. Constitution<br/>policy.yaml"}
-  C -- a line matches --> S[Card for the developer]
+  C -- a line matches --> S[Card for the owner]
   C -- otherwise --> T{"Table of rules<br/>policy.yaml"}
   T -- owner --> S
   T -- ai-clear --> Q[Reviewer answers<br/>a named question]
@@ -22,12 +22,12 @@ flowchart LR
 ```
 
 1. **Facts** ([facts.py](decision/facts.py)). What the change does, as plain records: "a command changed in a job that holds a secret". Runs from `main`, reads the pull request only through git, runs nothing from it.
-2. **Policy** ([policy.yaml](decision/policy.yaml), applied by [decide.py](decision/decide.py)). First the **constitution**: what always goes to the developer. No rule can lower it. Then the table. Everything that matches counts and the strictest outcome wins, so the order of rows means nothing and one more fact can never lower a result.
-3. **Action.** [ai-review.yml](../.github/workflows/ai-review.yml) runs the first two steps, asks the reviewer the questions, and `act.sh` merges, asks the developer or labels the pull request for the digest.
+2. **Policy** ([policy.yaml](decision/policy.yaml), applied by [decide.py](decision/decide.py)). First the **constitution**: what always goes to the owner. No rule can lower it. Then the table. Everything that matches counts and the strictest outcome wins, so the order of rows means nothing and one more fact can never lower a result.
+3. **Action.** [ai-review.yml](../.github/workflows/ai-review.yml) runs the first two steps, asks the reviewer the questions, and `act.sh` merges, asks the owner or labels the pull request for the digest.
 
-What the AI reviewer may do: ask for changes, raise anything to the developer, and answer the named question of an `ai-clear` row. It can never lower `owner`, and a question it does not answer with a plain "yes" goes to the developer, with its words on the card.
+What the AI reviewer may do: ask for changes, raise anything to the owner, and answer the named question of an `ai-clear` row. It can never lower `owner`, and a question it does not answer with a plain "yes" goes to the owner, with its words on the card.
 
-When unsure: a fact without a rule, a file that cannot be read and an error in the script all go to the developer.
+When unsure: a fact without a rule, a file that cannot be read and an error in the script all go to the owner.
 
 ## How a rule changes
 
@@ -36,7 +36,7 @@ When unsure: a fact without a rule, a file that cannot be read and an error in t
 | The change | Without a card? |
 |---|---|
 | Nothing gets looser | Yes, with a line in the digest |
-| Something gets looser, and the developer marked each such kind of change "not mine" | Yes, with a line in the digest |
+| Something gets looser, and the owner marked each such kind of change "not mine" | Yes, with a line in the digest |
 | Something gets looser without their mark | No |
 | A question to the reviewer is dropped or worded differently | Only with their mark |
 | The words next to "Не моё" on their card change | No |
@@ -82,7 +82,7 @@ To change a promise: edit the row in `acceptance.md`, the change behind it in `p
 | The digest scripts were in the constitution | 3 | the reviewer answers a question |
 | A command changed in a job that holds a secret | 1 | nothing: a leaked secret cannot be taken back |
 
-The files of the test keeper had joined the protected files of the rules in force and were missing here; they are in the constitution now. With these changes the table gives 28 cards and 16 questions to the reviewer. Two of the 16 were cards that the reviewer had raised on its own judgement, which it still can. So the switch does not make cards fewer by itself. On the day of the switch the rules were also run over the 40 past pull requests that the old rules kept as proof: 38 go to the developer by the rules alone. gym-tracker#44 had gone to them on the reviewer's own judgement, as it would now. The commit of dim-forge#40 no longer exists, so it could not be run; it changed `act.sh`, which is protected.
+The files of the test keeper had joined the protected files of the rules in force and were missing here; they are in the constitution now. With these changes the table gives 28 cards and 16 questions to the reviewer. Two of the 16 were cards that the reviewer had raised on its own judgement, which it still can. So the switch does not make cards fewer by itself. On the day of the switch the rules were also run over the 40 past pull requests that the old rules kept as proof: 38 go to the owner by the rules alone. gym-tracker#44 had gone to them on the reviewer's own judgement, as it would now. The commit of dim-forge#40 no longer exists, so it could not be run; it changed `act.sh`, which is protected.
 
 ## What it cannot see
 

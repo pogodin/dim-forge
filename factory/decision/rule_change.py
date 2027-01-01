@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""May a change to the rule table merge without the developer? (factory/decision.md, "How a rule changes")
+"""May a change to the rule table merge without the owner? (factory/decision.md, "How a rule changes")
 
   the constitution, or the files it protects, change     -> no
   a product is added or removed                          -> no
@@ -92,24 +92,24 @@ def covered(cases, product, area, kind, check, secrets):
 
 def allowed(old, new, cases):
     if json.dumps(old['constitution'], sort_keys=True) != json.dumps(new['constitution'], sort_keys=True):
-        return dict(without_sergey=False, why='the constitution changes', details=[])
+        return dict(without_owner=False, why='the constitution changes', details=[])
     if set(old['areas']) != set(new['areas']):
-        return dict(without_sergey=False, why='a product is added or removed: which of its files are protected is theirs to decide',
+        return dict(without_owner=False, why='a product is added or removed: which of its files are protected is theirs to decide',
                     details=sorted(set(old['areas']) ^ set(new['areas'])))
     open_ = unprotected(old, new)
     if open_:
-        return dict(without_sergey=False, why='the constitution may protect fewer files', details=open_)
+        return dict(without_owner=False, why='the constitution may protect fewer files', details=open_)
     looser = loosened(old, new)
     # "Decide it without me" still leaves them a line in the digest, so a mark never allows silence.
     refused = sorted({f'{product} / {area or "whole pull request"}{f" -> {area_now}" * (area != area_now)} / {kind}{" / check" * check}{" / secrets" * secrets}: {was} -> {now}'
                       for product, area, area_now, kind, check, secrets, was, now in looser
                       if now in ('silent', OTHER_WORDS) or not covered(cases, product, area, kind, check, secrets)})
     if refused:
-        return dict(without_sergey=False, why='looser without their mark', details=refused)
-    return dict(without_sergey=True, why='looser only where they marked "not mine"' if looser else 'nothing gets looser', details=[])
+        return dict(without_owner=False, why='looser without their mark', details=refused)
+    return dict(without_owner=True, why='looser only where they marked "not mine"' if looser else 'nothing gets looser', details=[])
 
 
 if __name__ == '__main__':
     result = allowed(D.load(sys.argv[1]), D.load(sys.argv[2]), F.yaml.safe_load(pathlib.Path(sys.argv[3]).read_text()) or [])
     print(json.dumps(result, indent=1))
-    sys.exit(0 if result['without_sergey'] else 1)
+    sys.exit(0 if result['without_owner'] else 1)
