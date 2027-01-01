@@ -4,7 +4,7 @@
 set -euo pipefail
 shopt -s inherit_errexit   # a refused call inside $( ) stops the run too
 : "${REPOS:?}"
-since=$(date -u -d "${HOURS:-24} hours ago" +%Y-%m-%dT%H:%M:%SZ)
+since=$(date -u -d "${HOURS:-72} hours ago" +%Y-%m-%dT%H:%M:%SZ)
 
 # Plain lists, never the search API: with a token that may not read pull requests, search answers "0 found" without an
 # error, and the digest then reports a quiet day (23 December 2026). A list call that is refused stops the run instead.
