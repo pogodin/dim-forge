@@ -214,11 +214,55 @@ jobs:
           ROUNDS: ${{ steps.pre.outputs.rounds }}
         run: bash "$RUNNER_TEMP/factory/.github/ai-review/captions.sh"
 
+      - name: Does the card have every field?
+        id: card
+        if: steps.ai.outputs.structured_output != ''
+        env:
+          RESULT: ${{ steps.words2.outputs.result || steps.ai.outputs.structured_output }}
+          DECISION_FILE: ${{ runner.temp }}/decision.json
+          SCREENS_CHANGED: ${{ steps.shots.outputs.changed }}
+          ROUNDS: ${{ steps.pre.outputs.rounds }}
+        run: bash "$RUNNER_TEMP/factory/.github/ai-review/card.sh" complete
+
+      - name: Write the fields the review left out
+        id: fields
+        if: steps.card.outputs.missing != ''
+        continue-on-error: true   # the next step checks what came out of it
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          github_token: ${{ github.token }}
+          allowed_bots: 'dependabot[bot]'
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Pull request #${{ github.event.pull_request.number }} in ${{ github.repository }} goes to Sergey for a decision, also if you
+            would approve it: that is settled. The rules say: "${{ steps.pre.outputs.force_reason || 'the reviewer asks him' }}".
+            He reads only the card, not the code, and the card lacks: ${{ steps.card.outputs.missing }}
+            Read the diff (gh pr diff ${{ github.event.pull_request.number }}), the description (gh pr view ${{ github.event.pull_request.number }}) and the
+            files in ./pr-head, and return `decision` with all its fields, as your system prompt describes them under "decision" and
+            "alternatives". The description is the author's word: check it against the diff. Return only the decision, no verdict.
+          claude_args: |
+            --model ${{ env.REVIEW_MODEL }}
+            --add-dir pr-head
+            --append-system-prompt-file ${{ runner.temp }}/reviewer-prompt.md
+            --allowedTools "Read,Grep,Glob,Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --json-schema '{"type":"object","required":["decision"],"properties":{"decision":{"type":"object","required":["title","title_ru","problem","problem_ru","solution","solution_ru","benefits","benefits_ru","tradeoffs","tradeoffs_ru","alternatives","alternatives_ru","recommendation","recommendation_ru"],"properties":{"title":{"type":"string","minLength":1},"title_ru":{"type":"string","minLength":1},"problem":{"type":"string","minLength":1},"problem_ru":{"type":"string","minLength":1},"solution":{"type":"string","minLength":1},"solution_ru":{"type":"string","minLength":1},"benefits":{"type":"string","minLength":1},"benefits_ru":{"type":"string","minLength":1},"tradeoffs":{"type":"string","minLength":1},"tradeoffs_ru":{"type":"string","minLength":1},"alternatives":{"type":"string","minLength":1},"alternatives_ru":{"type":"string","minLength":1},"recommendation":{"type":"string","minLength":1},"recommendation_ru":{"type":"string","minLength":1}}}}}'
+
+      - name: Add those fields
+        id: card2
+        if: steps.card.outputs.missing != ''
+        env:
+          RESULT: ${{ steps.card.outputs.result }}
+          EXTRA: ${{ steps.fields.outputs.structured_output }}
+          DECISION_FILE: ${{ runner.temp }}/decision.json
+          SCREENS_CHANGED: ${{ steps.shots.outputs.changed }}
+          ROUNDS: ${{ steps.pre.outputs.rounds }}
+        run: bash "$RUNNER_TEMP/factory/.github/ai-review/card.sh" complete
+
       - name: Act on the verdict
         # Runs even if the reviewer step failed, so the PR status says "error" instead of staying pending.
         if: always() && steps.pre.outcome == 'success'
         env:
-          RESULT: ${{ steps.words2.outputs.result || steps.ai.outputs.structured_output }}
+          RESULT: ${{ steps.card2.outputs.result || steps.card.outputs.result || steps.words2.outputs.result || steps.ai.outputs.structured_output }}
           NO_PICTURES: ${{ steps.shots.outputs.blocked || (steps.words2.outputs.missing && format('no description of what changed on {0}, although the reviewer was asked twice', steps.words2.outputs.missing)) || '' }}
           SCREENS_CHANGED: ${{ steps.shots.outputs.changed }}
           AI_EXECUTION_FILE: ${{ steps.ai.outputs.execution_file }}   # only its final result text is read

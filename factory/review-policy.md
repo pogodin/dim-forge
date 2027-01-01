@@ -46,17 +46,18 @@ Everything else merges without him: bug fixes, refactors, tests, research and do
 Between 2026-12-20 and 2026-12-22 Sergey pressed Approve 98 times on 64 PRs. 34 of those were repeats: 23 after red checks, 9 after a conflict with `main`, 2 for other reasons. So:
 
 - **A card appears only when his approval can lead to a merge**: every other check is green and the branch does not conflict with `main`. Otherwise the PR gets `status:changes-requested` and goes to the author agent. A new push takes an old card off until the new commit is reviewed and green.
+- **A card has every field of his template** ([attention.md](attention.md)): problem, solution, benefits, trade-offs, alternatives, recommendation. A script checks it (`card.sh`). If some are missing, the AI is asked once more, only for them; if they are still missing, there is no card. Before 2027-01-01 a rule could send him a change that the reviewer would have approved, with one sentence of summary (gym-tracker#157).
 - **An approval stays valid when only `main` moved.** The workflow compares the approved commit with the new one: every line the PR itself adds or removes, in order, with its file and the heading or function above it. It also compares the before and after pictures of the screens, which the `ui-shots` check retakes against the current `main` on every push: if another PR changed the interface meanwhile, they differ. If the lines and the pictures are all the same, the workflow signs the new commit itself and merges after green checks. The AI review still runs on the new commit first. If any own line or picture differs, the reviewer asks for changes, or Sergey sent the PR back after approving, he decides again.
 - **After Approve, a red check or a conflict is the author agent's job.** Sergey is not asked to press again. If a check only needed another run, re-run it and then the failed `ai-review` job: the approval of that commit still counts. Short GitHub merge errors are retried automatically.
 
-Tests: [test_ai_review.py](scripts/test_ai_review.py).
+Tests: [test_ai_review.py](scripts/test_ai_review.py), [test_card.py](scripts/test_card.py).
 
 ## Rules for author agents
 
 1. Open the PR, subscribe to its activity, and do nothing else to get it merged. Never merge your own PR and never enable auto-merge.
 2. On "changes": fix and push to the same branch. Disagree? Reply on the PR with the reason; the reviewer reads it on the next round.
 3. Never add `decision:approved`. Only Sergey (or the dashboard on his behalf) adds it.
-4. Keep PRs small and the description honest: the reviewer and Sergey's summary are built from it.
+4. Keep PRs small and the description honest: the reviewer and Sergey's summary are built from it. If the change can go to Sergey, write the problem, the solution, the benefits, the trade-offs and the alternatives into the description.
 5. Answer Sergey's input from the dashboard decision card. Every card has a comment box and two buttons:
 
    | Button | What lands on the PR | What the author agent does |
