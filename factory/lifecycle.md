@@ -96,7 +96,7 @@ A release never goes out with an open `severity:1` or `severity:2` that it would
 
 1. **Nothing is shared** between `dev` and `prod`: no database, no Firebase project, no key of a paid service, no signing key. One accepted exception: both servers run in one Cloudflare account, so they share its free limits. A product that comes near them gets the paid plan or an account of its own, which is a decision about money. Both are described by the same files and deployed by the same workflow, so they differ only in names and values.
 2. **The names are `dev` and `prod`, everywhere**: projects, servers, databases, settings files. A Firebase project id can never be changed, so it is right from the start. Firebase adds random characters when a name is taken; that is fine, `dev` or `prod` stays in it.
-3. **Both apps sit on one phone side by side.** That needs different package names, and different names and icons so that nobody enters real data into the wrong one.
+3. **Both apps sit on one phone side by side.** That needs different package names, and different names and icons so that nobody enters real data into the wrong one. On Android one line of the build does it (`applicationIdSuffix ".dev"`), from the same code; this is Google's own recommendation ([research](../docs/research/dev-app-on-a-phone.md)).
 4. A new free Google account can hold only about 5 to 10 Firebase projects, and every product takes two. Ask Google for more before the third product.
 
 ### Where the data lives
@@ -138,7 +138,7 @@ How much of it: a MAJOR or the first version gets all of it; a MINOR gets a vide
 
 The second row is there because the store signs the app with another key and it uses another Firebase project: sign-in can work in `dev` and fail only there. Firebase App Distribution (invitations by mail, feedback inside the app) is worth adding when a group tests `dev` builds.
 
-Google is going to require that apps installed outside the store come from a registered developer, worldwide during 2027. The `.dev` package then has to be registered too; how is not settled, check before it reaches us. On an iPhone there is no such link: test builds go through Apple's TestFlight and need the paid account.
+From January 2027, over several months, Google extends to all countries the rule that apps installed outside the store come from a registered developer. The `.dev` package is registered in the product's Play Console account, and before that it gets a private signing key instead of the public debug key. On an iPhone there is no such link: test builds go through Apple's TestFlight and need the paid account.
 
 ## 7. Releases and versions
 
