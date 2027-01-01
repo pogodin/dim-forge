@@ -3,7 +3,7 @@
 #  - Review: an issue labelled `weekly` (previous one closed). English, with the Russian lines for the
 #    dashboard in a folded block, like the daily digest.
 #  - Direction: an issue labelled `status:needs-sergey` + `direction` with three bets, in the format of
-#    factory/needs-you.md, so Sergey picks on the dashboard. A previous unanswered one is closed as superseded.
+#    factory/needs-you.md, so the developer picks on the dashboard. A previous unanswered one is closed as superseded.
 # Usage: REPO=owner/repo FACTS=facts.json [RESULT='{...}'] publish.sh
 # Without a usable RESULT only a plain metrics review is published and no direction request is opened.
 set -euo pipefail

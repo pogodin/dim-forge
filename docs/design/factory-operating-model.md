@@ -4,7 +4,7 @@ Status: **accepted** (2026-12-21); rollout in progress, see section 13. Decision
 Scope: the factory itself (dim-forge). Product-specific design lives in each product repo.
 Builds on: [core concepts](../charter/core-concepts.md), [pipeline](../../factory/pipeline.md), [gates](../../factory/gates.md), [review policy](../../factory/review-policy.md), [decision 0004](../decisions/0004-autonomous-merge.md).
 
-What exists today is a **build line**: spec gate, builders, CI, an AI reviewer that merges, a dashboard with decision cards. This document adds what is missing around it: where work comes from, how specs and scenarios are produced, how problems are found, how the factory improves itself, how Sergey stays informed, and how all of it is kept visible in diagrams.
+What exists today is a **build line**: spec gate, builders, CI, an AI reviewer that merges, a dashboard with decision cards. This document adds what is missing around it: where work comes from, how specs and scenarios are produced, how problems are found, how the factory improves itself, how the developer stays informed, and how all of it is kept visible in diagrams.
 
 ## 1. The factory in one picture
 
@@ -13,7 +13,7 @@ The factory has **eight parts**. Each has one job, one place in the repos, and o
 <!-- map: parts -->
 ```mermaid
 flowchart LR
-  DASH(["Sergey<br/>dashboard"])
+  DASH(["The developer<br/>dashboard"])
   DIR["1 Direction<br/>goals, roadmap,<br/>bets"]
   subgraph P["Product repo: one per product"]
     direction LR
@@ -36,11 +36,11 @@ flowchart LR
 
 | # | Part | Job | Lives in | Owner role |
 |---|---|---|---|---|
-| 1 | Direction | Decide what is worth building next | product `docs/product/roadmap.md`, dim-forge `docs/decisions/` | strategist + Sergey |
+| 1 | Direction | Decide what is worth building next | product `docs/product/roadmap.md`, dim-forge `docs/decisions/` | strategist + the developer |
 | 2 | Spec system | Turn a bet into precise, checkable behaviour | product `spec/` (protected) | interviewer, spec writer, spec critic |
 | 3 | Build line | Turn spec into code in small slices | product `src/`, PRs | builders |
 | 4 | Verification | Prove the code matches the spec; nobody checks their own work | CI, `ai-review`, scenarios, robot user | checkers (never the author) |
-| 5 | Release | Put it in users' hands safely and reversibly | feature flags, test builds, stores | release agent + Sergey |
+| 5 | Release | Put it in users' hands safely and reversibly | feature flags, test builds, stores | release agent + the developer |
 | 6 | Observation | Notice what goes wrong or surprises us after release | Crashlytics, analytics, feedback, `ops/usage-log.md` | watcher |
 | 7 | Kaizen | Turn repeated failures into permanent checks | dim-forge `factory/`, issues labelled `kaizen` | factory engineer |
 | 8 | Knowledge | Keep the memory: why things are the way they are | `docs/decisions/`, `docs/playbooks/`, diagrams | every agent, checked by reviewer |
@@ -49,7 +49,7 @@ Parts 3 and 4 exist and work. Parts 2, 5 and 8 exist partly. Parts 1, 6 and 7 ar
 
 ## 2. Two lines, separate sessions
 
-Sergey asked whether the factory and the app need separate sessions. **Yes.** They are different projects with different customers: the app serves its users; the factory serves the apps.
+The developer asked whether the factory and the app need separate sessions. **Yes.** They are different projects with different customers: the app serves its users; the factory serves the apps.
 
 <!-- map: lines -->
 ```mermaid
@@ -101,7 +101,7 @@ flowchart TB
   end
   subgraph L2["Daily loop"]
     direction LR
-    B1["robot user run"] --> B2["signals triage"] --> B3["digest to Sergey"]
+    B1["robot user run"] --> B2["signals triage"] --> B3["digest to the developer"]
   end
   subgraph L4["Incident loop: on demand"]
     direction LR
@@ -113,7 +113,7 @@ flowchart TB
   L4 -.->|"lessons feed the next weekly review"| L3
 ```
 
-| Loop | Trigger | Output | Sergey's part |
+| Loop | Trigger | Output | The developer's part |
 |---|---|---|---|
 | Feature | A chosen bet or an approved idea | Change live behind a flag | Spec card (if behaviour changes), acceptance on phone |
 | Daily | Schedule | Digest: what changed, what broke, what is next | Read 5 lines |
@@ -135,7 +135,7 @@ flowchart TB
   SCEN --> CRIT["Spec critic (independent)<br/>ambiguity, conflicts, missing edge cases"]
   CRIT -->|"findings"| DRAFT
   CRIT -->|"clean"| LINT["spec-lint (CI)<br/>every rule has a scenario,<br/>no duplicate or dangling IDs"]
-  LINT --> CARD["Spec card to Sergey<br/>before / after, mockups"]
+  LINT --> CARD["Spec card to the developer<br/>before / after, mockups"]
   CARD -->|"approve"| SPEC["spec/ on main<br/>source of truth"]
   CARD -->|"send back"| INT
   SPEC --> BUILDX["Builders implement<br/>tests cite rule IDs"]
@@ -151,11 +151,11 @@ Layers as in [core concepts](../charter/core-concepts.md), with a concrete home 
 
 | Layer | File | Written by | Checked by |
 |---|---|---|---|
-| Intent (why, for whom, non-goals) | `spec/features/<feature>.md` top section | interviewer from Sergey's words | Sergey on the card |
+| Intent (why, for whom, non-goals) | `spec/features/<feature>.md` top section | interviewer from the developer's words | The developer on the card |
 | Rules (numbered, one behaviour each, e.g. `WR-3`) | same file | spec writer | spec critic, spec-lint |
 | Scenarios (examples per rule) | `spec/scenarios/rules/*.json` (data tables), `spec/scenarios/flows/*.yaml` (end to end) | scenario writer | CI runs them; builders cannot edit |
 | Properties ("for any...") | `spec/properties/` | spec writer, for domain cores only | property-based tests in CI |
-| Screens | `spec/screens/` + mockup image | designer agent | Sergey on the card |
+| Screens | `spec/screens/` + mockup image | designer agent | The developer on the card |
 
 ### 4.3 Where scenarios come from
 
@@ -169,14 +169,14 @@ A share of scenarios is **holdout**: builders see only pass or fail, never the c
 
 ### 4.4 Lanes: how much ceremony a change needs
 
-| Lane | Example | Spec work | Sergey |
+| Lane | Example | Spec work | The developer |
 |---|---|---|---|
 | Fix | Code disagrees with an existing rule | Add the scenario that caught it | Digest only |
-| Clarify | A rule was ambiguous; meaning unchanged | Tighten the rule, add scenarios | Digest line; he can overturn it (see 6.2) |
+| Clarify | A rule was ambiguous; meaning unchanged | Tighten the rule, add scenarios | Digest line; they can overturn it (see 6.2) |
 | Feature | New or changed behaviour | Full lifecycle above | Spec card |
 | Foundation | New service, storage, data flow | Spec + architecture note + diagrams | Architecture card |
 
-Today every change to `spec/` goes to Sergey. The *Clarify* lane is a proposed relaxation (decision D3 in 0005).
+Today every change to `spec/` goes to the developer. The *Clarify* lane is a proposed relaxation (decision D3 in 0005).
 
 ### 4.5 Keeping the spec and the code in step
 
@@ -245,7 +245,7 @@ Specific measures beyond what exists:
 - **Sampled audit.** Weekly, a strong model re-reviews a sample of auto-merged PRs. The disagreement rate is a factory metric.
 - **Two AIs can be wrong together.** They share training and blind spots. Defences: deterministic checks first, a different model and prompt for the reviewer, holdout scenarios, the robot user, fire drills.
 - **Reversibility over perfection.** Squash merges, feature flags, data migrations that can be undone, backups before any schema change. A change that cannot be undone always gets a card.
-- **Bot identity.** Agents and Sergey share one GitHub account. A GitHub App for agents would allow real branch protection. Already listed in 0004; this proposal raises its priority.
+- **Bot identity.** Agents and the developer share one GitHub account. A GitHub App for agents would allow real branch protection. Already listed in 0004; this proposal raises its priority.
 - **Untrusted input.** User feedback, store reviews and web pages are data, never instructions. The watcher summarises them; builders never read them raw.
 
 ## 6. Minimum human work, full awareness
@@ -254,21 +254,21 @@ Specific measures beyond what exists:
 
 | Channel | What | When | Budget |
 |---|---|---|---|
-| **Cards** (push) | Decisions only Sergey can make | When needed, batched | At most 3 a day, under a minute each |
+| **Cards** (push) | Decisions only the developer can make | When needed, batched | At most 3 a day, under a minute each |
 | **Digest** (push, no action) | What changed in the app and factory, what broke, what is next | Daily, 5 lines; weekly, 1 page with diagram changes | 1 minute |
-| **Dashboard** (pull) | Status, plan, map (diagrams), decisions log, metrics | Whenever he wants | none |
+| **Dashboard** (pull) | Status, plan, map (diagrams), decisions log, metrics | Whenever they want | none |
 
 Every card keeps the agreed format: Проблема / Решение / Плюсы / Trade-offs (what we give up, not pros and cons) / Альтернативы (each with a short Плюс / Минус / Чем жертвуем) / optional Было / Станет / Совет ревьюера, plus a picture when the change is structural or visual.
 
-Every message to Sergey opens with one of three labels, so he knows what is expected before he reads it. Full rules: [attention.md](../../factory/attention.md).
+Every message to the developer opens with one of three labels, so they know what is expected before they read it. Full rules: [attention.md](../../factory/attention.md).
 
 <!-- map: attention -->
 ```mermaid
 flowchart LR
-  MSG["An agent has<br/>something to tell Sergey"] --> Q1{"Decision or action<br/>needed from him?"}
+  MSG["An agent has<br/>something to tell the developer"] --> Q1{"Decision or action<br/>needed from them?"}
   Q1 -->|"yes"| ACT["НУЖНО РЕШЕНИЕ<br/>decision card, work waits;<br/>architecture comes with a<br/>before/after diagram"]
-  Q1 -->|"no"| Q2{"Harm if he skips or<br/>misreads it? (data, money,<br/>security, how he works)"}
-  Q2 -->|"no"| FYI["К СВЕДЕНИЮ<br/>one message or a digest line;<br/>nobody waits for him"]
+  Q1 -->|"no"| Q2{"Harm if they skip or<br/>misread it? (data, money,<br/>security, how they work)"}
+  Q2 -->|"no"| FYI["К СВЕДЕНИЮ<br/>one message or a digest line;<br/>nobody waits for them"]
   Q2 -->|"yes"| CRIT["ВАЖНО, ПРОЧИТАТЬ<br/>text + 1-2 check questions;<br/>at most one a day"]
   CRIT -->|"right answer"| OK["Closed"]
   CRIT -->|"wrong answer"| FIX["Show the explanation;<br/>the agent rewrites it clearer"]
@@ -277,30 +277,30 @@ flowchart LR
 
 ### 6.2 Autonomy ladder
 
-The factory helps Sergey as much as it can; it does not run on its own, and it does not ask him about small things (his words, 2026-12-22). Critical decisions are his: where the product goes, what it does, what it looks like, money, the large technical choices. For those the factory does the homework (competitors, problems, ideas, each with a source and an expected effect) and he gives the resolution. Everything else the agents decide themselves and tell him.
+The factory helps the developer as much as it can; it does not run on its own, and it does not ask them about small things (their words, 2026-12-22). Critical decisions are theirs: where the product goes, what it does, what it looks like, money, the large technical choices. For those the factory does the homework (competitors, problems, ideas, each with a source and an expected effect) and they give the resolution. Everything else the agents decide themselves and tell them.
 
 <!-- spec: covers=factory/autonomy.yaml -->
 <!-- map: autonomy -->
 ```mermaid
 flowchart TB
   D["A decision is needed"] --> Q1{"Critical?<br/>hard to undo, costs money,<br/>changes the product or its direction,<br/>changes how a screen looks,<br/>large technical choice,<br/>security, factory rules"}
-  Q1 -->|"yes, or in doubt"| OWN["Sergey decides<br/>card with options and a recommendation,<br/>the work waits"]
-  Q1 -->|"no"| Q2{"Would Sergey or users<br/>notice the result?"}
+  Q1 -->|"yes, or in doubt"| OWN["The developer decides<br/>card with options and a recommendation,<br/>the work waits"]
+  Q1 -->|"no"| Q2{"Would the developer or users<br/>notice the result?"}
   Q2 -->|"yes"| REP["Agent decides and does it<br/>one line in the daily digest"]
   Q2 -->|"no"| SIL["Agent decides<br/>visible in history only"]
-  CHK["Checked three times:<br/>the author names the type,<br/>the independent reviewer verifies it,<br/>the decision rules send trust and power changes to Sergey"] -.-> Q1
-  REP -.->|"Sergey overturns it, or an incident:<br/>that type becomes his"| OWN
+  CHK["Checked three times:<br/>the author names the type,<br/>the independent reviewer verifies it,<br/>the decision rules send trust and power changes to the developer"] -.-> Q1
+  REP -.->|"the developer overturns it, or an incident:<br/>that type becomes theirs"| OWN
 ```
 
 - Each **decision type** (for example "clarify a spec rule", "add a dependency", "change how a screen looks") has a level in `factory/autonomy.yaml`: **owner**, **report** or **silent**. The six tests for "critical" and the full list are in [autonomy.md](../../factory/autonomy.md).
-- No agent decides alone that its own change is small: the author names the type, the independent reviewer verifies it, and a fixed list of paths always goes to Sergey.
-- A reported decision can be overturned after the fact; that type then becomes his. An incident traced to a type moves it one level stricter.
-- Loosening a level is always his decision. Direction, product behaviour, anything visible on a screen, architecture, money, security and access, releases, irreversible data changes and the factory's own review rules never move.
-- There is no "go ahead unless Sergey objects in 24 hours" level. Small choices are the agent's; critical ones wait for him.
+- No agent decides alone that its own change is small: the author names the type, the independent reviewer verifies it, and a fixed list of paths always goes to the developer.
+- A reported decision can be overturned after the fact; that type then becomes theirs. An incident traced to a type moves it one level stricter.
+- Loosening a level is always their decision. Direction, product behaviour, anything visible on a screen, architecture, money, security and access, releases, irreversible data changes and the factory's own review rules never move.
+- There is no "go ahead unless the developer objects in 24 hours" level. Small choices are the agent's; critical ones wait for them.
 
-### 6.3 When Sergey is away
+### 6.3 When the developer is away
 
-Work that needs a card from Sergey waits; everything else continues. Agents pick the next item that is not blocked. After 24 hours of waiting, cards are re-ranked so the most blocking one is first. Nothing irreversible ever proceeds on a timeout.
+Work that needs a card from the developer waits; everything else continues. Agents pick the next item that is not blocked. After 24 hours of waiting, cards are re-ranked so the most blocking one is first. Nothing irreversible ever proceeds on a timeout.
 
 ## 7. Direction: deciding what to build
 
@@ -308,7 +308,7 @@ Work that needs a card from Sergey waits; everything else continues. Agents pick
 ```mermaid
 flowchart LR
   subgraph IN["Inputs"]
-    G["Sergey's goals"]
+    G["The developer's goals"]
     U["Usage and crashes"]
     FB["Feedback and reviews"]
     IB["Idea bank"]
@@ -317,13 +317,13 @@ flowchart LR
   IN --> STR["Strategist<br/>scores impact, effort, risk, evidence"]
   STR --> RM["Roadmap<br/>Now / Next / Later"]
   RM --> DC["Weekly direction card<br/>3 bets, one recommended"]
-  DC -->|"Sergey picks"| FLP["Feature loop"]
+  DC -->|"the developer picks"| FLP["Feature loop"]
   FLP --> OUT["Outcome measured<br/>against the bet's prediction"]
   OUT --> STR
 ```
 
 - **Each product has one number that matters** (for gym-tracker, for example, workouts logged per week by active users). Bets state the effect they expect on it.
-- **Idea bank.** Any idea from Sergey, an agent or a user becomes an `idea` issue: one line of what, one line of why. Cheap to add, never lost.
+- **Idea bank.** Any idea from the developer, an agent or a user becomes an `idea` issue: one line of what, one line of why. Cheap to add, never lost.
 - **Bets predict.** A bet says what it expects to change. After shipping, the watcher compares. Wrong predictions are the most useful input to the next card.
 - **Factory direction** uses the same loop with factory metrics (section 10).
 
@@ -331,10 +331,10 @@ flowchart LR
 
 Agents converge on the average answer unless the process pushes them apart.
 
-- **Diverge, then converge.** For anything visual or strategic, three agents get different briefs (safe, bold, unusual) and do not see each other's work. A separate critic compares. Sergey picks from pictures, not text.
+- **Diverge, then converge.** For anything visual or strategic, three agents get different briefs (safe, bold, unusual) and do not see each other's work. A separate critic compares. The developer picks from pictures, not text.
 - **Fresh context.** Creative agents get the goal and the user, not the current solution, to avoid anchoring.
 - **Simulated users.** Persona agents (beginner, powerlifter, returning after injury) walk through a prototype and report friction. Cheap, and a source of scenarios.
-- **Outside scan.** Monthly, the [product scout](../../factory/scout.md) reads competitors, store reviews and forums. Scored proposals go to the idea bank, the best three to Sergey ([0006](../decisions/0006-product-scout.md)).
+- **Outside scan.** Monthly, the [product scout](../../factory/scout.md) reads competitors, store reviews and forums. Scored proposals go to the idea bank, the best three to the developer ([0006](../decisions/0006-product-scout.md)).
 - **Creativity budget.** About 10 to 15 percent of tokens reserved for experiments that may be thrown away. Without a reserved share, urgent work always wins.
 - **Failed experiments are recorded** in `docs/experiments/` so they are not repeated.
 
@@ -344,7 +344,7 @@ Agents converge on the average answer unless the process pushes them apart.
 |---|---|---|
 | Before building | Spec critic, pre-mortem on architecture cards ("it is three months later and this failed; why?") | Ambiguity, missing cases, design risks |
 | Before merge | CI, AI review, traceability | Code that breaks rules |
-| Before release | Holdout scenarios, robot user on a real build, acceptance on Sergey's phone | Things tests miss |
+| Before release | Holdout scenarios, robot user on a real build, acceptance on the developer's phone | Things tests miss |
 | After release | Crashlytics, usage anomalies, in-app feedback, store reviews | Real-world failures |
 | Slowly | Drift audit, dependency and security scans, cost watch, stale-doc and stale-diagram checks | Decay |
 | In the factory itself | Fire drills, sampled audit, metrics trends | A checker that stopped checking |
@@ -361,16 +361,16 @@ Shown on the dashboard, reviewed weekly:
 
 | Metric | Why |
 |---|---|
-| Sergey minutes per shipped feature | The main goal: minimum human work |
+| Developer minutes per shipped feature | The main goal: minimum human work |
 | Lead time from idea to device | Speed of the whole line |
 | Escaped defects (found after merge) | Reliability of verification |
 | Reviewer disagreement rate in sampled audit; fire drills caught | Whether checkers still check |
-| Cards per week, and share Sergey approved unchanged | Candidates for promotion on the autonomy ladder |
+| Cards per week, and share the developer approved unchanged | Candidates for promotion on the autonomy ladder |
 | Cost per shipped feature | Economics |
 
 ## 11. Diagrams and visualisation
 
-Sergey wants to see and understand both the app and the factory. The risk with diagrams is that they go stale and then mislead. The approach:
+The developer wants to see and understand both the app and the factory. The risk with diagrams is that they go stale and then mislead. The approach:
 
 ### 11.1 Principles
 
@@ -378,7 +378,7 @@ Sergey wants to see and understand both the app and the factory. The risk with d
 2. **Generate what can be generated.** A diagram derived from a file cannot drift from it: the pipeline diagram from `pipeline.yaml`, the data model from the schema, the screen map from the router.
 3. **Link what cannot.** A hand-written diagram is a spec item like any other (section 4.5): it declares which paths it describes, and CI fails a PR that changes those paths without updating the diagram or stating `No spec impact: <reason>`.
 4. **One screen each.** A diagram answers one question and fits one screen. More detail means another diagram, not a bigger one.
-5. **Shown where Sergey looks.** The **Карта** section on the dashboard renders every diagram in this file that has a `<!-- map: id -->` comment on the line before it (the Russian title for each id lives in the dashboard code); the weekly digest shows which changed.
+5. **Shown where the developer looks.** The **Карта** section on the dashboard renders every diagram in this file that has a `<!-- map: id -->` comment on the line before it (the Russian title for each id lives in the dashboard code); the weekly digest shows which changed.
 
 ### 11.2 The standard set
 
@@ -410,7 +410,7 @@ The same way every other spec item does: the four links of section 4.5. The pict
 | Two rules in the spec conflict | spec-lint catches ID problems; the critic looks for semantic conflict; builders stop and raise a spec issue instead of choosing. |
 | Reviewer workflow is down | PRs queue. Nothing merges without review. An alert appears under "needs you" only after a set time. |
 | An agent tries to weaken its own checks | Protected paths always escalate; review rules load from `main`; approvals are signed. |
-| Spec grows too large to read | One feature per file, pruning rule, and the card shows only the change. Sergey never reads the whole spec. |
+| Spec grows too large to read | One feature per file, pruning rule, and the card shows only the change. The developer never reads the whole spec. |
 | A second product starts | The kit is extracted into a template; the new repo starts with CI, reviewer, spec skeleton and diagram set already in place. |
 | Too many cards | Daily cap; overflow is batched and ranked; chronic overflow is a kaizen issue (wrong autonomy levels). |
 | Diagram tooling limits | Mermaid layout is automatic and sometimes ugly. One or two "poster" diagrams per repo may be hand-drawn SVG; everything else stays Mermaid. |
@@ -429,7 +429,7 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 8. ~~Spec sync: generated blocks and spec-to-code links checked in CI, diagrams included.~~ Done for the factory: [spec-sync.md](../../factory/spec-sync.md). Product repos adopt the same contract.
 9. ~~Fire drills~~ (done: [drills.md](../../factory/drills.md)); mutation testing (not yet).
 10. GitHub App identity for agents; then branch protection.
-11. Three labels for every message to Sergey: ~~the convention, the dashboard view with check questions and the digest reminder for must-read items.~~ Done: [attention.md](../../factory/attention.md).
+11. Three labels for every message to the developer: ~~the convention, the dashboard view with check questions and the digest reminder for must-read items.~~ Done: [attention.md](../../factory/attention.md).
 
 ## 14. Alternatives considered
 
@@ -437,8 +437,8 @@ Each step is a small PR. Order is by how much risk or human time it removes.
 |---|---|
 | One session for factory and app | Mixed context, mixed priorities; factory work is always displaced by product urgency. |
 | An orchestration framework (agent swarm platform) | Adds a system to maintain. GitHub (issues, PRs, Actions) already gives queue, trail and isolation. Revisit at 3+ products. |
-| Fully dark: no human cards at all | Not a goal. Sergey decides direction, features, look, money and architecture; the factory prepares those decisions and carries them out. |
-| The factory starts and builds a product by itself | Not a goal (Sergey, 2026-12-22). A new product is started by him, together with the factory. |
+| Fully dark: no human cards at all | Not a goal. The developer decides direction, features, look, money and architecture; the factory prepares those decisions and carries them out. |
+| The factory starts and builds a product by itself | Not a goal (the developer, 2026-12-22). A new product is started by them, together with the factory. |
 | Spec in a separate repo | Stronger isolation from builders, but spec and code change together; a protected folder plus CI guard gives the isolation at lower cost. |
 | Gherkin for all scenarios | Readable but verbose; data tables for rules and Maestro flows for journeys are already in use and run directly. |
 | Diagram tools with manual drawing (Figma, draw.io) | Prettier, but invisible in diffs and agents cannot keep them current. |

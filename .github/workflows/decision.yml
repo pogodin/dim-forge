@@ -1,5 +1,5 @@
 name: decision
-# The tests of the rules that decide what goes to Sergey (factory/decision.md). The rules themselves are applied by
+# The tests of the rules that decide what goes to the developer (factory/decision.md). The rules themselves are applied by
 # ai-review.yml, from main.
 on:
   pull_request:

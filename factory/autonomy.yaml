@@ -1,13 +1,13 @@
 # Autonomy registry (decision 0005, D2, amended 2026-12-22). Who decides each type of decision.
 # Human-readable explanation: autonomy.md. Design: docs/design/factory-operating-model.md, section 6.2.
 #
-# The factory helps Sergey; it does not run on its own. But it must not ask him about small things
-# either (Sergey, 2026-12-22): critical decisions are his, everything else the agents decide
-# themselves and tell him.
+# The factory helps the developer; it does not run on its own. But it must not ask them about small things
+# either (the developer, 2026-12-22): critical decisions are theirs, everything else the agents decide
+# themselves and tell them.
 #
 # Levels:
-#   owner    Sergey decides. A card on the dashboard; the work waits for him.
-#   report   The agent decides and does it. Sergey reads one line in the daily digest and can
+#   owner    the developer decides. A card on the dashboard; the work waits for them.
+#   report   The agent decides and does it. The developer reads one line in the daily digest and can
 #            overturn it afterwards; the change is reversible by definition.
 #   silent   The agent decides. Nothing is reported; it is in the history.
 #
@@ -19,28 +19,28 @@
 # Changing this file is itself an owner decision (factory rules).
 version: 2
 movement:
-  overturned_moves_to_owner: true   # Sergey overturns a reported decision -> that type goes to owner at once
+  overturned_moves_to_owner: true   # the developer overturns a reported decision -> that type goes to owner at once
   incident_moves_up: true           # a problem traced to a decision type moves it one level stricter at once
-  relax_needs_card: true            # moving a type to a looser level is always Sergey's decision; fixed types never move
+  relax_needs_card: true            # moving a type to a looser level is always the developer's decision; fixed types never move
 
 types:
-  # --- owner, fixed: always Sergey ---
+  # --- owner, fixed: always the developer ---
   - { id: money,             level: owner,  fixed: true,  what: "New paid service, plan change, anything that raises monthly cost" }
   - { id: security-access,   level: owner,  fixed: true,  what: "Secrets, tokens, permissions, who can see or do what" }
   - { id: store-release,     level: owner,  fixed: true,  what: "Publishing to an app store or to real users" }
   - { id: irreversible-data, level: owner,  fixed: true,  what: "Data change that cannot be undone: destructive migration, deletion" }
   - { id: direction,         level: owner,  fixed: true,  what: "Where the product goes: which bet to build next, which idea to take up, what to drop" }
   - { id: spec-feature,      level: owner,  fixed: true,  what: "New or changed product behaviour (Feature lane)" }
-  - { id: ui-layout,         level: owner,  fixed: true,  what: "New screen or section, or a change to layout that Sergey or users see" }
-  - { id: ui-wording,        level: owner,  fixed: true,  what: "Wording, colour or any other visible detail of a screen that Sergey or users see" }
+  - { id: ui-layout,         level: owner,  fixed: true,  what: "New screen or section, or a change to layout that the developer or users see" }
+  - { id: ui-wording,        level: owner,  fixed: true,  what: "Wording, colour or any other visible detail of a screen that the developer or users see" }
   - { id: architecture,      level: owner,  fixed: true,  what: "New service, storage, external dependency, change in how parts talk or where data lives" }
   - { id: review-rules,      level: owner,  fixed: true,  what: "The AI reviewer, review policy, gates, pipeline, this registry; CI changes that add power or weaken a check (factory/decision)" }
 
-  # --- owner today; Sergey may hand these over later ---
+  # --- owner today; the developer may hand these over later ---
   - { id: decision-record,   level: owner,  fixed: false, what: "Recording or reversing a decision in docs/decisions/" }
   - { id: dispute,           level: owner,  fixed: false, what: "Author and reviewer did not agree after the allowed rounds" }
 
-  # --- report: the agent decides, Sergey reads a line in the digest ---
+  # --- report: the agent decides, the developer reads a line in the digest ---
   - { id: spec-clarify,      level: report, fixed: false, what: "Tightening an ambiguous spec rule without changing its meaning (Clarify lane)" }
   - { id: dependency-add,    level: report, fixed: false, what: "New free, widely used library inside an existing component" }
   - { id: factory-convention,level: report, fixed: false, what: "New factory convention that restricts nobody: a label, a template, a doc format" }

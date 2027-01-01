@@ -1,7 +1,7 @@
 <!-- spec: covers=factory/testing/**,.github/workflows/random-tests.yml,.github/workflows/mutation.yml,.github/workflows/test-keeper.yml,.github/workflows/proof.yml,.github/workflows/product-trial.yml -->
 # Testing tools that products call
 
-Why they exist: [testing across the development cycle](../docs/design/product-testing-framework.md), accepted by Sergey on 2026-12-23. Products run these files from here instead of copying them, always in the version on `main`.
+Why they exist: [testing across the development cycle](../docs/design/product-testing-framework.md), accepted by the developer on 2026-12-23. Products run these files from here instead of copying them, always in the version on `main`.
 
 | Tool | What it does | How a product runs it |
 |---|---|---|
@@ -63,7 +63,7 @@ HI-4:
 
 `--check` fails when a Must rule has no case, a case names a test that does not exist, a flow proves nothing, a test names an unknown rule, or a flow uses a step the browser player does not know.
 
-**On the screen too.** A calculation can be right while the screen shows something else: on 24 December 2026 the tests noticed 4 of the keeper's 15 breaks, and not one of the 4 was noticed by a flow. So each Must rule needs at least one case that is not a calculation: a flow, a test of the real component (`.test.tsx`), a phone, or a reason why no machine can look. A product turns this on with `--check --screens`. A rule that no screen can show goes into `spec/proof/not-on-screen.json` with the reason; in gym-tracker adding one is Sergey's decision, like every weaker check.
+**On the screen too.** A calculation can be right while the screen shows something else: on 24 December 2026 the tests noticed 4 of the keeper's 15 breaks, and not one of the 4 was noticed by a flow. So each Must rule needs at least one case that is not a calculation: a flow, a test of the real component (`.test.tsx`), a phone, or a reason why no machine can look. A product turns this on with `--check --screens`. A rule that no screen can show goes into `spec/proof/not-on-screen.json` with the reason; in gym-tracker adding one is the developer's decision, like every weaker check.
 
 ### Adding or repairing a case
 
@@ -73,7 +73,7 @@ HI-4:
 
 ## Demo videos
 
-Before a release Sergey sees the new part as a video ([lifecycle, section 6](lifecycle.md#6-sergey-sees-it-before-anyone-else)). `record.mjs` plays a scenario file slowly in a phone-sized browser, marks every tap and puts captions above the picture. A demo is written like any scenario, with one more step:
+Before a release the developer sees the new part as a video ([lifecycle, section 6](lifecycle.md#6-the-developer-sees-it-before-anyone-else)). `record.mjs` plays a scenario file slowly in a phone-sized browser, marks every tap and puts captions above the picture. A demo is written like any scenario, with one more step:
 
 ```yaml
 - caption: "Add a set, enter weight and reps"
@@ -103,7 +103,7 @@ The [test keeper](../.claude/skills/test-keeper/SKILL.md) stays, to find gaps on
 
 ## Safety of the keeper
 
-The agent has no write access and no key except the subscription's. A [guard](testing/keeper/path-guard.sh), fetched after the agent has finished, rejects everything but added tests. A separate job that never runs the agent's code checks again and opens the pull request, which is reviewed like any other. The guard and the workflow are in the [trust core](../.github/ai-review/trust-core.txt): changing them needs Sergey.
+The agent has no write access and no key except the subscription's. A [guard](testing/keeper/path-guard.sh), fetched after the agent has finished, rejects everything but added tests. A separate job that never runs the agent's code checks again and opens the pull request, which is reviewed like any other. The guard and the workflow are in the [trust core](../.github/ai-review/trust-core.txt): changing them needs the developer.
 
 A change here reaches every product at once. The tools have [their own tests](testing/proof.test.mjs) in CI, and every change is tried on a product before the merge.
 

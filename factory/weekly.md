@@ -2,7 +2,7 @@
 
 Part of the [factory operating model](../docs/design/factory-operating-model.md), sections 3 (weekly loop), 7 (direction) and 10 (metrics). Decision: [0005, D4](../docs/decisions/0005-factory-operating-model.md).
 
-Every Friday Sergey gets two things: a short review of the week with the factory's numbers, and three bets for what to build next, one of them recommended. He picks with one tap, or replies with something else.
+Every Friday the developer gets two things: a short review of the week with the factory's numbers, and three bets for what to build next, one of them recommended. They pick with one tap, or reply with something else.
 
 <!-- spec: covers=factory/weekly/** -->
 ```mermaid
@@ -14,7 +14,7 @@ flowchart LR
   COL -.->|"writer failed:<br/>metrics only, no bets"| REV
   REV --> D1["Dashboard<br/>Итоги недели"]
   DIR --> D2["Dashboard<br/>Где нужно ваше участие"]
-  D2 -->|"a button for each bet<br/>reply: his own idea"| NEXT["Product or factory thread<br/>turns the bet into a spec"]
+  D2 -->|"a button for each bet<br/>reply: their own idea"| NEXT["Product or factory thread<br/>turns the bet into a spec"]
 ```
 
 | Piece | Where |
@@ -41,16 +41,16 @@ Computed by the collector, not by the model:
 | Waiting for a decision / for the owner | Open `needs-decision` PRs and `status:needs-sergey` issues |
 | Open ideas / open factory improvements | Open `idea` and `kaizen` issues |
 
-Not measured yet: Sergey's minutes per shipped feature, cost per feature, and how often he approves cards unchanged (needed for promotions on the [autonomy ladder](autonomy.md)).
+Not measured yet: the developer's minutes per shipped feature, cost per feature, and how often they approve cards unchanged (needed for promotions on the [autonomy ladder](autonomy.md)).
 
 ## Rules
 
 - **Scheduled runs belong to a bot**, so both writer steps name it in `allowed_bots` ([why](digest.md#rules)).
-- **The strongest model writes it.** Choosing direction needs analysis and ideas, and it runs once a week, so the cost is small (Sergey, 2026-12-21). If that model is unavailable, a mid-size model writes the review instead; if that fails too, only the metrics are published and no request is sent.
+- **The strongest model writes it.** Choosing direction needs analysis and ideas, and it runs once a week, so the cost is small (the developer, 2026-12-21). If that model is unavailable, a mid-size model writes the review instead; if that fails too, only the metrics are published and no request is sent.
 - **No empty week by mistake.** The facts are read from plain lists, not from GitHub's search, for [the reason the digest has](digest.md#rules). A refused call stops the run. The workflow's token may not list pull requests of a private repository, so for `dim-forge-notes` only issues are read, and the facts name it under `pull_requests_not_read`. Test: `factory/scripts/test_weekly_collect.py`.
-- **Friday, not Monday.** Sergey's choice (2026-12-21). Planned for 08:17 UTC, so that it is ready in the California morning even when GitHub starts it [hours late](schedules.md).
-- **Three different bets.** One recommended, with a reason and honest evidence ("a guess" when it is one). Sergey can always answer with his own idea.
-- **Every bet has its own button**, in Russian on the dashboard; his pick is recorded as a comment and closes the request. A reply means something else; the agent that picks the issue up reads the reply ([needs-you.md](needs-you.md)).
+- **Friday, not Monday.** The developer's choice (2026-12-21). Planned for 08:17 UTC, so that it is ready in the California morning even when GitHub starts it [hours late](schedules.md).
+- **Three different bets.** One recommended, with a reason and honest evidence ("a guess" when it is one). The developer can always answer with their own idea.
+- **Every bet has its own button**, in Russian on the dashboard; their pick is recorded as a comment and closes the request. A reply means something else; the agent that picks the issue up reads the reply ([needs-you.md](needs-you.md)).
 - **A new week supersedes the old request.** An unanswered direction request is closed when the next one opens.
 - **Proposed improvements are proposals.** They are listed in the review; an agent files a `kaizen` issue only for those it takes on.
 - **Same language rule as the digest.** English on GitHub; the Russian review lines and the Russian copy of the bets sit in a folded block for the dashboard.

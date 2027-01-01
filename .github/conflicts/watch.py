@@ -88,7 +88,7 @@ def look(api, repo, number, wait):
     if CONFLICT not in labels:
         return "fine"
     # After a new push the review decides about the card. With the same commit no review runs, so a card
-    # that was taken off here is put back, if the review of this commit still ends with a question to Sergey.
+    # that was taken off here is put back, if the review of this commit still ends with a question to the developer.
     mine = [CARD_OFF.search(c["body"]) for c in pages(api, f"{issue}/comments") if c["user"]["login"] == ME]
     taken = [m.group(1) for m in mine if m]
     if taken and taken[-1] == sha and CARD not in labels and review_status(api, repo, sha) == ASKS:

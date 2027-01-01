@@ -109,7 +109,7 @@ describe('choices (Pick: one)', () => {
   it('pick: records the option in English and closes the issue; 0 means none', async () => {
     const f = fx(issue);
     await actOnNeed(env, { repo: 'a/x', number: 3, action: 'pick', pick: 2 }, f);
-    expect(String(f.mock.calls[1][1].body)).toContain('Sergey picked 2: Second idea');
+    expect(String(f.mock.calls[1][1].body)).toContain('The developer picked 2: Second idea');
     expect(f.mock.calls[2][1].method).toBe('PATCH');
     const g = fx(issue);
     await actOnNeed(env, { repo: 'a/x', number: 3, action: 'pick', pick: 0 }, g);

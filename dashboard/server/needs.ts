@@ -1,12 +1,12 @@
 // Live data for "Где нужно ваше участие": open issues labelled `status:needs-sergey` in the factory repos.
-// An agent opens such an issue when it needs Sergey; the dashboard shows the whole body (steps, links, screenshots)
-// with the action buttons, so Sergey never has to open GitHub. Format: factory/needs-you.md.
+// An agent opens such an issue when it needs the developer; the dashboard shows the whole body (steps, links, screenshots)
+// with the action buttons, so the developer never has to open GitHub. Format: factory/needs-you.md.
 import { github, type Env } from './decisions';
 import { unlessClosed, withNotes } from './notes';
 
 export const NEEDS_LABEL = 'status:needs-sergey';
 export const REPLIED_LABEL = 'status:sergey-replied';
-/** "Важно, прочитать" (factory/attention.md): nothing to decide, but Sergey must read it and answer the check questions. */
+/** "Важно, прочитать" (factory/attention.md): nothing to decide, but the developer must read it and answer the check questions. */
 export const MUST_READ_LABEL = 'must-read';
 
 /** A check question at the end of a must-read item. `answer` is the index of the right option. */
@@ -31,7 +31,7 @@ export interface Need {
   now: boolean;
   since: string;
   isPr: boolean;
-  /** Sergey answered and the agent hasn't picked it up yet. */
+  /** The developer answered and the agent hasn't picked it up yet. */
   replied: boolean;
   /** Labelled `must-read`: shown as "Важно, прочитать"; the main button unlocks when the questions are answered right. */
   mustRead: boolean;
@@ -173,7 +173,7 @@ export interface NeedAction { repo: string; number: number; action: 'done' | 're
   /** With `pick`: the number of the option, 0 for "none of them". */
   pick?: number }
 
-/** Main button closes the issue (with an optional note); "pick" records which option he took and closes it; "reply" posts his text and flags it for the agent. Comments are in English (public repos). */
+/** Main button closes the issue (with an optional note); "pick" records which option they took and closes it; "reply" posts their text and flags it for the agent. Comments are in English (public repos). */
 export async function actOnNeed(env: Env, input: NeedAction, f: typeof fetch = fetch): Promise<void> {
   if (!withNotes(env).includes(input.repo)) throw new Error('unknown repo');
   if (!Number.isInteger(input.number) || input.number <= 0) throw new Error('bad number');
@@ -186,7 +186,7 @@ export async function actOnNeed(env: Env, input: NeedAction, f: typeof fetch = f
   if (issue.pull_request) throw new Error('PRs are not changed from here');
   if (!issue.labels.some((l) => l.name === NEEDS_LABEL)) throw new Error('not a needs-sergey issue');
   if (input.action === 'reply') {
-    await gh(`${path}/comments`, { method: 'POST', body: { body: `💬 **Sergey replied** (from the dashboard):\n\n${text}${FOOTER}` } });
+    await gh(`${path}/comments`, { method: 'POST', body: { body: `💬 **The developer replied** (from the dashboard):\n\n${text}${FOOTER}` } });
     await gh(`${path}/labels`, { method: 'POST', body: { labels: [REPLIED_LABEL] } });
     return;
   }
@@ -195,11 +195,11 @@ export async function actOnNeed(env: Env, input: NeedAction, f: typeof fetch = f
     // Read from the English text, so that the comment on GitHub is in English.
     const option = parseBody(issue.body).options?.find((o) => o.n === input.pick);
     if (!option && input.pick !== 0) throw new Error('no such option');
-    const said = option ? `✅ **Sergey picked ${option.n}: ${option.title}**` : '✅ **Sergey picked none of them**';
+    const said = option ? `✅ **The developer picked ${option.n}: ${option.title}**` : '✅ **The developer picked none of them**';
     await gh(`${path}/comments`, { method: 'POST', body: { body: `${said} (from the dashboard).${FOOTER}` } });
     await gh(path, { method: 'PATCH', body: { state: 'closed', state_reason: 'completed' } });
     return;
   }
-  await gh(`${path}/comments`, { method: 'POST', body: { body: `✅ **Sergey marked this done** (from the dashboard).${text ? `\n\n${text}` : ''}${FOOTER}` } });
+  await gh(`${path}/comments`, { method: 'POST', body: { body: `✅ **The developer marked this done** (from the dashboard).${text ? `\n\n${text}` : ''}${FOOTER}` } });
   await gh(path, { method: 'PATCH', body: { state: 'closed', state_reason: 'completed' } });
 }

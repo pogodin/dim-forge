@@ -1,6 +1,6 @@
 # Product brief: NAME
 
-One page, before any code ([why](../lifecycle.md#1-starting-a-product)). Copy it to the product's `docs/product/brief.md`. An agent fills in what it can find out; Sergey answers the rest.
+One page, before any code ([why](../lifecycle.md#1-starting-a-product)). Copy it to the product's `docs/product/brief.md`. An agent fills in what it can find out; the developer answers the rest.
 
 | Question | Answer |
 |---|---|

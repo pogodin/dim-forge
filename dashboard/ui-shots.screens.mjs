@@ -94,8 +94,8 @@ export default {
     { name: 'exam', title: 'Factory exam', open: open({ decisions: [], needs: [], exam }, DESKTOP, section(/Экзамен фабрики/)) },
     { name: 'exam-late', title: 'Factory exam, a scheduled job is late', open: open({ decisions: [], needs: [], exam: examLate }, DESKTOP, section(/Экзамен фабрики/)) },
     { name: 'exam-phone', title: 'Factory exam, phone', open: open({ decisions: [], needs: [], exam }, PHONE, section(/Экзамен фабрики/)) },
-    { name: 'needs-phone', title: 'Where Sergey is needed, phone', open: open({ decisions: [], needs: [need] }, PHONE, section(/Где нужно ваше участие/)) },
-    { name: 'needs-choice', title: 'Where Sergey is needed, a choice', open: open({ decisions: [], needs: [choice] }, DESKTOP, section(/Где нужно ваше участие/)) },
-    { name: 'needs-choice-phone', title: 'Where Sergey is needed, a choice, phone', open: open({ decisions: [], needs: [choice] }, PHONE, section(/Где нужно ваше участие/)) },
+    { name: 'needs-phone', title: 'Where the developer is needed, phone', open: open({ decisions: [], needs: [need] }, PHONE, section(/Где нужно ваше участие/)) },
+    { name: 'needs-choice', title: 'Where the developer is needed, a choice', open: open({ decisions: [], needs: [choice] }, DESKTOP, section(/Где нужно ваше участие/)) },
+    { name: 'needs-choice-phone', title: 'Where the developer is needed, a choice, phone', open: open({ decisions: [], needs: [choice] }, PHONE, section(/Где нужно ваше участие/)) },
   ],
 };

@@ -11,7 +11,7 @@ export const SINCE = '2026-12-20';
 const MAIN = 'main';
 
 export interface Pull { number: number; created_at: string; merged_at: string | null; head: { ref: string }; base: { ref: string } }
-/** An `idea` issue: a proposal the factory (or anyone) brought to Sergey (factory/ideas.md). */
+/** An `idea` issue: a proposal the factory (or anyone) brought to the developer (factory/ideas.md). */
 export interface Idea { body: string | null; state: string; state_reason?: string | null; pull_request?: unknown }
 export interface Run { conclusion: string | null; created_at: string }
 
@@ -58,7 +58,7 @@ const ru = (n: number, digits = 1) => n.toFixed(digits).replace(/\.0$/, '').repl
 /** A proposal is complete when it says where it comes from and why it is worth doing. */
 export const hasSourceAndWhy = (i: Idea) => /^\s*Source:\s*\S/im.test(i.body ?? '') && /^\s*Why:\s*\S/im.test(i.body ?? '');
 
-/** Proposals: how many, how many complete, and what Sergey answered (closed as done = taken, as not planned = declined). */
+/** Proposals: how many, how many complete, and what the developer answered (closed as done = taken, as not planned = declined). */
 export function ideaCounts(ideas: Idea[]) {
   const closed = ideas.filter((i) => i.state === 'closed');
   return {

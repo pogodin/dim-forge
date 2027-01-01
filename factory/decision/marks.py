@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Which of Sergey's answers in cases.yaml carry his signature? (factory/decision.md, "His answers become cases")
+"""Which of the developer's answers in cases.yaml carry their signature? (factory/decision.md, "Their answers become cases")
 
 The dashboard signs an answer with DECISION_SIGNING_KEY, which agents do not have, so an agent can copy the line into a
 pull request but cannot write one. Runs from main; reads the pull request only as data.
@@ -41,7 +41,7 @@ def main():
     try:
         entries = F.yaml.safe_load(F.Repo(x.git_dir).show(x.head, F.CASES_FILE) or '') or []
         found = [e for e in entries if valid(e, os.environ.get('DECISION_SIGNING_KEY', ''))]
-    except Exception:   # not readable: nothing is signed, and facts.py sends the file to Sergey
+    except Exception:   # not readable: nothing is signed, and facts.py sends the file to the developer
         found = []
     print(json.dumps(found, default=str))
 

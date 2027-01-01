@@ -1,13 +1,13 @@
 # Testing across the development cycle
 
-Status: **accepted** by Sergey on 2026-12-23, as a whole. Section 12 says what is built.
+Status: **accepted** by the developer on 2026-12-23, as a whole. Section 12 says what is built.
 Design by the Fable model, checked and simplified in one place (section 5). Evidence: [test gaps in gym-tracker](../research/test-gaps-gym-tracker.md). Tools: [product testing technologies](../research/product-testing-technologies.md).
 
 ## 1. The problem
 
-Sergey asked who maintains the scenarios and suspected that they lag behind the app. They do. 35 features were broken one at a time, chosen where a gap was suspected; the scenarios noticed 3. No unit test opens a screen. Four causes:
+The developer asked who maintains the scenarios and suspected that they lag behind the app. They do. 35 features were broken one at a time, chosen where a gap was suspected; the scenarios noticed 3. No unit test opens a screen. Four causes:
 
-1. Adding a scenario costs Sergey's approval, because all of `spec/` is locked. Leaving it out costs nothing. Six of eight merged pull requests that changed screens came without one.
+1. Adding a scenario costs the developer's approval, because all of `spec/` is locked. Leaving it out costs nothing. Six of eight merged pull requests that changed screens came without one.
 2. The coverage check is satisfied when a test merely names a rule.
 3. Screens are exercised only on the emulator, which takes about 18 minutes, so nobody wants more of it.
 4. Nobody owns the scenario set. Agents live for one task.
@@ -16,7 +16,7 @@ Sergey asked who maintains the scenarios and suspected that they lag behind the 
 
 One mechanism for each cause:
 
-1. **Adding tests is free, weakening them is Sergey's.** `spec/features` (what the product does) stays his. Agents add scenarios without asking. Removing one, or lowering a promise, goes to him.
+1. **Adding tests is free, weakening them is the developer's.** `spec/features` (what the product does) stays theirs. Agents add scenarios without asking. Removing one, or lowering a promise, goes to them.
 2. **A test counts only when it was seen to fail.** Each rule is split into **cases**: short statements that can be checked. Each case names its test and a **planted break**: a one-line fault on which that test must fail.
 3. **The same scenario files run in a browser in about a minute**, on every pull request. The emulator keeps running.
 4. **A weekly test keeper**: a scheduled agent that breaks the app in new ways, counts what the tests notice, and adds the missing tests.
@@ -36,7 +36,7 @@ flowchart LR
 ## 3. Spec-driven development
 
 ```
-rule (Sergey) -> cases -> test + planted break -> code -> test passes on the app and fails on the break
+rule (the developer) -> cases -> test + planted break -> code -> test passes on the app and fails on the break
 ```
 
 - The rule in `spec/features` directs the work. The agent that builds it derives the cases, one for each clause that can break separately. The reviewer checks that no clause is missing.
@@ -64,7 +64,7 @@ HI-5:
 | **Flow** | Every rule a user can see or do, on real screens with real storage. The result is read back on another screen | Tables of edge cases, looks | every PR, about a minute | Scenario files in Chromium |
 | Device | What a browser cannot show: app killed and reopened, back button, keyboard, notifications | Each rule again | every PR, 18 min | Maestro on the Android emulator |
 | Release | The exact file people install: real sign-in, second phone, deleting the account; later, updating over an old version | Feature coverage | every PR and `main` | Release check |
-| Pictures | Looks, for Sergey | Behaviour | when screens change | `ui-shots` |
+| Pictures | Looks, for the developer | Behaviour | when screens change | `ui-shots` |
 
 Screens get no separate component tests: those would run against imitations of the data layer and need a second set of tools. Instead, **no logic in screens**; it belongs where the logic level can reach it.
 
@@ -82,7 +82,7 @@ A planted break is run on a pull request only when its case or scenario was adde
 | Strength | What |
 |---|---|
 | **CI blocks the merge** | Flows fail in the browser. A Must rule has no proven case and is not on the known-gap list, which can only get shorter. A new or edited scenario does not fail on its planted break. A coverage floor falls. A screen changed, the proof map did not, and the description has no `No spec impact: <reason>` line. The description does not say whether it fixes a defect ([the ledger](../../factory/problems.md#the-ledger)) |
-| **Goes to Sergey** | A case or scenario is removed while its rule exists, a level or floor is lowered, a rule moves to "check by hand" |
+| **Goes to the developer** | A case or scenario is removed while its rule exists, a level or floor is lowered, a rule moves to "check by hand" |
 | **Reviewer judges** | Every clause has a case; the break is narrow; the result is read back; the "no impact" reason is true; no logic in screens |
 | **Weekly keeper** | New faults, unstable tests, all planted breaks |
 | **Skills (instructions)** | `testing-a-change` for builders: which level, how to write a flow and a break, what is forbidden. `test-keeper`: the keeper's job description, which the weekly job loads directly |
@@ -104,8 +104,8 @@ Two lines are in [practices.yaml](../../factory/memory/practices.yaml): P-13 (a 
 ## 9. Trade-offs
 
 - A pull request that changes behaviour gets longer: a case, a scenario and a break. Fable estimates 10 to 20% more tokens; not measured.
-- One more scheduled agent runs weekly on Sergey's subscription, and one more file is maintained.
-- Agents may edit scenarios that Sergey has not seen. The planted breaks, the reviewer and the weekly faults guard against weakening.
+- One more scheduled agent runs weekly on the developer's subscription, and one more file is maintained.
+- Agents may edit scenarios that the developer has not seen. The planted breaks, the reviewer and the weekly faults guard against weakening.
 - A browser is not a phone. The emulator run stays because of that.
 - No money: GitHub's machines are free for a public repository. A private product pays for minutes.
 
@@ -135,17 +135,17 @@ If the first stays low while functional coverage looks high, the breaks are too 
 
 State on 2026-12-24: all steps are done (gym-tracker #107, #109, #110, #112, #117, dim-forge #71, #134, #139). The tools are here ([how products use them](../../factory/testing.md)) and gym-tracker calls them.
 
-| # | Step | Where | Sergey |
+| # | Step | Where | The developer |
 |---|---|---|---|
 | 1 | This document, two skills, two practices | dim-forge | one approval on the dashboard: it changes the factory's rules |
 | 2 | Browser run of the scenario files | gym-tracker | no |
-| 3 | Unlock adding scenarios (`spec-guard`), send weakening to Sergey, start the keeper | gym-tracker | one approval on the dashboard: it changes CI |
+| 3 | Unlock adding scenarios (`spec-guard`), send weakening to the developer, start the keeper | gym-tracker | one approval on the dashboard: it changes CI |
 | 4 | Close the 32 gaps, worst first: kg stored as lb, trash, export and import, "Only this time" | gym-tracker | no |
 | 5 | Proof map replaces the rule trace; floors for logic | gym-tracker | one approval after all: it changes the reviewer's prompt and the guards |
 | 6 | First keeper run, numbers in the digest | both | no |
 | 7 | Tools move to dim-forge, now that it is public | both | one approval in each repository: agents' instructions, and a workflow that uses keys |
 
-Step 4 waits for step 3, because until then a new scenario needs an approval. Step 3 removes a contradiction: the accepted [registry](../../factory/autonomy.yaml) already lets agents add a scenario for an existing rule, while gym-tracker's `spec-guard` still demands a label that always leads to Sergey.
+Step 4 waits for step 3, because until then a new scenario needs an approval. Step 3 removes a contradiction: the accepted [registry](../../factory/autonomy.yaml) already lets agents add a scenario for an existing rule, while gym-tracker's `spec-guard` still demands a label that always leads to the developer.
 
 Later, after four weeks of data, the emulator could run only what needs a phone on each pull request, and everything at night. That is a separate decision.
 

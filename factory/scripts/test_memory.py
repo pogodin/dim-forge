@@ -86,7 +86,7 @@ class Check(unittest.TestCase):
 
     def test_a_practice_without_a_decision_is_refused(self):
         errors = check.validate({"capabilities": {}, "practices": [{"id": "A", "rule": "", "check": "declared"}]}, {})
-        self.assertEqual(errors, ["A: no record of Sergey's decision"])
+        self.assertEqual(errors, ["A: no record of the developer's decision"])
 
 
 def issue(number, *labels, body=""):

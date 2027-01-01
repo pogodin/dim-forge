@@ -5,7 +5,7 @@ import copy, functools, pathlib, re, tempfile, types, unittest
 import decide as D, facts as F, plants
 
 HERE = pathlib.Path(__file__).parent
-WHO = {'Sergey': 'owner', 'the reviewer must answer, otherwise Sergey': 'ai-clear',
+WHO = {'the developer': 'owner', 'the reviewer must answer, otherwise the developer': 'ai-clear',
        'the agents, with a line in the digest': 'report', 'the agents': 'silent'}
 ROWS = [dict(zip(('id', 'product', 'what', 'then'), (c.strip() for c in line.strip('| \n').split('|'))))
         for line in (HERE / 'acceptance.md').read_text().splitlines() if re.match(r'\| [A-Z]\d\d \|', line)]
@@ -74,7 +74,7 @@ class Acceptance(unittest.TestCase):
                 self.assertEqual(got[e['id']], e['then'])
 
     def test_only_the_broken_file_is_unreadable(self):
-        """Facts fail closed, so an error in facts.py would hide behind `Sergey decides`. Here it cannot."""
+        """Facts fail closed, so an error in facts.py would hide behind `the developer decides`. Here it cannot."""
         for row in ROWS:
             unreadable = [f for f in facts_of(row) if f['kind'] == 'unreadable']
             self.assertEqual(bool(unreadable), row['id'] == 'M08', (row['id'], unreadable))
@@ -102,7 +102,7 @@ class FactProperties(unittest.TestCase):
         plants.git(folder, 'commit', '-qam', 'main moves')
         self.assertEqual(sorted((f['kind'], f['path']) for f in F.extract(F.Repo(folder), 'moved-main', 'K01')), before)
 
-    def test_a_failure_goes_to_sergey(self):
+    def test_a_failure_goes_to_the_developer(self):
         found = F.extract(F.Repo(FOLDERS['dim-forge']), 'main', 'no-such-commit')
         self.assertEqual(D.decide(found, D.load(), 'dim-forge')['outcome'], 'owner')
 
@@ -169,7 +169,7 @@ BROKEN_FACTS = [   # (what is broken, text in facts.py, broken text, the accepta
     ('gate labels are not seen', "if l.startswith('gate:')]", "if False]", 'M10', 'C2'),
     ('changed screens are not seen', "    if screens_changed:\n", "    if False:\n", 'P11', 'C1'),
     ("the reviewer's owner type is lost", "    if ai_owner_type:", "    if False:", 'P13', 'C10'),
-    ("an answer without his signature is taken", "    if tampered:\n", "    if False:\n", 'M13', 'C13'),
+    ("an answer without their signature is taken", "    if tampered:\n", "    if False:\n", 'M13', 'C13'),
     ('any workflow edit counts as a new version', "versions = bool(found) and all(", "versions = True or all(", 'M02', 'C3'),
     ('an unreadable file is skipped', "out.append(fact('unreadable', path, f'{type(e).__name__}: {e}'[:200]))", "pass", 'M08', 'C11'),
     ('deleted files are skipped', "for status, path in zip(parts[::2], parts[1::2]):", "for status, path in [x for x in zip(parts[::2], parts[1::2]) if x[0] != 'D']:", 'M04', 'C3'),

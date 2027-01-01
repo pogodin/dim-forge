@@ -1,6 +1,6 @@
 import { authorized, listPending, type Env } from '../../server/decisions';
 
-// GET /api/decisions: open PRs where the AI reviewer escalated to Sergey.
+// GET /api/decisions: open PRs where the AI reviewer escalated to the developer.
 export const onRequestGet = async ({ request, env }: { request: Request; env: Env }) => {
   if (!authorized(request, env)) return new Response('forbidden', { status: 403 });
   try {

@@ -1,7 +1,7 @@
 """Compares two versions of a workflow file, and reads what the facts need from git (used by facts.py).
 
 `compare_workflow` returns words; facts.py turns them into facts (WORKFLOW_WORDS there). What cannot be read counts as a
-gain of power, so it reaches Sergey.
+gain of power, so it reaches the developer.
 """
 import json, re, subprocess
 
@@ -272,7 +272,7 @@ def runs_per_year(cron):
 
 def schedule_moved(old, new, old_text, new_text):
     """A note when the only trigger change is new times for an existing schedule that runs no more often and
-    whose `github.event.schedule` conditions still match; otherwise None (and the change goes to Sergey)."""
+    whose `github.event.schedule` conditions still match; otherwise None (and the change goes to the developer)."""
     to, tn = triggers(old), triggers(new)
     if not isinstance(to, dict) or not isinstance(tn, dict) or set(to) != set(tn) or 'schedule' not in to:
         return None

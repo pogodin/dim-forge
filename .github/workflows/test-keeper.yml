@@ -1,7 +1,7 @@
 name: test-keeper
 # Once a week an agent breaks a copy of a product in new ways, counts what the tests notice and adds the missing tests.
 # Products call this file on their own schedule: `uses: pogodin/dim-forge/.github/workflows/test-keeper.yml@main`.
-# Everything below then runs on the product: its code, its settings, its issues. Accepted by Sergey on 2026-12-23.
+# Everything below then runs on the product: its code, its settings, its issues. Accepted by the developer on 2026-12-23.
 # What a product provides: factory/testing.md. The agent's instructions: .claude/skills/test-keeper/SKILL.md
 # Safety: the agent reads only this repository and has no write access; the guard lets only added tests through; a separate
 # job that never runs the agent's code opens the pull request, which is checked and reviewed like any other.

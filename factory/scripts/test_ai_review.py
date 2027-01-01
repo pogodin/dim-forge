@@ -1,4 +1,4 @@
-"""Tests for .github/ai-review/act.sh: when Sergey gets a card, and when his approval stays valid.
+"""Tests for .github/ai-review/act.sh: when the developer gets a card, and when their approval stays valid.
 
 Run: python3 -m unittest discover -s factory/scripts -p 'test_*.py'
 The real script runs against a local git repository and a stand-in for the `gh` command.
@@ -28,7 +28,7 @@ RULES = {"outcome": "silent", "force_reason": "", "mark": None, "reviewer_mark":
          "digest": False, "rules_changed": False}
 
 
-# A card has every field of Sergey's template, in both languages.
+# A card has every field of the developer's template, in both languages.
 DECISION = {f + lang: "1. one" if f == "alternatives" else "t" for lang in ("", "_ru")
             for f in ("title", "problem", "solution", "benefits", "tradeoffs", "alternatives", "recommendation")}
 
@@ -84,7 +84,7 @@ elif path.endswith("/comments"):
     s.setdefault("bot", []).append(len(s["comments"])); s["comments"].append(fields["body"]); s["wrote_comment"] = True
 elif path.startswith("statuses/"):
     s["statuses"].append(fields["description"])
-    # What Sergey does at the moment this status appears: comments from his account.
+    # What the developer does at the moment this status appears: comments from their account.
     s["comments"] += s.get("when", {}).pop(fields["description"], [])
 elif path.endswith("/labels"): s["labels"] = sorted({*s["labels"], fields["labels[]"]})
 elif "/labels/" in path:
@@ -150,7 +150,7 @@ class ActSh(unittest.TestCase):
         return f"<!-- decision:approved sha={sha} sig={sig} -->\n✅ **Approved by Sergey** on the dashboard."
 
     def approve(self, sha, key=KEY, card=True):
-        """Sergey presses Approve on the card of a commit."""
+        """The developer presses Approve on the card of a commit."""
         if card: self.card(sha)
         self.s["comments"].append(self.approval(sha, key))
 
@@ -548,7 +548,7 @@ class ActSh(unittest.TestCase):
         self.assertFalse(self.s["merged"])
 
     def test_approve_pressed_during_a_later_review_of_the_commit_counts(self):
-        # The run his press started waits for the review to end (ai-review.yml, concurrency), then finds the work done.
+        # The run their press started waits for the review to end (ai-review.yml, concurrency), then finds the work done.
         self.approve(self.approved)
         self.s["labels"] = ["decision:approved", "needs-decision"]
         self.assertEqual(self.act("review"), 0, self.s)
@@ -557,7 +557,7 @@ class ActSh(unittest.TestCase):
         self.assertEqual(self.act("approved"), 0, self.log)
         self.assertEqual((self.s["statuses"], self.s["comments"]), before, "a merged pull request is left alone")
 
-    # No approval is lost between the review and the run his press starts (gym-tracker#144, 2026-12-26)
+    # No approval is lost between the review and the run their press starts (gym-tracker#144, 2026-12-26)
 
     def test_the_review_merges_an_approved_commit_while_github_still_shows_the_older_status(self):
         # The review handed over to "approved", read "AI review in progress" back and stopped, waiting for itself.
@@ -576,7 +576,7 @@ class ActSh(unittest.TestCase):
         self.assertTrue(self.s["merged"], self.log)
 
     def test_approve_pressed_while_the_card_waits_for_checks_merges_in_the_same_run(self):
-        self.card(self.approved)   # from an earlier review of this commit, open in his browser
+        self.card(self.approved)   # from an earlier review of this commit, open in their browser
         self.s["when"] = {"Needs Sergey's decision": [self.approval(self.approved)]}
         self.s["lag_statuses"] = 9
         self.assertEqual(self.act("review"), 0, self.log)
@@ -589,7 +589,7 @@ class ActSh(unittest.TestCase):
             self.approve(self.approved)
             self.assertEqual(self.act("approved"), 1, self.log)
             self.assert_back_to_author("Approved, but the review did not finish", "re-run the `review` job")
-        # The author agent runs the review again, and it applies the approval: he is not asked twice.
+        # The author agent runs the review again, and it applies the approval: they are not asked twice.
         self.assertEqual(self.act("review"), 0, self.log)
         self.assertTrue(self.s["merged"], self.log)
 
@@ -607,7 +607,7 @@ class ActSh(unittest.TestCase):
         self.assertEqual(self.s["labels"], ["decision:approved"], self.log)
         self.assertEqual(self.s["statuses"][-1], "Approved by Sergey")
 
-    # An approval is for the commit whose card he saw
+    # An approval is for the commit whose card they saw
 
     def test_an_approval_does_not_reach_a_commit_he_saw_no_card_for(self):
         # gym-tracker#144: the card was about one commit; 15 seconds after a push the dashboard signed the new one.
@@ -618,10 +618,10 @@ class ActSh(unittest.TestCase):
         self.assertEqual(self.act("review"), 0, self.log)
         self.assert_card()
         self.assertTrue(self.s["comments"][-1].startswith(f"<!-- ai-review:card sha={self.s['head']} -->\n"), self.s["comments"][-1])
-        # The run his early press started comes next. That press was not for this card.
+        # The run their early press started comes next. That press was not for this card.
         self.assertEqual(self.act("approved"), 1, self.log)
         self.assertFalse(self.s["merged"], self.log)
-        # Now he reads the card of the new commit and approves it.
+        # Now they read the card of the new commit and approve it.
         self.s["comments"].append(self.approval(self.s["head"]))
         self.s["labels"].append("decision:approved")
         self.assertEqual(self.act("approved"), 0, self.log)

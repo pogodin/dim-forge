@@ -1,20 +1,20 @@
 // Server-side logic for the dashboard's "Нужно ваше решение" section.
 // Runs in Cloudflare Pages Functions (functions/api/*). Holds the GitHub token; the browser never sees it.
 // Approvals are signed with DECISION_SIGNING_KEY, which agents don't have, so the ai-review
-// workflow can tell Sergey's dashboard approval from an agent adding the label (decision 0004).
+// workflow can tell the developer's dashboard approval from an agent adding the label (decision 0004).
 
 import { loadShots, type Shots } from './shots';
 
 export interface Env {
   GITHUB_TOKEN: string;          // fine-grained token: issues + pull requests write on REPOS
   DECISION_SIGNING_KEY: string;  // same value as the GitHub secret in each repo
-  ALLOWED_EMAIL?: string;        // optional extra check; Cloudflare Access already admits only Sergey
+  ALLOWED_EMAIL?: string;        // optional extra check; Cloudflare Access already admits only the developer
   REPOS?: string;                // comma-separated owner/name; default below
 }
 
 export interface Decision {
   kind?: string;
-  // English fields are what GitHub shows; *_ru copies are what Sergey reads on the dashboard.
+  // English fields are what GitHub shows; *_ru copies are what the developer reads on the dashboard.
   title?: string;
   problem?: string;
   solution?: string;
@@ -45,7 +45,7 @@ export interface Decision {
 
 /** What "not mine" would mean for a card: written by the review workflow (factory/decision/decide.py, `mark`). */
 export interface Mark {
-  /** The kinds of change behind the card. His signature covers exactly these. */
+  /** The kinds of change behind the card. Their signature covers exactly these. */
   facts: { kind: string; area: string; check: boolean; secrets: boolean }[];
   /** The same in words, for the dashboard. */
   ru: string[];
@@ -62,7 +62,7 @@ export interface PendingDecision {
   decision: Decision;
   summary?: string;
   since: string;
-  /** Sergey already approved this exact commit and the merge is in progress (the label is still on).
+  /** The developer already approved this exact commit and the merge is in progress (the label is still on).
    *  If the merge or the checks fail, the workflow takes the card off and the author agent fixes it. */
   approved: boolean;
   /** Before/after pictures of the screens this PR changes. */
@@ -108,7 +108,7 @@ export function parseDecisionComment(body: string): { decision: Decision; summar
 /** HMAC-SHA256 over "owner/repo#pr@sha", hex. Same as act.sh verifies with openssl. */
 export const sign = (key: string, repo: string, pr: number, sha: string) => hmac(key, `${repo}#${pr}@${sha}`);
 
-/** The text he signs with "not mine". Must match signed_text in factory/decision/marks.py; can never pass for an approval. */
+/** The text they sign with "not mine". Must match signed_text in factory/decision/marks.py; can never pass for an approval. */
 export const markText = (repo: string, pr: number, sha: string, mark: Mark) =>
   `not-needed ${repo}#${pr}@${sha} ${mark.facts.map((f) => `${f.kind}|${f.area}|${Number(f.check)}|${Number(f.secrets)}`).join(',')}`;
 
@@ -157,7 +157,7 @@ const lastCard = (comments: Comment[]) => [...comments].reverse().find((c) => c.
  *  new commit is reviewed, and it must not be shown, or signed, as if it described the new commit
  *  (gym-tracker#144, 2026-12-26: an approval pressed 15 seconds after a push was signed for the new commit). */
 const aboutAnotherCommit = (card: Comment, sha: string) => { const s = cardSha(card.body); return s !== undefined && s !== sha; };
-/** Fire-drill PRs target a throwaway branch (factory/drills.md). They are tests of the line, never a decision for Sergey. */
+/** Fire-drill PRs target a throwaway branch (factory/drills.md). They are tests of the line, never a decision for the developer. */
 export const DRILL_BASE = /^integration\//;
 
 export async function listPending(env: Env, f: Fetch = fetch): Promise<PendingDecision[]> {
@@ -184,7 +184,7 @@ export async function listPending(env: Env, f: Fetch = fetch): Promise<PendingDe
 
 export type DecideAction = 'approve' | 'send-back';
 export interface DecideInput { repo: string; pr: number; sha: string; action: DecideAction; reason?: string; notMine?: boolean;
-  /** `since` of the card he read: its words and facts are what "not mine" signs. */
+  /** `since` of the card they read: its words and facts are what "not mine" signs. */
   card?: string }
 
 
@@ -197,7 +197,7 @@ export async function markComment(key: string, repo: string, pr: number, sha: st
   const next = mark.law
     ? 'A point of the constitution sent this card, so no rule can be loosened for it. Collect the line; a narrower constitution is a card of its own.'
     : 'The pull request that adds it may also loosen the rule for exactly these kinds of change, in this product only and not below a line in the digest (`factory/decision/policy.yaml`). It needs no card.';
-  return `<!-- decision:not-needed sha=${sha} sig=${sig} -->\n🏷️ **"Not mine":** Sergey marked on the dashboard that this kind of change did not need him.\n\n`
+  return `<!-- decision:not-needed sha=${sha} sig=${sig} -->\n🏷️ **"Not mine":** The developer marked on the dashboard that this kind of change did not need them.\n\n`
     + `Author agent: add this line, unchanged, to \`factory/decision/cases.yaml\` in dim-forge. ${next}\n\n`
     + `\`\`\`yaml\n- { case: "${repo}#${pr}", mark: not-needed, date: "${date}", sha: "${sha}", facts: [${facts}], sig: "${sig}" }\n\`\`\`${FOOTER}`;
 }
@@ -215,7 +215,7 @@ export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Pr
   if (input.action === 'approve') {
     const comments = await gh<Comment[]>(`${issue}/comments?per_page=100`);
     const sig = await sign(env.DECISION_SIGNING_KEY, input.repo, input.pr, input.sha);
-    // His signature says "I saw the card of this commit", so there must be one.
+    // Their signature says "I saw the card of this commit", so there must be one.
     const card = lastCard(comments);
     const seen = card !== undefined && !aboutAnotherCommit(card, input.sha);
     if (input.notMine && seen) {
@@ -224,7 +224,7 @@ export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Pr
       const mark = parseDecisionComment(card.body)?.decision.mark;
       if (mark?.facts?.length) {
         const body = await markComment(env.DECISION_SIGNING_KEY, input.repo, input.pr, input.sha, mark, new Date().toISOString().slice(0, 10));
-        // Recorded already? Only a comment with his signature counts, so nobody else can keep his mark out.
+        // Recorded already? Only a comment with their signature counts, so nobody else can keep their mark out.
         if (!comments.some((c) => c.body.startsWith(body.split('\n')[0]))) await gh(`${issue}/comments`, { method: 'POST', body: { body } });
       }
     }
@@ -235,7 +235,7 @@ export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Pr
       return;
     }
     if (!seen) throw new Error('No decision card for this commit yet: it is still being reviewed; reload');
-    const note = reason ? `\n\n**Sergey's note** (does not block the merge; take it into account in a follow-up):\n\n${reason}` : '';
+    const note = reason ? `\n\n**The developer's note** (does not block the merge; take it into account in a follow-up):\n\n${reason}` : '';
     await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Approved by Sergey** on the dashboard. The PR merges by itself once checks pass.${note}${FOOTER}` } });
     await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });
   } else if (input.action === 'send-back') {

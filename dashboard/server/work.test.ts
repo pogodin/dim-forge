@@ -13,7 +13,7 @@ describe('stateOf', () => {
     expect(stateOf([])).toBe('review');
     expect(stateOf(['status:changes-requested'])).toBe('fixing');
     expect(stateOf(['needs-decision'])).toBe('decision');
-    // Sent back by Sergey wins: the card is no longer waiting for him.
+    // Sent back by Sergey wins: the card is no longer waiting for them.
     expect(stateOf(['needs-decision', 'status:sent-back'])).toBe('sent-back');
   });
 });
@@ -35,7 +35,7 @@ describe('listWork', () => {
     expect(got.map((w) => w.text)).toEqual(['Новый экран.', undefined]);
     expect(JSON.stringify(got)).not.toContain('PR 3');
   });
-  it('lists open pull requests into main: what waits for Sergey first, dependency updates last, no fire drills', async () => {
+  it('lists open pull requests into main: what waits for the developer first, dependency updates last, no fire drills', async () => {
     const f = vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('a/x')
       ? [pull(3), pull(1, [], { user: { login: 'dependabot[bot]' } }), pull(4, ['needs-decision']), pull(2, [], { base: { ref: 'integration/20261222-a1b2c3' } })]
       : [pull(5, ['status:changes-requested'])]))) as unknown as typeof fetch;

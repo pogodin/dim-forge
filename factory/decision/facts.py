@@ -8,7 +8,7 @@ decides: that is policy.yaml, applied by decide.py. A fact is a dict:
   detail   words for people
   check    the file is, or is run by, a workflow that runs on pull requests or pushes
   secrets  the job involved reads a named secret; for code under .github/ also: the job may write to the repository
-Anything that cannot be read becomes the fact `unreadable`, which the constitution sends to Sergey.
+Anything that cannot be read becomes the fact `unreadable`, which the constitution sends to the developer.
 
 workflows.py compares two versions of a workflow file; this file adds what else a change can do.
 """
@@ -59,10 +59,10 @@ KINDS = {
     'ui.screen-changed': 'a screen looks different',
     'size.large': 'a very large change',
     'policy.not-looser': 'the rule table changed and lets nothing more through',
-    'policy.looser': 'the rule table changed and lets more through, or the constitution or his answers changed',
-    'policy.mark-added': 'an answer with his signature was recorded',
+    'policy.looser': 'the rule table changed and lets more through, or the constitution or their answers changed',
+    'policy.mark-added': 'an answer with their signature was recorded',
     'label.gate': 'the pull request carries a gate label',
-    'ai.owner-type': 'the reviewer names a decision that is his',
+    'ai.owner-type': 'the reviewer names a decision that is theirs',
     'unreadable': 'something could not be read',
 }
 
@@ -333,8 +333,8 @@ def package_facts(path, old_text, new_text, runners):
 
 
 def new_marks(repo, base, head, signed):
-    """(his answers on the base, the signed ones this pull request adds, whether anything else in the list changed).
-    A pull request may bring an answer of his only with his signature (marks.py checks it)."""
+    """(their answers on the base, the signed ones this pull request adds, whether anything else in the list changed).
+    A pull request may bring an answer of theirs only with their signature (marks.py checks it)."""
     old, new = (yaml.safe_load(repo.show(rev, CASES_FILE) or '') or [] for rev in (base, head))
     text = lambda entry: json.dumps(entry, sort_keys=True, default=str)
     before, valid = [text(e) for e in old], {text(e) for e in signed}
@@ -346,7 +346,7 @@ def new_marks(repo, base, head, signed):
 def cases_facts(repo, base, head, signed):
     _, added, tampered = new_marks(repo, base, head, signed)
     if tampered:
-        return [fact('policy.looser', CASES_FILE, 'an answer of his was changed, removed or added without his signature')]
+        return [fact('policy.looser', CASES_FILE, 'an answer of theirs was changed, removed or added without their signature')]
     return [fact('policy.mark-added' if added else 'policy.not-looser', CASES_FILE, ', '.join(str(e['case']) for e in added))]
 
 
@@ -402,7 +402,7 @@ def changed_lines(repo, base, head):
 
 
 def extract(repo, base, head, labels=(), screens_changed=0, ai_owner_type='', signed=()):
-    """All facts of a pull request. Whatever goes wrong becomes the fact `unreadable`. `signed`: the answers of Sergey in
+    """All facts of a pull request. Whatever goes wrong becomes the fact `unreadable`. `signed`: the answers of the developer in
     this pull request whose signature is valid."""
     out = [fact('label.gate', '', l) for l in labels if l.startswith('gate:')]
     screens_changed = int(screens_changed or 0)

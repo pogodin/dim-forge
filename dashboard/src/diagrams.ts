@@ -11,7 +11,7 @@ export function extractDiagrams(markdown: string): Diagram[] {
   return [...markdown.matchAll(re)].map((m) => ({ id: m[1], code: m[2] }));
 }
 
-/** What Sergey sees as the name of each diagram. A diagram without an entry shows its id. */
+/** What the developer sees as the name of each diagram. A diagram without an entry shows its id. */
 export const TITLES: Record<string, string> = {
   parts: 'Из чего состоит фабрика',
   lines: 'Две линии: кто что делает',
