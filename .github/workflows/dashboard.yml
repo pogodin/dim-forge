@@ -1,10 +1,10 @@
 name: dashboard
 on:
   pull_request:
-    paths: ['dashboard/**', 'factory/status.json', 'docs/design/**', '.github/workflows/dashboard.yml']
+    paths: ['dashboard/**', 'factory/status.json', 'factory/decision/people.json', 'docs/design/**', '.github/workflows/dashboard.yml']
   push:
     branches: [main]
-    paths: ['dashboard/**', 'factory/status.json', 'docs/design/**']
+    paths: ['dashboard/**', 'factory/status.json', 'factory/decision/people.json', 'docs/design/**']
 permissions: { contents: read }
 
 jobs:

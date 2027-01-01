@@ -1,0 +1,11 @@
+{
+  "about": "Who the owner is. Rules: factory/owners.md. No email addresses here: this repository is public.",
+  "factory": "pogodin/dim-forge",
+  "owner": "pogodin",
+  "products": {
+    "pogodin/gym-tracker": "pogodin"
+  },
+  "people": {
+    "pogodin": { "name": "Sergey", "language": "ru" }
+  }
+}

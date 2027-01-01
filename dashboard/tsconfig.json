@@ -24,6 +24,7 @@
     "server",
     "functions",
     "vite.config.ts",
-    "../factory/status.json"
+    "../factory/status.json",
+    "../factory/decision/people.json"
   ]
 }

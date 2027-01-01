@@ -4,7 +4,7 @@
 >
 > **Who decides.** The factory does not run by itself. It does as much of the work as it can and brings the owner ideas, including ones from studying competitors. The owner decides everything with a large impact: product, features, money and direction.
 >
-> **"The owner"** in all rules, prompts and texts of the factory is the person this factory works for: they set the direction and approve. A program that writes code is always called an agent, and nobody else is called the owner. The rule tables and labels write the same person as `owner`. Today the owner is Sergey ([`pogodin`](https://github.com/pogodin)). Dated records (`docs/decisions`, `docs/proposals`, `docs/plans`, `docs/research`) keep the name of the person who decided.
+> **"The owner"** in all rules, prompts and texts of the factory is the person this factory works for: they set the direction and approve. A program that writes code is always called an agent, and nobody else is called the owner. The rule tables and labels write the same person as `owner`. Who that is today, with the account and the language: [factory/decision/people.json](factory/decision/people.json); what happens with several people, and how to run your own copy: [factory/owners.md](factory/owners.md). Dated records (`docs/decisions`, `docs/proposals`, `docs/plans`, `docs/research`) keep the name of the person who decided.
 
 A **dim software factory**: AI agents do the building, the owner decides at four gates (spec, architecture, acceptance, release). This repo holds everything factory-wide: principles, research, decisions, the pipeline definition and the factory's own code (dashboard). Each product lives in its own repo; the first one, used to try the factory out, is [pogodin/gym-tracker](https://github.com/pogodin/gym-tracker).
 
@@ -28,6 +28,7 @@ A **dim software factory**: AI agents do the building, the owner decides at four
 | [factory/gates.md](factory/gates.md) | The four gates: labels, what the owner sees, how to approve or send back |
 | [factory/autonomy.md](factory/autonomy.md) | Who decides what: critical decisions go to the owner, the rest the agents decide and report or decide silently; the six tests for "critical"; registry in `autonomy.yaml` |
 | [factory/decision.md](factory/decision.md) | Who decides about a pull request: facts, a constitution, one table of rules, and its tests |
+| [factory/owners.md](factory/owners.md) | Who the owner is, what happens when there are several, and how to run your own copy |
 | [.claude/skills/working-with-code/](.claude/skills/working-with-code/SKILL.md) | Skill with the accepted rules for changing code; agents read it before the first commit |
 | [factory/before-first-users.md](factory/before-first-users.md) | Checklist a product passes before people outside the project use it |
 | [factory/memory.md](factory/memory.md) | Factory memory: lessons from products, the owner's weekly choice of which become practices, and the daily check that products follow the accepted ones |

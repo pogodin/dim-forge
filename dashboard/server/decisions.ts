@@ -3,6 +3,7 @@
 // Approvals are signed with DECISION_SIGNING_KEY, which agents don't have, so the ai-review
 // workflow can tell the owner's dashboard approval from an agent adding the label (decision 0004).
 
+import { FACTORY_REPOS, nameOf, ownerOf, signedIn } from './people';
 import { loadShots, type Shots } from './shots';
 
 export interface Env {
@@ -69,7 +70,7 @@ export interface PendingDecision {
   shots?: Shots;
 }
 
-export const DEFAULT_REPOS = ['pogodin/dim-forge', 'pogodin/gym-tracker'];
+export const DEFAULT_REPOS = FACTORY_REPOS;
 // A card opens with the commit it was written for, then the hidden JSON. Both must open the comment: further
 // down there is text the reviewer wrote. Cards from before 2026-12-28 name no commit.
 const MARKER = /^(?:<!-- ai-review:card sha=([0-9a-f]{40}) -->\n)?<!-- ai-review:decision ([A-Za-z0-9+/=]+) -->/;
@@ -82,7 +83,7 @@ export function cardSha(body: string): string | undefined {
 /** True if a dashboard approval comment for this exact commit is among the comments. With `sig`, only an
  *  approval that carries that signature counts, so a look-alike comment from someone else cannot. */
 export function approvedAt(comments: { body: string }[], sha: string, sig?: string): boolean {
-  return comments.some((c) => c.body.includes(sig ? `<!-- decision:approved sha=${sha} sig=${sig} -->` : `<!-- decision:approved sha=${sha} `));
+  return comments.some((c) => c.body.includes(sig ? `<!-- decision:approved sha=${sha} sig=${sig} ` : `<!-- decision:approved sha=${sha} `));
 }
 
 export function repos(env: Env): string[] {
@@ -105,8 +106,8 @@ export function parseDecisionComment(body: string): { decision: Decision; summar
   }
 }
 
-/** HMAC-SHA256 over "owner/repo#pr@sha", hex. Same as act.sh verifies with openssl. */
-export const sign = (key: string, repo: string, pr: number, sha: string) => hmac(key, `${repo}#${pr}@${sha}`);
+/** HMAC-SHA256 over "owner/repo#pr@sha by=login", hex. Same as act.sh verifies with openssl. `by` is who approves. */
+export const sign = (key: string, repo: string, pr: number, sha: string, by: string) => hmac(key, `${repo}#${pr}@${sha} by=${by}`);
 
 /** The text they sign with "not mine". Must match signed_text in factory/decision/marks.py; can never pass for an approval. */
 export const markText = (repo: string, pr: number, sha: string, mark: Mark) =>
@@ -205,6 +206,8 @@ export async function markComment(key: string, repo: string, pr: number, sha: st
 export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Promise<void> {
   if (!repos(env).includes(input.repo)) throw new Error('unknown repo');
   if (!Number.isInteger(input.pr) || input.pr <= 0) throw new Error('bad pr');
+  const by = signedIn();
+  if (ownerOf(input.repo) !== by) throw new Error(`${nameOf(ownerOf(input.repo))} decides about ${input.repo}`);
   const gh = github(env, f);
   const pull = await gh<Pull>(`repos/${input.repo}/pulls/${input.pr}`);
   if (pull.state !== 'open') throw new Error('PR is closed');
@@ -214,7 +217,7 @@ export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Pr
   const reason = (input.reason ?? '').trim().slice(0, 4000);
   if (input.action === 'approve') {
     const comments = await gh<Comment[]>(`${issue}/comments?per_page=100`);
-    const sig = await sign(env.DECISION_SIGNING_KEY, input.repo, input.pr, input.sha);
+    const sig = await sign(env.DECISION_SIGNING_KEY, input.repo, input.pr, input.sha, by);
     // Their signature says "I saw the card of this commit", so there must be one.
     const card = lastCard(comments);
     const seen = card !== undefined && !aboutAnotherCommit(card, input.sha);
@@ -236,7 +239,7 @@ export async function decide(env: Env, input: DecideInput, f: Fetch = fetch): Pr
     }
     if (!seen) throw new Error('No decision card for this commit yet: it is still being reviewed; reload');
     const note = reason ? `\n\n**The owner's note** (does not block the merge; take it into account in a follow-up):\n\n${reason}` : '';
-    await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} -->\n✅ **Approved by the owner** on the dashboard. The PR merges by itself once checks pass.${note}${FOOTER}` } });
+    await gh(`${issue}/comments`, { method: 'POST', body: { body: `<!-- decision:approved sha=${input.sha} sig=${sig} by=${by} -->\n✅ **Approved by the owner** (${nameOf(by)}) on the dashboard. The PR merges by itself once checks pass.${note}${FOOTER}` } });
     await gh(`${issue}/labels`, { method: 'POST', body: { labels: ['decision:approved'] } });
   } else if (input.action === 'send-back') {
     if (!reason) throw new Error('reason required');
