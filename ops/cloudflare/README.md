@@ -7,7 +7,7 @@ Hosting per [decision 0003](../../docs/decisions/0003-hosting-platform-proposed.
 
 | What | How |
 |---|---|
-| Dashboard site | Cloudflare Pages project `dim-forge-dashboard`, published by `.github/workflows/deploy-dashboard.yml` on every merge to `main` that touches `dashboard/` (or run it by hand) |
+| Dashboard site | Cloudflare Pages project `dim-forge-dashboard`, published by `.github/workflows/deploy-dashboard.yml` on every merge to `main` that touches `dashboard/`, `docs/design/`, `factory/status.json` or `factory/decision/people.json` (or run it by hand) |
 | Privacy | Cloudflare Access app "dim-forge dashboard" covering `dim-forge-dashboard.pages.dev` and all preview URLs. Login: one-time code sent to the owner's email. Set up by `.github/workflows/setup-access.yml` (run by hand, idempotent) |
 
 The dashboard's functions check that a request really passed Access. They need the team domain and the application's audience tag; `deploy-dashboard.yml` reads both from Cloudflare (`access-ids.sh`) and sets them on every deploy. If it cannot, the deploy stops and the running version stays.

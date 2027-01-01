@@ -138,9 +138,20 @@ merge() {
 }
 
 # ---- the owner's approvals ----
-# The dashboard signs each approval: an HMAC of "repo#pr@sha" that agents cannot make, because they
-# don't have the key.
-sign() { printf '%s' "$REPO#$PR@$1" | openssl dgst -sha256 -hmac "$DECISION_SIGNING_KEY" -r | cut -d' ' -f1; }
+# The dashboard signs each approval: an HMAC of "repo#pr@sha by=<account>" that agents cannot make, because they
+# don't have the key. Who decides here comes from main's people.json (factory/owners.md).
+PEOPLE="$(dirname "${BASH_SOURCE[0]}")/../../factory/decision/people.json"
+DECIDER=$(jq -er --arg repo "$REPO" '(.products[$repo] // .owner) as $who | if .people[$who] then $who else error("people.json does not know \($who)") end' "$PEOPLE")
+ONLY_ONE=$(jq -r '.people | length == 1' "$PEOPLE")
+sign() { # sha [account]
+  printf '%s' "$REPO#$PR@$1${2:+ by=$2}" | openssl dgst -sha256 -hmac "$DECISION_SIGNING_KEY" -r | cut -d' ' -f1
+}
+# True if this signature is the approval of the person who decides here. One without a name ("-", before 2027-01-02)
+# can only be theirs while there is one person.
+valid() { # sha sig account
+  if [ "$3" = - ]; then [ "$ONLY_ONE" = true ] && [ "$2" = "$(sign "$1")" ]
+  else [ "$3" = "$DECIDER" ] && [ "$2" = "$(sign "$1" "$3")" ]; fi
+}
 
 # The commit of their newest valid approval. Nothing if there is none, or if they sent the PR back after it.
 # Read from the comments in their order, which nothing rewrites: a card names the commit it was written for,
@@ -149,13 +160,13 @@ sign() { printf '%s' "$REPO#$PR@$1" | openssl dgst -sha256 -hmac "$DECISION_SIGN
 # seconds earlier under the card of the commit before it, and the review of the new commit took that as theirs
 # approval. Every marker must open its comment: further down a comment there is text the reviewer wrote.
 approved_sha() {
-  local kind sha sig found="" card=""
-  while read -r kind sha sig; do
+  local kind sha sig by found="" card=""
+  while read -r kind sha sig by; do
     case "$kind" in
       back) found="" ;;
       card) card="$sha" ;;   # "any" for a card from before 2026-12-28, which named no commit
-      kept) if [ "$sig" = "$(sign "$sha")" ]; then found="$sha"; fi ;;   # this workflow carried their approval over
-      approved) if [ "$sig" = "$(sign "$sha")" ] && { [ "$card" = "$sha" ] || [ "$card" = any ]; }; then found="$sha"; fi ;;
+      kept) if valid "$sha" "$sig" "$by"; then found="$sha"; fi ;;   # this workflow carried their approval over
+      approved) if valid "$sha" "$sig" "$by" && { [ "$card" = "$sha" ] || [ "$card" = any ]; }; then found="$sha"; fi ;;
     esac
   # A send-back and an approval count only from the owner's account (the dashboard posts as it). An approval
   # is signed, but anyone can copy an old one and post it again after a send-back. A card and a carried-over
@@ -166,8 +177,8 @@ approved_sha() {
         "card \(capture("^<!-- ai-review:card sha=(?<sha>[0-9a-f]{40}) -->").sha)"
       elif $who == "github-actions[bot]" and startswith("<!-- ai-review:decision ") then "card any"
       elif $who != env.OWNER_LOGIN and $who != "github-actions[bot]" then empty
-      else capture("^<!-- decision:approved sha=(?<sha>[0-9a-f]{40}) sig=(?<sig>[0-9a-f]{64}) -->")
-        | "\(if $who == env.OWNER_LOGIN then "approved" else "kept" end) \(.sha) \(.sig)" end')
+      else capture("^<!-- decision:approved sha=(?<sha>[0-9a-f]{40}) sig=(?<sig>[0-9a-f]{64})(?: by=(?<by>[A-Za-z0-9-]+))? -->")
+        | "\(if $who == env.OWNER_LOGIN then "approved" else "kept" end) \(.sha) \(.sig) \(.by // "-")" end')
   echo "$found"
 }
 
@@ -394,8 +405,8 @@ case "$verdict" in
       elif ! same_pictures "$ok"; then
         echo "The screens look different from the pictures the owner approved at $ok: a new decision."; ok=""
       else
-        printf '<!-- decision:approved sha=%s sig=%s -->\n✅ **Approval kept.** The owner approved %s. Since then only `%s` moved: the lines this PR itself adds and removes are the same, and so are the pictures of its screens.\n\n**Code quality:** %s\n%s%s' \
-          "$HEAD_SHA" "$(sign "$HEAD_SHA")" "$ok" "$BASE_REF" "$summary" "${findings:+$'\n'$findings}" "$footer" | comment
+        printf '<!-- decision:approved sha=%s sig=%s by=%s -->\n✅ **Approval kept.** The owner approved %s. Since then only `%s` moved: the lines this PR itself adds and removes are the same, and so are the pictures of its screens.\n\n**Code quality:** %s\n%s%s' \
+          "$HEAD_SHA" "$(sign "$HEAD_SHA" "$DECIDER")" "$DECIDER" "$ok" "$BASE_REF" "$summary" "${findings:+$'\n'$findings}" "$footer" | comment
       fi
     fi
     if [ -n "$ok" ]; then

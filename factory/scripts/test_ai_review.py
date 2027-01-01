@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -145,9 +146,11 @@ class ActSh(unittest.TestCase):
         self.s.setdefault("bot", []).append(len(self.s["comments"]))
         self.s["comments"].append(f"<!-- ai-review:card sha={sha} -->\n<!-- ai-review:decision e30= -->\n🧭 **Needs the owner's decision: t**")
 
-    def approval(self, sha, key=KEY):
-        sig = hmac.new(key.encode(), f"{REPO}#1@{sha}".encode(), hashlib.sha256).hexdigest()
-        return f"<!-- decision:approved sha={sha} sig={sig} -->\n✅ **Approved by the owner** on the dashboard."
+    def approval(self, sha, key=KEY, by="pogodin", signed=None):
+        """`by`: the account it names, None for an approval from before 2027-01-02; `signed`: the one under the signature."""
+        name = signed or by
+        sig = hmac.new(key.encode(), f"{REPO}#1@{sha}{f' by={name}' if name else ''}".encode(), hashlib.sha256).hexdigest()
+        return f"<!-- decision:approved sha={sha} sig={sig}{f' by={by}' if by else ''} -->\n✅ **Approved by the owner** on the dashboard."
 
     def approve(self, sha, key=KEY, card=True):
         """The owner presses Approve on the card of a commit."""
@@ -164,7 +167,7 @@ class ActSh(unittest.TestCase):
                      ((k.replace("_", "-"), v) for k, v in shots.items())}})
         self.git("checkout", "-q", "pr")
 
-    def act(self, mode, verdict="escalate", timeout=None, answers=None, rules=None, **env):
+    def act(self, mode, verdict="escalate", timeout=None, answers=None, rules=None, script=ACT, **env):
         """`rules`: what differs from "nothing forced, no questions"; `answers`: {rule: answer} of the reviewer."""
         self.state.write_text(json.dumps(self.s))
         self.decided = self.tmp / "decision.json"
@@ -172,7 +175,7 @@ class ActSh(unittest.TestCase):
             self.decided.write_text(json.dumps({**RULES, **(rules or {})}))
         result = {"verdict": verdict, "summary": "ok", "findings": [], "missing_pictures": False, "decision": {**DECISION, "mark": "from the reviewer"},
                   "answers": [{"rule": k, "answer": a, "why": "read it"} for k, a in (answers or [])]}
-        r = subprocess.run(["bash", str(ACT), mode], capture_output=True, text=True, timeout=timeout, env={
+        r = subprocess.run(["bash", str(script), mode], capture_output=True, text=True, timeout=timeout, env={
             **os.environ, "PATH": f"{self.tmp / 'bin'}:{os.environ['PATH']}", "STATE": str(self.state), "GH_TOKEN": "t",
             "MERGE_TOKEN": "m", "REPO": REPO, "PR": "1", "HEAD_SHA": self.s["head"], "RETRY_S": "0", "BASE_REF": "main",
             "GIT_URL": str(self.repo), "DECISION_SIGNING_KEY": KEY, "OWNER_LOGIN": "pogodin", "EXPECTED_CHECKS": str(self.expected), "START_LIMIT_S": "0", "RESULT": json.dumps(result), "DECISION_FILE": str(self.decided), **env})
@@ -538,7 +541,7 @@ class ActSh(unittest.TestCase):
         self.assertTrue(self.s["merged"], self.log)
         self.assertEqual(self.s["labels"], ["decision:approved"])
 
-    def test_short_merge_hiccup_is_retried_without_him(self):
+    def test_short_merge_hiccup_is_retried_without_the_owner(self):
         self.s["merge_errors"] = ["Base branch was modified (HTTP 405)"]
         self.assertEqual(self.press(), 0, self.s)
         self.assertTrue(self.s["merged"], self.log)
@@ -621,6 +624,48 @@ class ActSh(unittest.TestCase):
         self.assertEqual(self.press(), 0, self.log)
         self.assertEqual(self.s["labels"], ["decision:approved"], self.log)
         self.assertEqual(self.s["statuses"][-1], "Approved by the owner")
+
+    # An approval names the person who decides here (factory/owners.md)
+
+    def people(self, **change):
+        """A copy of the scripts with other people in it; returns the act.sh of that copy."""
+        copy = Path(tempfile.mkdtemp(dir=self.tmp))
+        shutil.copytree(ACT.parent, copy / ".github/ai-review")
+        (copy / "factory").mkdir()
+        shutil.copytree(ROOT / "factory/decision", copy / "factory/decision")
+        (copy / "factory/decision/people.json").write_text(json.dumps({
+            "owner": "ann", "products": {REPO: "bob"}, "people": {"ann": {"name": "Ann"}, "bob": {"name": "Bob"}}, **change}))
+        return copy / ".github/ai-review/act.sh"
+
+    def press_as(self, script, **approval):
+        self.s.update(statuses=["Needs the owner's decision"], labels=["decision:approved", "needs-decision"], comments=[], bot=[], merged=False)
+        self.card(self.approved)
+        self.s["comments"].append(self.approval(self.approved, **approval))
+        self.act("approved", script=script)
+        return self.s["merged"]
+
+    def test_only_the_person_who_decides_here_approves(self):
+        two = self.people()
+        self.assertTrue(self.press_as(two, by="bob"), self.log)
+        self.assertFalse(self.press_as(two, by="ann"), "the owner of the factory does not decide about somebody else's product")
+        self.assertFalse(self.press_as(two, by="bob", signed="ann"), "a name the signature does not hold")
+        self.assertFalse(self.press_as(two, by=None), "without a name, and there are two people")
+        self.assertTrue(self.press_as(self.people(products={}), by="ann"), self.log)
+
+    def test_an_approval_from_before_names_counts_while_there_is_one_person(self):
+        self.assertTrue(self.press_as(ACT, by=None), self.log)
+
+    def test_a_decider_nobody_knows_stops_everything(self):
+        self.assertFalse(self.press_as(self.people(products={REPO: "eve"}), by="eve"))
+        self.assertIn("does not know eve", self.log)
+
+    def test_a_kept_approval_keeps_the_name(self):
+        self.approve(self.approved)
+        self.main_moves({"other.md": "y\n"})
+        self.merge_main()
+        self.act("review")
+        kept = [c for c in self.s["comments"] if "**Approval kept.**" in c]
+        self.assertIn(" by=pogodin -->", kept[-1])
 
     # An approval is for the commit whose card they saw
 

@@ -3,11 +3,11 @@
 ## Main goal
 - The goal is the **factory**: a system that is very good at producing any product or startup. The gym app (gym-tracker) is a means to develop and test it, never the goal. Judge plans and priorities by what they do for the factory. Never propose pausing factory work for the app.
 - The factory helps the owner and does not run by itself. Bring them ideas, with a source and an expected impact. They decide everything with a large impact: product, features, money, direction.
-- **"The owner"** is the person the factory works for, never an agent that writes code. Who that is today: [README.md](README.md). Write the role, not a name, in rules, prompts, code and texts of the dashboard; a dated record in `docs/` names the person who decided.
+- **"The owner"** is the person the factory works for, never an agent that writes code. Who that is today: [people.json](factory/decision/people.json), rules: [factory/owners.md](factory/owners.md). Write the role, not a name, in rules, prompts, code and texts of the dashboard; a dated record in `docs/` names the person who decided.
 
 ## Language
 - **Everything on GitHub is in English**: code, comments, docs, commit messages, PR titles and descriptions, PR comments, review output, issue text, labels. Other developers must be able to join or fork.
-- Russian is only for talking to the owner in chat, and for UI text they read (dashboard, `factory/status.json`). The AI reviewer posts English on GitHub and keeps `_ru` copies in its hidden JSON for the dashboard.
+- Russian (the `language` in people.json) is only for talking to the owner in chat, and for UI text they read (dashboard, `factory/status.json`). The AI reviewer posts English on GitHub and keeps `_ru` copies in its hidden JSON for the dashboard.
 
 ## Talking to the owner
 - Open every message to them with one of three labels ([factory/attention.md](factory/attention.md)): **К сведению** (nothing needed), **Нужно решение** (card; architecture with a before/after diagram), **Важно, прочитать** (rare, at most one a day; ends with 1 or 2 check questions).

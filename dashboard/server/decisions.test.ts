@@ -32,8 +32,8 @@ describe('parseDecisionComment', () => {
 
 describe('sign', () => {
   it('matches openssl dgst -sha256 -hmac (what act.sh checks)', async () => {
-    // printf 'a/b#1@abc' | openssl dgst -sha256 -hmac k -r
-    expect(await sign('k', 'a/b', 1, 'abc')).toBe('071cc6731182fdeb44d74bafc4d85fd5fc06c953aae183976ddc4e7de368b09c');
+    // printf 'a/b#1@abc by=ann' | openssl dgst -sha256 -hmac k -r
+    expect(await sign('k', 'a/b', 1, 'abc', 'ann')).toBe('5d6dec627612f5974b0cd66ad45e9a33937b2d0326be7c34edf2e08b30aad3cf');
   });
 });
 
@@ -176,14 +176,14 @@ describe('decide', () => {
   it('approve posts a signed comment, then adds the label', async () => {
     const { f, calls } = fakeGitHub(open);
     await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve' }, f);
-    const sig = await sign('k', 'pogodin/gym-tracker', 5, 's1');
+    const sig = await sign('k', 'pogodin/gym-tracker', 5, 's1', 'pogodin');
     expect(calls[2]).toMatchObject({ method: 'POST', path: 'repos/pogodin/gym-tracker/issues/5/comments' });
-    expect((calls[2].body as { body: string }).body).toContain(`<!-- decision:approved sha=s1 sig=${sig} -->`);
+    expect((calls[2].body as { body: string }).body).toMatch(new RegExp(`^<!-- decision:approved sha=s1 sig=${sig} by=pogodin -->\n✅ \\*\\*Approved by the owner\\*\\* \\(Sergey\\)`));
     expect(calls[3]).toMatchObject({ method: 'POST', body: { labels: ['decision:approved'] } });
   });
   it('a second press on the same commit posts no new comment, only re-ensures the label', async () => {
-    const sig = await sign(env.DECISION_SIGNING_KEY, 'pogodin/gym-tracker', 5, 's1');
-    const { f, calls } = fakeGitHub({ ...open, 'repos/pogodin/gym-tracker/issues/5/comments': [{ body: `<!-- decision:approved sha=s1 sig=${sig} -->` }] });
+    const sig = await sign(env.DECISION_SIGNING_KEY, 'pogodin/gym-tracker', 5, 's1', 'pogodin');
+    const { f, calls } = fakeGitHub({ ...open, 'repos/pogodin/gym-tracker/issues/5/comments': [{ body: `<!-- decision:approved sha=s1 sig=${sig} by=pogodin -->` }] });
     await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve' }, f);
     expect(calls.filter((c) => c.method !== 'GET')).toEqual([
       { method: 'POST', path: 'repos/pogodin/gym-tracker/issues/5/labels', body: { labels: ['decision:approved'] } },

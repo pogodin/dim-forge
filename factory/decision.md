@@ -29,6 +29,8 @@ What the AI reviewer may do: ask for changes, raise anything to the owner, and a
 
 When unsure: a fact without a rule, a file that cannot be read and an error in the script all go to the owner.
 
+Who "the owner" is for a pull request is not in the policy: [people.json](decision/people.json) names one person for each product and one for the factory ([owners.md](owners.md)).
+
 ## How a rule changes
 
 [rule_change.py](decision/rule_change.py) judges every combination of product, area, kind of fact and flags by the old table and by the new one. For the patterns it does not guess which files they catch: any two patterns count as overlapping, so a pattern put before a stricter area, or two areas that change places, count as looser. That sends them a harmless edit now and then, and never lets a harmful one through.

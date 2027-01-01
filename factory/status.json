@@ -220,6 +220,13 @@
       "detail": "Две линии (фабрика и приложение), лестница автономии, критик спецификаций, дайджест, диаграммы как код.",
       "date": "21 дек",
       "link": "https://github.com/pogodin/dim-forge/blob/main/docs/decisions/0005-factory-operating-model.md"
+    },
+    {
+      "status": "accepted",
+      "title": "Если владельцев несколько: у каждой карточки один решающий",
+      "detail": "Возразить может любой, но решает владелец продукта или фабрики. Одобрение называет, кто решил.",
+      "date": "1 янв",
+      "link": "https://github.com/pogodin/dim-forge/blob/main/docs/decisions/0010-several-owners.md"
     }
   ],
   "techLink": "https://github.com/pogodin/dim-forge"

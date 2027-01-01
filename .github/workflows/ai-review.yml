@@ -58,7 +58,7 @@ permissions:
 
 env:
   FACTORY: https://github.com/pogodin/dim-forge
-  OWNER_LOGIN: pogodin                    # PRs from this account's branches (and Dependabot's) are handled
+  OWNER_LOGIN: ${{ github.repository_owner }}   # PRs from this account's branches (and Dependabot's) are handled; the dashboard posts as it
   REVIEW_MODEL: claude-sonnet-5-5         # different model from the authors: two opinions, not one
   MAX_REVIEW_ROUNDS: '3'                  # after this many "changes" rounds, the owner settles it
 
@@ -68,7 +68,7 @@ jobs:
       github.event.action != 'labeled' &&
       github.event.pull_request.draft == false &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.user.login == 'pogodin' || github.event.pull_request.user.login == 'dependabot[bot]') &&
+      (github.event.pull_request.user.login == github.repository_owner || github.event.pull_request.user.login == 'dependabot[bot]') &&
       vars.FACTORY_AGENTS != 'off'
     runs-on: ubuntu-latest
     environment: { name: factory, deployment: false }   # its keys open only for runs from main
