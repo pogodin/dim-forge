@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keeps the before/after pictures of open pull requests true when main moves.
 
-Sergey, 2026-12-22: when two pull requests change the interface and one is merged, both pictures of the other must be
+The owner, 2026-12-22: when two pull requests change the interface and one is merged, both pictures of the other must be
 taken again, against what is in main now. A push to the pull request does that by itself; this covers the case where
 main moved and nobody pushed. Runs after every merge into main (ui-shots-refresh.yml), from main.
 

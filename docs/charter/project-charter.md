@@ -1,15 +1,15 @@
 # Factory: project charter
 
-Status: the main goal below is **confirmed by Sergey** (2026-12-22). The rest is a first draft for discussion.
+Status: the main goal below is **confirmed by the owner** (2026-12-22). The rest is a first draft for discussion.
 Last updated: 2026-12-22.
 
-> **Main goal (Sergey, 22 December 2026).** Build a factory that is very good at producing products: any products, any startups. The gym app ([gym-tracker](https://github.com/pogodin/gym-tracker)) is a means to that end, not the goal. We build it to develop and test the factory. When the two compete, the factory comes first.
+> **Main goal (the owner, 22 December 2026).** Build a factory that is very good at producing products: any products, any startups. The gym app ([gym-tracker](https://github.com/pogodin/gym-tracker)) is a means to that end, not the goal. We build it to develop and test the factory. When the two compete, the factory comes first.
 >
-> **Who decides.** The factory does not run by itself. It does as much of the work as it can and brings Sergey ideas, including ones from studying competitors. Sergey decides everything with a large impact: product, features, money and direction.
+> **Who decides.** The factory does not run by itself. It does as much of the work as it can and brings the owner ideas, including ones from studying competitors. The owner decides everything with a large impact: product, features, money and direction.
 
 ## 1. What Factory is
 
-Factory is a **reusable structure for building software products with AI agents**. Sergey expects to build several startups in 2027. Instead of improvising the process each time, Factory defines one repeatable pipeline that every startup goes through: from an idea and its requirements, through experiments and approval, to implemented, tested code running in staging and then production.
+Factory is a **reusable structure for building software products with AI agents**. The owner expects to build several startups in 2027. Instead of improvising the process each time, Factory defines one repeatable pipeline that every startup goes through: from an idea and its requirements, through experiments and approval, to implemented, tested code running in staging and then production.
 
 Factory is the *process and tooling*, not any single product. Each startup is a **product line** that runs through the factory.
 
@@ -38,9 +38,9 @@ Each stage has a clear output that the next stage consumes. Gates are where some
 
 | # | Stage | What happens | Output | Who decides |
 |---|-------|--------------|--------|-------------|
-| 1 | **Requirements & specs** | Turn an idea into a problem statement, user stories and acceptance scenarios. | Spec document + acceptance scenarios | Agent drafts, Sergey edits |
+| 1 | **Requirements & specs** | Turn an idea into a problem statement, user stories and acceptance scenarios. | Spec document + acceptance scenarios | Agent drafts, the owner edits |
 | 2 | **Creative experiments** | Explore options cheaply: prototypes, alternative designs, technical spikes, market tests. Throwaway by default. | Experiment reports with a recommendation | Agents run, results compared |
-| 3 | **Approval gate** | Choose what goes forward. Only approved specs enter implementation. | Approved spec, prioritised backlog | **Sergey (human gate)** |
+| 3 | **Approval gate** | Choose what goes forward. Only approved specs enter implementation. | Approved spec, prioritised backlog | **The owner (human gate)** |
 | 4 | **Implementation** | Agents write code against the approved spec in small, reviewable tasks. | Code changes (pull requests) | Agents; automated checks |
 | 5 | **Test assignment** | Each change gets tests: unit and integration tests written with the code, plus acceptance scenarios from stage 1 that coding agents cannot edit. | Tests linked to spec items | Agents; scenarios owned by spec |
 | 6 | **Test execution & regression** | Every change runs the full suite, so new work does not break old behaviour. | Pass/fail report, regression record | Automated (CI) |
@@ -64,7 +64,7 @@ A first idea for how the factory itself could be organised. To be refined once o
 - **Product lines** (one per startup): each has its own specs, experiments, code repository, environments (staging, production) and decision log, all following the core templates.
 - **Improving the factory:** lessons from each product line feed back into the core, so the second startup is faster than the first.
 
-## 5. Open questions for Sergey
+## 5. Open questions for the owner
 
 These are not answered in this draft on purpose.
 
@@ -80,6 +80,6 @@ These are not answered in this draft on purpose.
 
 ## 6. Next steps (proposed)
 
-1. Sergey reviews this draft and answers the open questions.
+1. The owner reviews this draft and answers the open questions.
 2. Turn the pipeline into a concrete design: agent roles, templates, repository layout.
 3. Pilot the factory on the gym app ([requirements](https://github.com/pogodin/gym-tracker/blob/main/docs/product/product-requirements.md)) to test the loop end to end.

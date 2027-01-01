@@ -1,9 +1,9 @@
 <!-- spec: covers=factory/scout/** -->
-# Product scout: the factory brings ideas, Sergey decides
+# Product scout: the factory brings ideas, the owner decides
 
 Part of the [factory operating model](../docs/design/factory-operating-model.md), sections 7 and 8 (outside scan). Decision: [0006](../docs/decisions/0006-product-scout.md).
 
-Once a month the factory looks at what competitors do and what people ask for, works out what would fit our product, and brings Sergey a short ranked list: what to add, change or remove, with an expected impact out of 10. **It proposes and never starts anything.** Nothing is specified or built until he picks it.
+Once a month the factory looks at what competitors do and what people ask for, works out what would fit our product, and brings the owner a short ranked list: what to add, change or remove, with an expected impact out of 10. **It proposes and never starts anything.** Nothing is specified or built until they pick it.
 
 ```mermaid
 flowchart LR
@@ -12,7 +12,7 @@ flowchart LR
   BANK[("Idea bank<br/>open and closed")] --> ARC
   ARC -->|"proposals citing<br/>the signals"| SCR["Script<br/>adds up impact, looks up<br/>quotes, drops the unsourced"]
   SCR -->|"all of them"| BANK
-  SCR -->|"best three, the small<br/>ones as a list"| SER{"Sergey<br/>dashboard"}
+  SCR -->|"best three, the small<br/>ones as a list"| SER{"the owner<br/>dashboard"}
   SER -->|"picks"| SPEC["Spec, architecture card<br/>if needed, build"]
   SPEC --> CHECK["Did the promised<br/>number move?"]
 ```
@@ -49,12 +49,12 @@ The architect gives three parts with fixed anchors ([prompt](scout/architect-pro
 - **No source, no proposal.** Links come from the researcher's signals, never from the architect.
 - **Ideas live in the private dim-forge-notes** (`idea` issues titled `[product] ...`), not in dim-forge or the product repository, which are public: scores and judgements about competitors are not for the public.
 - **Every idea has its own button**, and the dashboard shows the request in Russian. The English text is what GitHub shows; the Russian copy sits in a folded block of the same issue ([needs-you.md](needs-you.md)).
-- **An unanswered request is replaced** by the next one; one that Sergey replied to is kept. The ideas stay in the bank and feed the weekly bets ([weekly.md](weekly.md)).
+- **An unanswered request is replaced** by the next one; one that the owner replied to is kept. The ideas stay in the bank and feed the weekly bets ([weekly.md](weekly.md)).
 - **A failed run opens no request** and shows as a failed workflow.
 
-## When Sergey picks
+## When the owner picks
 
-No workflow reacts to his answer yet, the same as for the weekly bets: the project thread that owns the scout brings him the request and reads the reply. It takes the picked proposal into a spec change in the product repository (gate `spec`), adds an architecture card if the proposal changes data or how parts talk, and closes the idea as completed. An idea he declines is closed as not planned with his reason ([ideas.md](ideas.md)), so it does not come back without new evidence.
+No workflow reacts to their answer yet, the same as for the weekly bets: the project thread that owns the scout brings them the request and reads the reply. It takes the picked proposal into a spec change in the product repository (gate `spec`), adds an architecture card if the proposal changes data or how parts talk, and closes the idea as completed. An idea they decline is closed as not planned with their reason ([ideas.md](ideas.md)), so it does not come back without new evidence.
 
 ## Known limits
 

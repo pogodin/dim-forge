@@ -1,24 +1,24 @@
 # Who decides about a pull request. The whole policy, as data (factory/decision.md).
-# In force since Sergey switched it on (31 December 2026). The reviewer's workflow applies it to every pull request.
+# In force since the owner switched it on (31 December 2026). The reviewer's workflow applies it to every pull request.
 #
-#   constitution  What always goes to Sergey. Applied before any rule; changing it is always his decision.
+#   constitution  What always goes to the owner. Applied before any rule; changing it is always their decision.
 #   areas         Which files are what, for each product. The first match wins.
 #   rules         Fact (and area, and flags) -> outcome. Everything that matches counts and the strictest outcome
-#                 wins, so the order of rules means nothing. A fact without a rule goes to Sergey. A rule may name
-#                 one `product`: his mark "not mine" counts only for the product of its card.
+#                 wins, so the order of rules means nothing. A fact without a rule goes to the owner. A rule may name
+#                 one `product`: their mark "not mine" counts only for the product of its card.
 #
 # Outcomes, from weakest to strictest:
 #   silent    merges after the AI review and green checks
 #   report    the same, plus a line in the digest with a revert link
-#   ai-clear  merges only if the reviewer clearly answers the question in `ask`; otherwise it goes to Sergey
-#   owner     a card for Sergey; the work waits
-# The kinds of facts are listed in facts.py. `ru` names the kind of change in the words Sergey reads on his card.
+#   ai-clear  merges only if the reviewer clearly answers the question in `ask`; otherwise it goes to the owner
+#   owner     a card for the owner; the work waits
+# The kinds of facts are listed in facts.py. `ru` names the kind of change in the words the owner reads on their card.
 version: 1
 
 constitution:
   always_owner:
     - { id: C1, fact: ui.screen-changed, why: "A screen looks different", ru: "экран выглядит иначе" }
-    - { id: C2, fact: label.gate, why: "Someone asked for his decision with a gate label", ru: "ваше решение запросили меткой" }
+    - { id: C2, fact: label.gate, why: "Someone asked for their decision with a gate label", ru: "ваше решение запросили меткой" }
     - { id: C3, area: engine, why: "The merge path, the signing and access code, the screenshot tool, the test keeper, the rules of the agents, and the tests that guard them", ru: "правила слияния, подписи и работы агентов, их тесты" }
     - { id: C4, fact: workflow.secret-added, why: "A workflow starts reading a secret", ru: "процесс начинает читать секрет" }
     - { id: C5, fact: workflow.permissions-wider, why: "A job gets wider permissions", ru: "задача получает более широкие права" }
@@ -26,10 +26,10 @@ constitution:
     - { id: C7, area: product-promise, why: "What the product promises", ru: "меняется то, что обещает продукт" }
     - { id: C8, area: migration, why: "Stored data changes", ru: "меняются сохранённые данные" }
     - { id: C9, area: decision-record, why: "A decision is recorded or reversed", ru: "записывается или отменяется решение" }
-    - { id: C10, fact: ai.owner-type, why: "The reviewer names a decision that is his", ru: "ревьюер считает, что решать вам" }
-    - { id: C11, fact: unreadable, why: "What cannot be read is his", ru: "изменение не удалось прочитать" }
+    - { id: C10, fact: ai.owner-type, why: "The reviewer names a decision that is theirs", ru: "ревьюер считает, что решать вам" }
+    - { id: C11, fact: unreadable, why: "What cannot be read is theirs", ru: "изменение не удалось прочитать" }
     - { id: C12, fact: check.removed, why: "A check disappears", ru: "исчезает проверка" }
-    - { id: C13, fact: policy.looser, why: "These rules let more through than before, without a mark of his that allows it", ru: "правила начинают пропускать больше" }
+    - { id: C13, fact: policy.looser, why: "These rules let more through than before, without a mark of theirs that allows it", ru: "правила начинают пропускать больше" }
   # In a protected area, a new version of an action that is already used is not a change of the area.
   version_bumps: [workflow.versions-only, workflow.action-version]
 
@@ -146,16 +146,16 @@ rules:
   - { id: R44, fact: check.config-changed, outcome: ai-clear, ask: "Does the test, lint or scan run still cover everything it covered?", ru: "изменились настройки тестов" }
   - { id: R45, fact: tests.deleted, outcome: ai-clear, ask: "Is everything the deleted test checked still checked by another test, or gone from the product?", ru: "удалён тест" }
   - { id: R46, fact: dependency.added, outcome: ai-clear, ask: "Is the library free, widely used, and only a detail inside an existing part?", ru: "новая библиотека" }
-  - { id: R47, fact: size.large, outcome: ai-clear, ask: "The change is very large. Did you read every changed file, and does none of them hold a decision that is Sergey's?", ru: "очень большое изменение" }
+  - { id: R47, fact: size.large, outcome: ai-clear, ask: "The change is very large. Did you read every changed file, and does none of them hold a decision that is the owner's?", ru: "очень большое изменение" }
   - { id: R48, fact: action.sha-moved, outcome: ai-clear, ask: "Is the new commit an official release of the same action?", ru: "новая версия чужого действия" }
-  - { id: R49, fact: file.changed, area: agent-rules, outcome: ai-clear, ask: "Do the rules about merging, approval, testing and what goes to Sergey stay as strict as they were?", ru: "изменились инструкции агентов" }
+  - { id: R49, fact: file.changed, area: agent-rules, outcome: ai-clear, ask: "Do the rules about merging, approval, testing and what goes to the owner stay as strict as they were?", ru: "изменились инструкции агентов" }
   - { id: R50, fact: file.changed, area: github-other, outcome: ai-clear, ask: "Does everything still run, with the same access, and do updates still arrive?", ru: "изменились служебные настройки GitHub" }
   - { id: R51, fact: workflow.added-unpowered, outcome: ai-clear, ask: "Is the new workflow small in minutes, and does it only do what the pull request says?", ru: "новый процесс без секретов" }
   - { id: R52, fact: workflow.step-changed, outcome: ai-clear, ask: "If this is a check, does it still fail on everything it failed on before? If not, is the new command within what the job is for?", ru: "изменилась команда в процессе" }
   - { id: R53, fact: workflow.key-changed, outcome: ai-clear, ask: "Is it certain that no check passes now that failed before, and that the job does nothing more than before?", ru: "изменилась настройка процесса" }
   - { id: R54, fact: file.changed, area: rule-examples, outcome: ai-clear, ask: "Does every example that was there before still promise at least as much?", ru: "изменились примеры к правилам" }
   - { id: R55, fact: file.changed, area: proof, outcome: ai-clear, ask: "Does every rule of the product still have at least the proof it had before?", ru: "изменились доказательства правил продукта" }
-  - { id: R56, fact: file.changed, area: reports, outcome: ai-clear, ask: "Does the digest still tell Sergey everything it told him before?", ru: "изменился дайджест" }
+  - { id: R56, fact: file.changed, area: reports, outcome: ai-clear, ask: "Does the digest still tell the owner everything it told them before?", ru: "изменился дайджест" }
 
   # --- a line in the digest ---
   - { id: R60, fact: workflow.schedule-moved, area: github-other, outcome: report }

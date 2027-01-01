@@ -6,7 +6,7 @@ A **problem** is anything that went wrong or looks wrong: a crash, a failed robo
 
 ```mermaid
 flowchart LR
-  F["Found<br/>agent, CI, user, Sergey"] --> I["Issue labelled<br/>problem"]
+  F["Found<br/>agent, CI, user, the owner"] --> I["Issue labelled<br/>problem"]
   I --> T{"Triage:<br/>what kind?"}
   T -->|"code disagrees<br/>with spec"| B["product-bug"]
   T -->|"spec did not say"| S["spec-gap"]
@@ -23,7 +23,7 @@ flowchart LR
 
 ## Reporting
 
-Anyone (agent, workflow, Sergey) opens an issue **in the repo where the problem shows**, labelled `problem`:
+Anyone (agent, workflow, the owner) opens an issue **in the repo where the problem shows**, labelled `problem`:
 
 ```
 Title: what is wrong, concrete ("Rest timer keeps running after workout is finished")
@@ -54,7 +54,7 @@ The check `defects` fails without it, in every repository that calls it. Version
 | Line | Value starts with |
 |---|---|
 | `Introduced in:` | the pull request, or `unknown` |
-| `Found by:` | `sergey`, `user`, `agent`, `test`, `nightly`, `keeper`, `audit`, `reviewer` or `drill` |
+| `Found by:` | `owner`, `user`, `agent`, `test`, `nightly`, `keeper`, `audit`, `reviewer` or `drill` |
 | `Lived:` | the time between the merge that brought it and the report |
 | `Should have been caught by:` | the cheapest level that could have: `unit`, `integration`, `flow`, `device`, `release`, `workflow`, `review` or `spec` |
 
@@ -84,6 +84,6 @@ An issue is closed only when:
 
 **Twice means a gate.** Before closing, search closed `problem` issues for the same kind of failure. If this is the second time, a `kaizen` issue for a permanent check is mandatory, whatever the triage label.
 
-## Sergey
+## The owner
 
-Problems do not create decision cards by themselves. Sergey sees them in the digest, except `severity:1`: he is told in the chat at once. A card appears only when the fix changes direction (the usual review policy) or needs something only he can do (`status:needs-sergey`, see [needs-you.md](needs-you.md)).
+Problems do not create decision cards by themselves. The owner sees them in the digest, except `severity:1`: they are told in the chat at once. A card appears only when the fix changes direction (the usual review policy) or needs something only they can do (`status:needs-owner`, see [needs-you.md](needs-you.md)).

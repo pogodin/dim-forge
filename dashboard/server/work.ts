@@ -3,7 +3,7 @@
 // Before this the list was written by hand in factory/status.json and went stale within two days (24 December 2026).
 import { DEFAULT_REPOS, github, type Env } from './decisions';
 
-/** Where an open pull request stands, in the order Sergey cares about. */
+/** Where an open pull request stands, in the order the owner cares about. */
 export type WorkState = 'decision' | 'sent-back' | 'fixing' | 'review';
 
 export interface Work {
@@ -51,7 +51,7 @@ export async function listWork(env: Env, f: typeof fetch = fetch): Promise<Work[
       state: stateOf(p.labels.map((l) => l.name)), update: p.user?.login === 'dependabot[bot]',
     }));
   }));
-  // Agents' work before dependency updates; inside each, what waits for Sergey first, then oldest first.
+  // Agents' work before dependency updates; inside each, what waits for the owner first, then oldest first.
   return all.flat().sort((a, b) => Number(a.update) - Number(b.update)
     || ORDER.indexOf(a.state) - ORDER.indexOf(b.state) || a.since.localeCompare(b.since));
 }

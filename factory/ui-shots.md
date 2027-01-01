@@ -1,11 +1,11 @@
 <!-- spec: covers=factory/ui-shots/**,.github/ai-review/get-shots.sh,.github/ai-review/captions.sh,.github/ai-review/refresh_shots.py,.github/workflows/ui-shots-refresh.yml,.github/workflows/ui-shots.yml,dashboard/server/shots.ts,dashboard/src/Shots.tsx,dashboard/src/shotText.ts,dashboard/ui-shots.screens.mjs -->
 # Before/after screenshots of interface changes
 
-Sergey, 2026-12-22: when a change touches the interface, do not describe it in text. Show the screen before and the screen after, side by side, and say exactly what changed, because two close screenshots can look the same.
+The owner, 2026-12-22: when a change touches the interface, do not describe it in text. Show the screen before and the screen after, side by side, and say exactly what changed, because two close screenshots can look the same.
 
-**The rule.** Every pull request that changes an interface, in any product and in the dashboard itself, shows Sergey each changed screen as a before/after pair with one or two sentences under it. No agent has to remember this: the `ui-shots` workflow takes the pictures.
+**The rule.** Every pull request that changes an interface, in any product and in the dashboard itself, shows the owner each changed screen as a before/after pair with one or two sentences under it. No agent has to remember this: the `ui-shots` workflow takes the pictures.
 
-**No pictures, no review, no change** (Sergey, 2026-12-22). An interface change is impossible until a person has looked at its before and after pictures and approved it. So every pull request with a changed screen goes to Sergey, whatever the reviewer thinks of it. If the pictures can't be made, the change does not go forward: it is not reviewed, gets no decision card and does not merge.
+**No pictures, no review, no change** (the owner, 2026-12-22). An interface change is impossible until the owner has looked at its before and after pictures and approved it. So every pull request with a changed screen goes to the owner, whatever the reviewer thinks of it. If the pictures can't be made, the change does not go forward: it is not reviewed, gets no decision card and does not merge.
 
 ## How it works
 
@@ -17,7 +17,7 @@ Sergey, 2026-12-22: when a change touches the interface, do not describe it in t
 
 ## When main moves
 
-Sergey, 2026-12-22: when two pull requests change the interface and one is merged, both pictures of the other are out of date and must be taken again against what is in `main` now.
+The owner, 2026-12-22: when two pull requests change the interface and one is merged, both pictures of the other are out of date and must be taken again against what is in `main` now.
 
 - **Somebody pushes** (for example after a conflict): both pictures are taken again, against the current `main`.
 - **Nobody pushes**: after every merge `ui-shots-refresh.yml` looks up which screens it changed. Every open pull request with one of the same screens gets `main` merged in. That is a new commit, so the old card goes away, both pictures are taken again and the review starts over. A comment tells the author agent.
@@ -31,14 +31,14 @@ Known limits: a pull request that merges within seconds of the other one is not 
 - A listed screen can't be opened in the new version: update the config in the same pull request.
 - Interface files changed and no screen looks different. Either the changed screen or state is not in the config (add it), or nothing visible changed. Then say so in the description, `No visible change: <reason>`, and re-run the failed job (the description is read again).
 
-A failed check stops the change: the reviewer does not start and comments why, Sergey gets no card, nothing merges. The same happens when the check gives no result or the pictures can't be stored. If the check passes but the reviewer sees in the code a visible change that is on no picture, it sends the pull request back, however many rounds it takes.
+A failed check stops the change: the reviewer does not start and comments why, the owner gets no card, nothing merges. The same happens when the check gives no result or the pictures can't be stored. If the check passes but the reviewer sees in the code a visible change that is on no picture, it sends the pull request back, however many rounds it takes.
 
 After re-running the check, re-run the `review` job too. A push does both.
 
 ## Rules for author agents
 
 - A new screen, dialog or state goes into the screens config in the same pull request.
-- When you show Sergey an interface change in chat, attach the pair, not a description. `<screen>-pair.png` in the output is both versions in one picture. Under it, name the exact element and how it differs ("the Finish button is green instead of blue"), never "improved the screen".
+- When you show the owner an interface change in chat, attach the pair, not a description. `<screen>-pair.png` in the output is both versions in one picture. Under it, name the exact element and how it differs ("the Finish button is green instead of blue"), never "improved the screen".
 - Run it locally before you push:
 
   ```bash

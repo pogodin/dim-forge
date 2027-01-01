@@ -2,7 +2,7 @@
 """Publishes what the factory remembers (factory/memory.md). Needs GH_TOKEN and REPO (where issues are opened).
 
     publish.py check RESULT.json...    one issue per product with accepted practices it misses; closed when none
-    publish.py lessons REPO...         one request to Sergey with the lessons that wait for his decision
+    publish.py lessons REPO...         one request to the owner with the lessons that wait for their decision
 """
 import json
 import os
@@ -37,7 +37,7 @@ def check_issue(result):
     if not missing:
         return None
     lines = [f"<!-- factory-memory:{result['product']} -->",
-             "Practices Sergey accepted for every product, compared with this one every day "
+             "Practices the owner accepted for every product, compared with this one every day "
              "([how it works](https://github.com/pogodin/dim-forge/blob/main/factory/memory.md)).", ""]
     lines += [f"- **{r['id']}** {r['rule']}.\n  Now: {r['detail']}." for r in missing]
     declared = [r["id"] for r in result["rows"] if r["status"] == "declared"]
@@ -65,7 +65,7 @@ def publish_check(repo, results):
 # --- weekly lessons -------------------------------------------------------------------------------
 
 def lessons_issue(lessons):
-    """The request to Sergey: at most five lessons, oldest first. `lessons` are GitHub issues."""
+    """The request to the owner: at most five lessons, oldest first. `lessons` are GitHub issues."""
     shown = lessons[:MAX_LESSONS]
     lines = ["Time: 3 min", "Done: Take all of them", "",
              "Things we learned on one product that may help the others. Nothing becomes a factory rule until you "
@@ -82,8 +82,8 @@ def publish_lessons(repo, sources):
     waiting = sorted((i for s in sources for i in open_issues(s, "lesson") if "lesson:accepted" not in labels_of(i)),
                      key=lambda i: i["created_at"])
     requests = open_issues(repo, "lessons-request")
-    if any("status:sergey-replied" in labels_of(i) for i in requests):
-        print("Sergey's last answer is not processed yet: no new request.")
+    if any("status:owner-replied" in labels_of(i) for i in requests):
+        print("the owner's last answer is not processed yet: no new request.")
         return
     if not waiting:
         print("No lessons wait for a decision.")
@@ -92,7 +92,7 @@ def publish_lessons(repo, sources):
     if requests:  # still unanswered: refresh it instead of asking twice
         gh(f"repos/{repo}/issues/{requests[0]['number']}", "PATCH", title=title, body=body)
     else:
-        gh(f"repos/{repo}/issues", "POST", title=title, body=body, labels=["status:needs-sergey", "lessons-request"])
+        gh(f"repos/{repo}/issues", "POST", title=title, body=body, labels=["status:needs-owner", "lessons-request"])
     print(f"Asked about {min(len(waiting), MAX_LESSONS)} of {len(waiting)} lessons.")
 
 

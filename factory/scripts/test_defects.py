@@ -47,7 +47,7 @@ class Check(unittest.TestCase):
 class Count(unittest.TestCase):
     def test_by_finder(self):
         self.assertEqual(defects.count([problem(), problem("Found by: Sergey, on his phone"), problem("Found by: luck"), problem(None)]),
-                         {"nightly": 1, "not recorded": 2, "sergey": 1})
+                         {"nightly": 1, "not recorded": 2, "owner": 1})
 
 
 if __name__ == "__main__":

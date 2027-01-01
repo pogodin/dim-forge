@@ -97,7 +97,12 @@ describe('collectFacts', () => {
           ? [pr(1, 'claude/a', '2026-12-20T10:00:00Z', '2026-12-20T11:00:00Z'), pr(2, 'claude/old', '2026-12-01T00:00:00Z', '2026-12-02T00:00:00Z'), pr(3, 'claude/closed', '2026-12-21T00:00:00Z', null)]
           : [pr(9, 'ai-build/1', '2026-12-21T10:00:00Z', '2026-12-21T11:00:00Z')]);
       }
-      if (url.includes('search/issues')) return json({ total_count: decodeURIComponent(url).includes('Approved by Sergey') ? 2 : 1 });
+      if (url.includes('search/issues')) {
+        const q = decodeURIComponent(url);
+        // Old comments name the owner; the second search leaves out what the first has counted.
+        if (q.includes('"Approved by Sergey" NOT "Approved by the owner"')) return json({ total_count: 3 });
+        return json({ total_count: q.includes('"Approved by the owner"') ? 2 : 1 });
+      }
       if (url.includes('labels=idea')) return json(url.includes('a/app') ? [{ body: 'Why: a\nSource: b', state: 'open' }, { body: null, state: 'open', pull_request: {} }] : []);
       if (url.includes('labels=drill')) return json([{ title: 'Fire drill: 5 of 5 planted defects caught', created_at: 'x' }]);
       if (url.includes('audit.yml/runs')) return new Response('no', { status: 403 });
@@ -109,7 +114,7 @@ describe('collectFacts', () => {
     const got = await collectFacts(env, f as unknown as typeof fetch);
     expect(got.merged.map((p) => p.number)).toEqual([1, 9]);
     expect(got.ideas).toHaveLength(1);   // the pull request carrying the label is not a proposal
-    expect(got.approvals).toBe(4);      // 2 in each of the two repositories
+    expect(got.approvals).toBe(10);     // 2 + 3 old ones in each of the two repositories
     expect(got.asks).toBe(2);
     expect(got.reviewerRuns).toBe(14);
     expect(got.drillTitle).toContain('5 of 5');

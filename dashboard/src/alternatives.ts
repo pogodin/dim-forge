@@ -1,6 +1,6 @@
 /**
  * Alternatives on a decision card are always a numbered list, one item per alternative, even when
- * there is only one (Sergey, 2026-12-21). The reviewer is asked to write them that way; this also
+ * there is only one (the owner, 2026-12-21). The reviewer is asked to write them that way; this also
  * fixes older cards and anything that slips through:
  *   - already a numbered list: kept as is;
  *   - several lines (bullets or plain): each line becomes an item;

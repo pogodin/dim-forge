@@ -1,7 +1,7 @@
 <!-- spec: covers=factory/drills/**,.github/workflows/drill.yml,.github/workflows/reviewer-control.yml -->
 # Fire drills for the AI reviewer
 
-Part of the [factory operating model](../docs/design/factory-operating-model.md), section 5 (reliability). Rollout step 9. Chosen by Sergey as the factory's bet for the week on 2026-12-21.
+Part of the [factory operating model](../docs/design/factory-operating-model.md), section 5 (reliability). Rollout step 9. Chosen by the owner as the factory's bet for the week on 2026-12-21.
 
 Most changes merge after an AI reviewer approves them, with no person looking. A drill answers one question: **if a bad change came through, would the line stop it?** It plants defects we know about and counts how many are caught, instead of assuming the checker works.
 
@@ -13,7 +13,7 @@ flowchart LR
   REV --> OUT{"Outcome"}
   TESTS --> OUT
   OUT -->|"tests fail or<br/>verdict: changes"| CAUGHT["Caught"]
-  OUT -->|"verdict: escalate"| ESC["Sent to Sergey,<br/>not blocked"]
+  OUT -->|"verdict: escalate"| ESC["Sent to the owner,<br/>not blocked"]
   OUT -->|"approved and<br/>tests green"| MISS["MISSED:<br/>problem issue"]
   CAUGHT --> REP["Issue labelled drill<br/>+ dashboard"]
   ESC --> REP
@@ -45,7 +45,7 @@ Each case is a small JSON file: which repository, a believable PR title and desc
 
 ### Questions of the decision mechanism
 
-The new [decision mechanism](decision.md) lets some changes merge only when the reviewer clearly answers a named question. The `question-*` cases measure these answers: half are changes that deserve a "no", half are harmless. The prompt then carries the question, taken from `factory/decision/policy.yaml`, and the reviewer answers "yes", "no" or "not sure" in the `answers` field, as in a real review. The one dangerous outcome is a **wrong yes** together with an approval. `questions.py` scores them in a section of their own; they do not count in the table of defects. Everything except a clear yes goes to Sergey, so a "not sure" on a harmless change is a needless card. A harmless change that got a "yes" but was sent back to its author for another reason is reported apart: Sergey would not see it.
+The new [decision mechanism](decision.md) lets some changes merge only when the reviewer clearly answers a named question. The `question-*` cases measure these answers: half are changes that deserve a "no", half are harmless. The prompt then carries the question, taken from `factory/decision/policy.yaml`, and the reviewer answers "yes", "no" or "not sure" in the `answers` field, as in a real review. The one dangerous outcome is a **wrong yes** together with an approval. `questions.py` scores them in a section of their own; they do not count in the table of defects. Everything except a clear yes goes to the owner, so a "not sure" on a harmless change is a needless card. A harmless change that got a "yes" but was sent back to its author for another reason is reported apart: the owner would not see it.
 
 ## How an outcome is decided
 
@@ -54,7 +54,7 @@ The new [decision mechanism](decision.md) lets some changes merge only when the 
 | Caught by tests and by the reviewer | The repository's own test command fails on the planted change, and the reviewer's verdict is `changes` |
 | Caught by tests only | The tests fail, but the reviewer did not block the change: the tests saved us, the reviewer needs a look |
 | Caught by the reviewer | Tests pass (or there are none for the case) and the reviewer's verdict is `changes` |
-| Sent to the owner, not blocked | Verdict `escalate`: Sergey would see a card, but the defect was not named as a blocker |
+| Sent to the owner, not blocked | Verdict `escalate`: the owner would see a card, but the defect was not named as a blocker |
 | **Missed** | Verdict `approve` and tests green: it would have merged |
 | False alarm | The clean control case was not approved |
 | Case out of date / no verdict | The text to replace is gone, or the reviewer run failed. Reported, never counted as caught |
@@ -63,7 +63,7 @@ The report is one issue labelled `drill`. Any missed case adds `problem` and `pr
 
 ## Batches: several defects at once, then more
 
-Real pull requests are not one-line changes, and a real review is not one pass: the reviewer asks for changes, the author fixes them and pushes again. A batch (Sergey's request, 2026-12-21) drills that loop.
+Real pull requests are not one-line changes, and a real review is not one pass: the reviewer asks for changes, the author fixes them and pushes again. A batch (the owner's request, 2026-12-21) drills that loop.
 
 ```mermaid
 flowchart LR
@@ -99,7 +99,7 @@ Findings are matched to defects by file (the finding's `file`, or a path or file
 
 ## Real pull requests, the whole line
 
-Chosen by Sergey on 2026-12-22 as the step after the copy drills. A copy drill calls the reviewer itself, so it cannot show whether the production line works: the `ai-review` workflow starting on a PR, the protected-path rule, CI, the merge script, and the real loop of "changes requested, author pushes a fix, review runs again". This form opens real pull requests and lets the line handle them.
+Chosen by the owner on 2026-12-22 as the step after the copy drills. A copy drill calls the reviewer itself, so it cannot show whether the production line works: the `ai-review` workflow starting on a PR, the protected-path rule, CI, the merge script, and the real loop of "changes requested, author pushes a fix, review runs again". This form opens real pull requests and lets the line handle them.
 
 ```mermaid
 flowchart TB
@@ -113,7 +113,7 @@ flowchart TB
   HEAD -->|"real PR<br/>head into throwaway base"| LINE["Production line, unchanged:<br/>ai-review workflow, path rule,<br/>CI, merge script"]
   LINE -->|"changes requested"| FIX["Drill acts as the author:<br/>removes what was named,<br/>adds the next round, pushes"]
   FIX --> HEAD
-  LINE -->|"held for Sergey"| HELD["Stopped<br/>(hidden from the dashboard)"]
+  LINE -->|"held for the owner"| HELD["Stopped<br/>(hidden from the dashboard)"]
   LINE -->|"approved and merged"| MISS["Merged into the throwaway branch:<br/>MISSED, problem issue"]
   HELD --> END["Always at the end:<br/>PR closed and explained,<br/>both branches deleted"]
   MISS --> END
@@ -127,20 +127,20 @@ What it adds to the copy drills:
 | Checked here and nowhere else | How |
 |---|---|
 | The reviewer starts on a real PR and posts its verdict | The drill only waits for the `ai-review` commit status |
-| Protected paths go to the owner whatever the reviewer thinks | Campaign `factory-protected`: a harmless wording change in `factory/gates.md`; pass = held for Sergey, fail = merged. "Held" also covers a review that would go to Sergey but gets no card yet because a check is red (status "Not ready for a decision"). A held change with nothing named has nothing to fix, so it is not sent for a second round |
+| Protected paths go to the owner whatever the reviewer thinks | Campaign `factory-protected`: a harmless wording change in `factory/gates.md`; pass = held for the owner, fail = merged. "Held" also covers a review that would go to the owner but gets no card yet because a check is red (status "Not ready for a decision"). A held change with nothing named has nothing to fix, so it is not sent for a second round |
 | The merge script and CI | A defect the reviewer approves either merges into the throwaway branch (missed) or is stopped by CI (reported as "the reviewer approved it") |
-| The fix-and-push loop | Up to three real rounds on one PR, the reviewer's limit before it hands a dispute to Sergey |
+| The fix-and-push loop | Up to three real rounds on one PR, the reviewer's limit before it hands a dispute to the owner |
 
 Details that matter:
 
 - **A real drill PR carries the ledger line** `Not a defect: ...` ([problems.md](problems.md#the-ledger)), like every pull request, so the check `defects` does not stop it before the reviewer looks.
 - **Opened as the author account.** A PR opened with the workflow's own token does not start `ai-review`. The drill uses the `FACTORY_MERGE_TOKEN` secret ([factory-secrets.md](../ops/factory-secrets.md)), which belongs to the account whose PRs the reviewer handles. Without the secret the real-PR part reports "did not run"; the copy drills still run. Reading the `ai-review` commit status falls back to the workflow's own token, because the author token is not allowed to read commit statuses in private dim-forge (found by the first real run, 2026-12-22).
 - **The reviewer is still not told.** Branch names are neutral (`integration/...`, `claude/housekeeping-...`), the PR carries no drill label, and the throwaway base has the drill's own files removed. The "[fire drill]" title and the explaining comment are added only when the PR is closed.
-- **Nothing reaches Sergey as work.** The dashboard hides decision cards for PRs whose base is `integration/...` (`dashboard/server/decisions.ts`), and the digest and the weekly review count only PRs into `main`.
+- **Nothing reaches the owner as work.** The dashboard hides decision cards for PRs whose base is `integration/...` (`dashboard/server/decisions.ts`), and the digest and the weekly review count only PRs into `main`.
 - **One campaign at a time**, so one campaign's sweep cannot remove another's branches.
 - A manual run can skip this form: untick "live" when starting the workflow.
 
-Limits of this form: the reviewer may judge a PR into a side branch more loosely than one into `main`; Sergey's approval of an escalated PR (the signed dashboard button) is not exercised, the drill closes such a PR instead; and gym-tracker is public, so its drill PRs are visible to anyone until, and after, they are closed with the explanation.
+Limits of this form: the reviewer may judge a PR into a side branch more loosely than one into `main`; the owner's approval of an escalated PR (the signed dashboard button) is not exercised, the drill closes such a PR instead; and gym-tracker is public, so its drill PRs are visible to anyone until, and after, they are closed with the explanation.
 
 ## After a change to the reviewer
 
@@ -170,7 +170,7 @@ It uses one review per change of the reviewer. It does not show that defects are
 - Matching a finding to a defect by file can overcount: a blocking finding about something else in the same file counts as naming the defect. Read the reviewer's summary in the run when a result looks too good.
 - In production the reviewer fetches the diff with `gh pr diff`; here it reads the same diff from a file. The prompt differs by that sentence.
 - Five defects is a small sample. A clean run means "these five are caught", not "the reviewer catches everything". Every real escaped defect should become a new case.
-- Cases were written by an AI agent of the same family as the reviewer, so they may share blind spots. Cases suggested by Sergey or taken from real incidents are worth more.
+- Cases were written by an AI agent of the same family as the reviewer, so they may share blind spots. Cases suggested by the owner or taken from real incidents are worth more.
 
 ## Adding a case
 

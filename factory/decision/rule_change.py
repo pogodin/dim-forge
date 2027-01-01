@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""May a change to the rule table merge without Sergey? (factory/decision.md, "How a rule changes")
+"""May a change to the rule table merge without the owner? (factory/decision.md, "How a rule changes")
 
   the constitution, or the files it protects, change     -> no
   a product is added or removed                          -> no
   nothing gets looser                                    -> yes
-  something gets looser, and he marked every such kind
+  something gets looser, and they marked every such kind
   of change "not mine" (cases.yaml)                      -> yes
   anything else                                          -> no
 
-A question to the reviewer that is dropped or worded differently counts as looser, and so do other words on his card.
+A question to the reviewer that is dropped or worded differently counts as looser, and so do other words on their card.
 Nothing is sampled: every combination of product, area, kind of fact and flags is judged by the old policy and by the new
 one, and for the patterns every move of a file from one area to another that the change makes possible.
 
@@ -59,13 +59,13 @@ def weaker(old_lines, was, new_lines, now, law):
         return now
     if was == now == 'ai-clear' and not {r['ask'] for r in old_lines} <= {r['ask'] for r in new_lines}:
         return 'another question'
-    # The words of a rule stand next to his "not mine", so he must have seen them. Those of the constitution he has seen.
+    # The words of a rule stand next to their "not mine", so they must have seen them. Those of the constitution they have seen.
     if was in ('ai-clear', 'owner') and not {r['ru'] for r in new_lines if r not in law and r is not D.NO_RULE} <= {r['ru'] for r in old_lines}:
         return OTHER_WORDS
     return None
 
 
-OTHER_WORDS = 'other words on his card'
+OTHER_WORDS = 'other words on their card'
 
 
 def loosened(old, new):
@@ -83,7 +83,7 @@ def loosened(old, new):
 
 
 def covered(cases, product, area, kind, check, secrets):
-    """Did he mark this kind of change as not his? Only in the product of his card, and never for more than he saw: a mark
+    """Did they mark this kind of change as not their? Only in the product of their card, and never for more than they saw: a mark
     made on a job without a secret says nothing about a job with one."""
     return any((f['kind'], f['area']) == (kind, area) and bool(f.get('check')) >= check and bool(f.get('secrets')) >= secrets
                for case in cases if case['mark'] == 'not-needed' and re.fullmatch(rf'(?:[^/]+/)?{re.escape(product)}#\d+', case['case'])
@@ -92,24 +92,24 @@ def covered(cases, product, area, kind, check, secrets):
 
 def allowed(old, new, cases):
     if json.dumps(old['constitution'], sort_keys=True) != json.dumps(new['constitution'], sort_keys=True):
-        return dict(without_sergey=False, why='the constitution changes', details=[])
+        return dict(without_owner=False, why='the constitution changes', details=[])
     if set(old['areas']) != set(new['areas']):
-        return dict(without_sergey=False, why='a product is added or removed: which of its files are protected is his to decide',
+        return dict(without_owner=False, why='a product is added or removed: which of its files are protected is theirs to decide',
                     details=sorted(set(old['areas']) ^ set(new['areas'])))
     open_ = unprotected(old, new)
     if open_:
-        return dict(without_sergey=False, why='the constitution may protect fewer files', details=open_)
+        return dict(without_owner=False, why='the constitution may protect fewer files', details=open_)
     looser = loosened(old, new)
-    # "Decide it without me" still leaves him a line in the digest, so a mark never allows silence.
+    # "Decide it without me" still leaves them a line in the digest, so a mark never allows silence.
     refused = sorted({f'{product} / {area or "whole pull request"}{f" -> {area_now}" * (area != area_now)} / {kind}{" / check" * check}{" / secrets" * secrets}: {was} -> {now}'
                       for product, area, area_now, kind, check, secrets, was, now in looser
                       if now in ('silent', OTHER_WORDS) or not covered(cases, product, area, kind, check, secrets)})
     if refused:
-        return dict(without_sergey=False, why='looser without his mark', details=refused)
-    return dict(without_sergey=True, why='looser only where he marked "not mine"' if looser else 'nothing gets looser', details=[])
+        return dict(without_owner=False, why='looser without their mark', details=refused)
+    return dict(without_owner=True, why='looser only where they marked "not mine"' if looser else 'nothing gets looser', details=[])
 
 
 if __name__ == '__main__':
     result = allowed(D.load(sys.argv[1]), D.load(sys.argv[2]), F.yaml.safe_load(pathlib.Path(sys.argv[3]).read_text()) or [])
     print(json.dumps(result, indent=1))
-    sys.exit(0 if result['without_sergey'] else 1)
+    sys.exit(0 if result['without_owner'] else 1)

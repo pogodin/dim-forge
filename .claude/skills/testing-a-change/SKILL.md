@@ -5,13 +5,13 @@ description: Which tests a change needs and how to prove they work. Use when bui
 
 # Testing a change
 
-Accepted by Sergey on 2026-12-23. Reasons, measurements and rollout: [testing across the development cycle](../../../docs/design/product-testing-framework.md).
+Accepted by the owner on 2026-12-23. Reasons, measurements and rollout: [testing across the development cycle](../../../docs/design/product-testing-framework.md).
 
 **A test counts only when it was seen to fail on a broken app.** Naming a rule in a test proves nothing.
 
 ## The path
 
-1. **Read the rule** in the product's `spec/features`. New or changed behaviour needs Sergey's yes first; a test does not.
+1. **Read the rule** in the product's `spec/features`. New or changed behaviour needs the owner's yes first; a test does not.
 2. **Split it into cases**: one short statement for each clause that can break separately. "A workout can be restored or deleted forever" is two cases.
 3. **Pick the cheapest level that can see the case** (table below).
 4. **Write the test, then the code**, in the same pull request.
@@ -42,13 +42,13 @@ A rule that a user can see or do needs at least one flow or device case. Keep lo
 - Narrow: it makes this case false and leaves the rest of the app working. Turning off a whole screen proves nothing.
 - Plausible: the kind of mistake a real change could make, such as a wrong unit, a wrong branch or a call that is missing.
 
-## What is free and what goes to Sergey
+## What is free and what goes to the owner
 
 | Change | Who |
 |---|---|
 | Add a case, scenario, assertion or break | You |
 | Edit a scenario | You, if it still fails on its planted breaks |
-| Remove a case or scenario whose rule still exists; lower its level; move it to "by hand" or "known gap"; lower a coverage floor | Sergey |
+| Remove a case or scenario whose rule still exists; lower its level; move it to "by hand" or "known gap"; lower a coverage floor | the owner |
 
 Until a product's CI enforces a line of this table, follow the stricter of the two: the table or its CI.
 

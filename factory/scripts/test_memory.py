@@ -86,7 +86,7 @@ class Check(unittest.TestCase):
 
     def test_a_practice_without_a_decision_is_refused(self):
         errors = check.validate({"capabilities": {}, "practices": [{"id": "A", "rule": "", "check": "declared"}]}, {})
-        self.assertEqual(errors, ["A: no record of Sergey's decision"])
+        self.assertEqual(errors, ["A: no record of the owner's decision"])
 
 
 def issue(number, *labels, body=""):
@@ -118,7 +118,7 @@ class Publish(unittest.TestCase):
     def test_lessons_are_asked_once_oldest_first_and_at_most_five(self):
         found = {"lesson": [issue(n) for n in range(8, 0, -1)] + [issue(9, "lesson:accepted")]}
         (method, _, fields), = self.run_with(publish.publish_lessons, found, ["o/app"])
-        self.assertEqual((method, fields["labels"]), ("POST", ["status:needs-sergey", "lessons-request"]))
+        self.assertEqual((method, fields["labels"]), ("POST", ["status:needs-owner", "lessons-request"]))
         self.assertIn("### 1. Lesson 1\n", fields["body"])
         self.assertNotIn("Lesson 6\n", fields["body"])
         self.assertIn("3 more will come next week", fields["body"])
@@ -126,7 +126,7 @@ class Publish(unittest.TestCase):
     def test_lessons_do_not_ask_twice(self):
         found = {"lesson": [issue(1)], "lessons-request": [issue(5)]}
         self.assertEqual([c[0] for c in self.run_with(publish.publish_lessons, found, ["o/app"])], ["PATCH"])
-        found["lessons-request"] = [issue(5, "status:sergey-replied")]
+        found["lessons-request"] = [issue(5, "status:owner-replied")]
         self.assertEqual(self.run_with(publish.publish_lessons, found, ["o/app"]), [])
         self.assertEqual(self.run_with(publish.publish_lessons, {}, ["o/app"]), [])
 

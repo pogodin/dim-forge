@@ -29,7 +29,7 @@ flowchart LR
 One issue a week in this repository, titled "Drift audit DATE: N differences between spec and code (H high)", replacing the previous one. Each difference has a kind (`missing-in-spec`, `missing-in-code`, `contradiction`), a severity, one plain sentence that opens with the auditor's guess of the work it needs (`[code bug]`, `[spec gap]` or `[product choice]`), and where to look: the spec rule and the code file and line. Differences that are one decision, such as several undocumented numeric limits, come as one row.
 
 - **High severity** (data loss, security, money, a Must rule broken) adds the `problem` label, so the issue is triaged like any problem ([problems.md](problems.md)) and shows up in the weekly review's numbers and the daily digest.
-- Every row is resolved one of two ways: the spec was incomplete (fix it through the spec gate) or the code is wrong (fix the code, add the missing check). The agent of the product line does the sorting; Sergey sees only what needs his decision.
+- Every row is resolved one of two ways: the spec was incomplete (fix it through the spec gate) or the code is wrong (fix the code, add the missing check). The agent of the product line does the sorting; the owner sees only what needs their decision.
 - No differences is a normal result and is still published, so a silent week is distinguishable from a broken audit.
 
 ## Rules
@@ -50,8 +50,8 @@ One issue a week in this repository, titled "Drift audit DATE: N differences bet
 
 ## Lessons from the first audit (2026-12-21, 16 leads)
 
-All 16 leads were real or arguable: 4 code bugs, 1 missing feature, 2 product choices for Sergey, the rest spec gaps. The sorter's feedback led to the guess of the kind of work, the file and line, and the grouping above. Two things are not done yet:
+All 16 leads were real or arguable: 4 code bugs, 1 missing feature, 2 product choices for the owner, the rest spec gaps. The sorter's feedback led to the guess of the kind of work, the file and line, and the grouping above. Two things are not done yet:
 
-- **Rules that an open spec PR already changes are reported again.** Skipping them needs the list of open `gate:spec` pull requests in the workflow, which is a workflow change for Sergey.
+- **Rules that an open spec PR already changes are reported again.** Skipping them needs the list of open `gate:spec` pull requests in the workflow, which is a workflow change for the owner.
 - **A fix that comes out of an audit can break something else.** One did (signing out wiped data that had never been uploaded). An audit-driven fix is a behaviour change like any other and needs the same end-to-end coverage as a feature.
 

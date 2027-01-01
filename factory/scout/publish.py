@@ -5,7 +5,7 @@ Usage: publish.py PRODUCT SIGNALS.json PROPOSALS.json [--dry-run]   (REPO and GH
 
 The models never do the arithmetic: impact is added up here, and sources are counted and quotes looked up
 on their pages here. Links come only from the researcher's signals, shown with their real host. A proposal
-that cites no known signal is dropped. Publishes one `idea` issue per proposal and one request to Sergey with the best three.
+that cites no known signal is dropped. Publishes one `idea` issue per proposal and one request to the owner with the best three.
 """
 import html, json, os, re, subprocess, sys, urllib.request
 from pathlib import Path
@@ -18,7 +18,7 @@ EFFORT = {"S": "a day", "M": "a few days", "L": "a week or more"}
 MAX_IDEAS = 8
 TOP = 3  # shown in full; the rest in two lines
 KINDS = {"forum": "forum", "store-review": "store review", "competitor": "competitor", "vendor-claim": "vendor claim"}
-REPLIED = "status:sergey-replied"
+REPLIED = "status:owner-replied"
 
 
 def clean(value, limit: int = 600) -> str:
@@ -118,7 +118,7 @@ EFFORT_RU = {"S": "около дня", "M": "несколько дней", "L": 
 
 
 def russian(ranked: list[dict], links: list[str], limits_ru: str) -> str:
-    """The same request in Russian, folded: the dashboard shows it to Sergey, GitHub stays in English."""
+    """The same request in Russian, folded: the dashboard shows it to the owner, GitHub stays in English."""
     if any(not p.get(k) for p in ranked for k in RU):
         return ""
     out = ["Title: Выберите, что улучшить", "Time: 3 мин", "Pick: one", "",
@@ -174,11 +174,11 @@ def main() -> None:
         title, body = idea_issue(product, p)
         links.append("#" + str(gh("POST", f"repos/{repo}/issues", f"title={title}", f"body={body}", "labels[]=idea")["number"]))
     title, body = request_issue(product, ranked, links, found.get("limits", ""), found.get("limits_ru", ""))
-    old = [i["number"] for i in gh("GET", f"repos/{repo}/issues", "labels=scout,status:needs-sergey", "state=open", "per_page=50")
+    old = [i["number"] for i in gh("GET", f"repos/{repo}/issues", "labels=scout,status:needs-owner", "state=open", "per_page=50")
            if i["title"] == title and REPLIED not in [x["name"] for x in i["labels"]]]
-    new = gh("POST", f"repos/{repo}/issues", f"title={title}", f"body={body}", "labels[]=scout", "labels[]=status:needs-sergey")["number"]
+    new = gh("POST", f"repos/{repo}/issues", f"title={title}", f"body={body}", "labels[]=scout", "labels[]=status:needs-owner")["number"]
     print(f"Filed {len(links)} ideas and request #{new}")
-    for n in old:  # an unanswered request is replaced, one with his reply is not; its ideas stay in the bank
+    for n in old:  # an unanswered request is replaced, one with their reply is not; its ideas stay in the bank
         gh("PATCH", f"repos/{repo}/issues/{n}", "state=closed", "state_reason=not_planned")
         print(f"Closed the older request #{n}")
 

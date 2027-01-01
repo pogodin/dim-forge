@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Acts on the AI reviewer's verdict, or on Sergey's approval. Called by ai-review.yml.
+# Acts on the AI reviewer's verdict, or on the owner's approval. Called by ai-review.yml.
 # Runs from dim-forge's main (trusted), in every product. Never executes code from the PR.
 # Usage: act.sh review | approved
 set -euo pipefail
 mode="$1"
 : "${REPO:?}" "${PR:?}" "${HEAD_SHA:?}"
-NEEDS_SERGEY="Needs Sergey's decision"
+NEEDS_OWNER="Needs the owner's decision"
+# Cards, statuses and comments written before 2027-01-02 name the owner instead. They are still on open pull requests.
+NEEDS_OWNER_OLD="Needs Sergey's decision"
 WAITING_CARD="Review done, card waits for checks"
 BASE_REF="${BASE_REF:-main}"
 WHY=""   # why the PR can't merge right now; set by wait_for_ci, conflicts and merge
@@ -135,16 +137,16 @@ merge() {
   return 0
 }
 
-# ---- Sergey's approvals ----
+# ---- the owner's approvals ----
 # The dashboard signs each approval: an HMAC of "repo#pr@sha" that agents cannot make, because they
 # don't have the key.
 sign() { printf '%s' "$REPO#$PR@$1" | openssl dgst -sha256 -hmac "$DECISION_SIGNING_KEY" -r | cut -d' ' -f1; }
 
-# The commit of his newest valid approval. Nothing if there is none, or if he sent the PR back after it.
+# The commit of their newest valid approval. Nothing if there is none, or if they sent the PR back after it.
 # Read from the comments in their order, which nothing rewrites: a card names the commit it was written for,
-# and his approval counts only for the commit of the newest card before it. So an approval never reaches a
-# commit he was shown no card for. gym-tracker#144, 2026-12-26: the dashboard signed a commit pushed 15
-# seconds earlier under the card of the commit before it, and the review of the new commit took that as his
+# and their approval counts only for the commit of the newest card before it. So an approval never reaches a
+# commit they were shown no card for. gym-tracker#144, 2026-12-26: the dashboard signed a commit pushed 15
+# seconds earlier under the card of the commit before it, and the review of the new commit took that as theirs
 # approval. Every marker must open its comment: further down a comment there is text the reviewer wrote.
 approved_sha() {
   local kind sha sig found="" card=""
@@ -152,14 +154,14 @@ approved_sha() {
     case "$kind" in
       back) found="" ;;
       card) card="$sha" ;;   # "any" for a card from before 2026-12-28, which named no commit
-      kept) if [ "$sig" = "$(sign "$sha")" ]; then found="$sha"; fi ;;   # this workflow carried his approval over
+      kept) if [ "$sig" = "$(sign "$sha")" ]; then found="$sha"; fi ;;   # this workflow carried their approval over
       approved) if [ "$sig" = "$(sign "$sha")" ] && { [ "$card" = "$sha" ] || [ "$card" = any ]; }; then found="$sha"; fi ;;
     esac
   # A send-back and an approval count only from the owner's account (the dashboard posts as it). An approval
   # is signed, but anyone can copy an old one and post it again after a send-back. A card and a carried-over
   # approval count only from this workflow.
   done < <(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" --jq '.[] | .user.login as $who | .body
-    | if startswith("↩️ **Sent back by Sergey") then (if $who == env.OWNER_LOGIN then "back" else empty end)
+    | if (startswith("↩️ **Sent back by the owner") or startswith("↩️ **Sent back by Sergey")) then (if $who == env.OWNER_LOGIN then "back" else empty end)
       elif $who == "github-actions[bot]" and startswith("<!-- ai-review:card sha=") then
         "card \(capture("^<!-- ai-review:card sha=(?<sha>[0-9a-f]{40}) -->").sha)"
       elif $who == "github-actions[bot]" and startswith("<!-- ai-review:decision ") then "card any"
@@ -190,7 +192,7 @@ new_dir() {
   git init -q --bare "$dir" && git -C "$dir" remote add origin "${GIT_URL:-https://github.com/$REPO.git}" && echo "$dir"
 }
 
-# True if HEAD_SHA carries exactly the changes Sergey approved at commit $1, so only the base branch moved.
+# True if HEAD_SHA carries exactly the changes the owner approved at commit $1, so only the base branch moved.
 same_changes() {
   local dir old new
   dir=$(new_dir) || return 1
@@ -208,8 +210,8 @@ pictures() { # git-dir commit
   git -C "$1" ls-tree "$at:pr-$PR/$2" | awk '$4 ~ /-(before|after)\.png$/ {print $3, $4}'
 }
 
-# True if the screens look exactly as in the pictures Sergey approved at commit $1. Another PR may have
-# changed the interface in the base branch, and then these are not the screens he looked at (Sergey, 2026-12-22).
+# True if the screens look exactly as in the pictures the owner approved at commit $1. Another PR may have
+# changed the interface in the base branch, and then these are not the screens they looked at (the owner, 2026-12-22).
 same_pictures() {
   local dir found old new
   dir=$(new_dir) || return 1
@@ -220,7 +222,7 @@ same_pictures() {
   [ "$old" = "$new" ]
 }
 
-# The PR can't merge and Sergey can't help with that: no card, the author agent takes it.
+# The PR can't merge and the owner can't help with that: no card, the author agent takes it.
 back_to_author() { # status-description text
   if [ "$(gh api "repos/$REPO/pulls/$PR" --jq '.head.sha')" != "$HEAD_SHA" ]; then
     echo "A newer commit is already there, its own review decides what happens next."; return 0
@@ -229,7 +231,7 @@ back_to_author() { # status-description text
   status failure "$1"
   printf '<!-- ai-review:not-ready -->\n🔧 **%s:** %s.\n\n%s%s' "$1" "$WHY" "$2" "$footer" | comment
 }
-KEEPS="Author agent: fix it and push. Sergey's approval stays valid if the PR's own added and removed lines are the same after merging \`$BASE_REF\` in and its screens look the same; any other change needs a new decision. If a check only needed another run, re-run it and then the failed job of this workflow."
+KEEPS="Author agent: fix it and push. The owner's approval stays valid if the PR's own added and removed lines are the same after merging \`$BASE_REF\` in and its screens look the same; any other change needs a new decision. If a check only needed another run, re-run it and then the failed job of this workflow."
 
 # Without its keys the reviewer stops. Seen on 2026-12-24: a product called it without naming them, and it went on:
 # approvals could not be checked, and merges made with the job's own token started no workflows on main.
@@ -242,14 +244,14 @@ for key in DECISION_SIGNING_KEY MERGE_TOKEN; do
   exit 1
 done
 
-# ---- Applying his approval ----
+# ---- Applying their approval ----
 # The run that has found a valid approval of HEAD_SHA applies it itself, here, and ends. It does not read back
 # what it has just written, and it does not leave the merge to another run: gym-tracker#144, 2026-12-26.
 apply_approval() {
-  status pending "Approved by Sergey, waiting for checks"
+  status pending "Approved by the owner, waiting for checks"
   if ! wait_for_ci 30; then back_to_author "Approved, but checks failed" "$KEEPS"; exit 1; fi
   # Success goes on before the merge: branch protection may require the ai-review status.
-  status success "Approved by Sergey"
+  status success "Approved by the owner"
   if ! merge; then back_to_author "Approved, merge failed" "$KEEPS"; exit 1; fi
   label_rm "needs-decision"; label_rm "status:changes-requested"
   exit 0
@@ -269,18 +271,18 @@ if [ "$mode" = approved ]; then
     sleep "${RETRY_S:-5}"
   done
   if [ "$desc" = "AI review in progress" ] || [ "$desc" = "$WAITING_CARD" ]; then
-    echo "::error::Sergey approved $HEAD_SHA, but its AI review did not finish: the status is still '$desc'. Not merging."
+    echo "::error::The owner approved $HEAD_SHA, but its AI review did not finish: the status is still '$desc'. Not merging."
     WHY="the AI review of this commit did not finish (its status is still \"$desc\")"
-    back_to_author "Approved, but the review did not finish" "Author agent: re-run the \`review\` job of the \`ai-review\` workflow for this commit. Sergey's approval stays valid: the review applies it when it comes to the same result."
+    back_to_author "Approved, but the review did not finish" "Author agent: re-run the \`review\` job of the \`ai-review\` workflow for this commit. The owner's approval stays valid: the review applies it when it comes to the same result."
     exit 1
   fi
   # A retry of an approval that already passed once for this commit (the merge or the checks
   # failed afterwards) is allowed, but only with a valid dashboard signature (checked below).
   retry=false
   case "$desc" in
-    "Approved by Sergey"|"Approved by Sergey, waiting for checks"|"Approved, merge failed"|"Approved, but checks failed") retry=true ;;
+    "Approved by the owner"|"Approved by the owner, waiting for checks"|"Approved, merge failed"|"Approved, but checks failed"|"Approved by Sergey"|"Approved by Sergey, waiting for checks") retry=true ;;
   esac
-  if [ "$desc" != "$NEEDS_SERGEY" ] && [ "$retry" != true ]; then
+  if [ "$desc" != "$NEEDS_OWNER" ] && [ "$desc" != "$NEEDS_OWNER_OLD" ] && [ "$retry" != true ]; then
     echo "::error::decision:approved was added, but the latest AI review of $HEAD_SHA is '$desc', not an escalation. Not merging."
     label_rm "decision:approved"; exit 1
   fi
@@ -294,7 +296,7 @@ if [ "$mode" = approved ]; then
 fi
 
 # ---- mode: review ----
-# Sergey, 2026-12-22: an interface change without its before/after pictures does not go forward.
+# The owner, 2026-12-22: an interface change without its before/after pictures does not go forward.
 if [ -n "${NO_PICTURES:-}" ]; then
   label_rm "needs-decision"; label_add "status:changes-requested"
   status failure "No before/after pictures, not reviewed"
@@ -332,9 +334,9 @@ findings=$(jq -r '.findings[]? | "- **\(.severity)** \(if .file then "`\(.file)\
 model_verdict="$verdict"
 
 # Deterministic rules beat the model.
-# An interface change goes in only after Sergey has looked at the pictures and approved it (Sergey, 2026-12-22).
+# An interface change goes in only after the owner has looked at the pictures and approved it (the owner, 2026-12-22).
 if [ "${SCREENS_CHANGED:-0}" != 0 ]; then FORCE_REASON="${FORCE_REASON:+$FORCE_REASON; }Screens that look different: $SCREENS_CHANGED"; fi
-# A question of the rules counts as answered only by a "yes" and nothing else for that rule. Otherwise it is his.
+# A question of the rules counts as answered only by a "yes" and nothing else for that rule. Otherwise it is theirs.
 open=$(jq -c --argjson result "$RESULT" '[.questions[] | .rule as $rule
   | [$result.answers[]? | select(.rule == $rule) | .answer] as $said | select(($said | length) == 0 or any($said[]; . != "yes"))]' <<<"$DECIDED")
 answers=$(jq -r --argjson result "$RESULT" '.questions[] | .rule as $rule | [$result.answers[]? | select(.rule == $rule)] as $said
@@ -352,7 +354,7 @@ if [ "$verdict" = changes ] && [ "${ROUNDS:-0}" -ge "${MAX_REVIEW_ROUNDS:-3}" ];
   MARK=null   # a dispute is no kind of change
   RESULT=$(jq '.decision = (.decision // {}) + {kind:"dispute", title:"The author and the reviewer did not agree after several review rounds", title_ru:"Агенты не сошлись после нескольких кругов ревью"}' <<<"$RESULT")
 fi
-# Last, so that neither a forced escalation nor the round limit puts a card without pictures before Sergey.
+# Last, so that neither a forced escalation nor the round limit puts a card without pictures before the owner.
 if [ "$(jq -r '.missing_pictures // false' <<<"$RESULT")" = true ]; then verdict=changes; label_rm "needs-decision"; fi
 echo "Verdict: $verdict"
 
@@ -366,8 +368,8 @@ case "$verdict" in
       # Success goes on before the merge: branch protection may require the ai-review status.
       status success "AI approved"
       if merge; then
-        # What the rules let through without Sergey is listed in his digest with its revert link.
-        if [ "$(jq -r .rules_changed <<<"$DECIDED")" = true ]; then label_add "rules:changed-without-sergey"
+        # What the rules let through without the owner is listed in their digest with its revert link.
+        if [ "$(jq -r .rules_changed <<<"$DECIDED")" = true ]; then label_add "rules:changed-without-owner"
         elif [ "$(jq -r .digest <<<"$DECIDED")" = true ]; then label_add "merged:by-the-rules"; fi
       else
         status error "AI approved, merge failed"
@@ -383,46 +385,46 @@ case "$verdict" in
       "$(( ${ROUNDS:-0} + 1 ))" "${MAX_REVIEW_ROUNDS:-3}" "$summary" "$findings" "$footer" | comment
     ;;
   escalate)
-    # Sergey's approval still counts if he approved a card of this very commit (this is a later review of
+    # The owner's approval still counts if they approved a card of this very commit (this is a later review of
     # it), or if only the base branch moved since. Not when the reviewer now asks for changes.
     ok=""; [ "$model_verdict" = changes ] || ok=$(approved_sha)
     if [ -n "$ok" ] && [ "$ok" != "$HEAD_SHA" ]; then
       if ! same_changes "$ok"; then
-        echo "The PR's own changes differ from what Sergey approved at $ok: a new decision."; ok=""
+        echo "The PR's own changes differ from what the owner approved at $ok: a new decision."; ok=""
       elif ! same_pictures "$ok"; then
-        echo "The screens look different from the pictures Sergey approved at $ok: a new decision."; ok=""
+        echo "The screens look different from the pictures the owner approved at $ok: a new decision."; ok=""
       else
-        printf '<!-- decision:approved sha=%s sig=%s -->\n✅ **Approval kept.** Sergey approved %s. Since then only `%s` moved: the lines this PR itself adds and removes are the same, and so are the pictures of its screens.\n\n**Code quality:** %s\n%s%s' \
+        printf '<!-- decision:approved sha=%s sig=%s -->\n✅ **Approval kept.** The owner approved %s. Since then only `%s` moved: the lines this PR itself adds and removes are the same, and so are the pictures of its screens.\n\n**Code quality:** %s\n%s%s' \
           "$HEAD_SHA" "$(sign "$HEAD_SHA")" "$ok" "$BASE_REF" "$summary" "${findings:+$'\n'$findings}" "$footer" | comment
       fi
     fi
     if [ -n "$ok" ]; then
-      echo "Sergey already approved this change; applying his approval."
+      echo "The owner already approved this change; applying their approval."
       apply_approval
     fi
-    # He decides from the card alone: without every field of his template there is no card (gym-tracker#157).
+    # They decide from the card alone: without every field of their template there is no card (gym-tracker#157).
     lacks=$(RESULT="$RESULT" bash "$(dirname "$0")/card.sh" fields)
     if [ -n "$lacks" ]; then
       label_rm "needs-decision"
-      WHY="the card for Sergey lacks: ${lacks// /, }"
+      WHY="the card for the owner lacks: ${lacks// /, }"
       back_to_author "No card yet" "The reviewer was asked twice. Author agent: give the problem, the solution, the benefits, the trade-offs and the alternatives in the description, then re-run this \`review\` job."
       exit 1
     fi
-    # A card is worth his time only if his approval can lead to a merge (Sergey, 2026-12-22).
+    # A card is worth their time only if their approval can lead to a merge (the owner, 2026-12-22).
     status pending "$WAITING_CARD"
     if conflicts || ! wait_for_ci 45; then
-      back_to_author "Not ready for a decision" "${FORCE_REASON:+_Automatic rule: ${FORCE_REASON}_$'\n\n'}**Code quality:** $summary${findings:+$'\n\n'$findings}"$'\n\n'"Author agent: fix it and push. Sergey gets the card once everything is green. If a check only needed another run, re-run it and then this \`review\` job."
+      back_to_author "Not ready for a decision" "${FORCE_REASON:+_Automatic rule: ${FORCE_REASON}_$'\n\n'}**Code quality:** $summary${findings:+$'\n\n'$findings}"$'\n\n'"Author agent: fix it and push. The owner gets the card once everything is green. If a check only needed another run, re-run it and then this \`review\` job."
       exit 1
     fi
     label_rm "status:changes-requested"; label_add "needs-decision"
-    status pending "$NEEDS_SERGEY"
+    status pending "$NEEDS_OWNER"
     d() { jq -r --arg k "$1" '.decision[$k] // empty' <<<"$RESULT"; }
     {
       # The commit this card is about: the dashboard shows and signs the card for no other (approved_sha).
       echo "<!-- ai-review:card sha=$HEAD_SHA -->"
-      # Hidden JSON for the dashboard: English fields plus *_ru copies that Sergey reads there.
+      # Hidden JSON for the dashboard: English fields plus *_ru copies that the owner reads there.
       echo "<!-- ai-review:decision $(jq -c --argjson mark "$MARK" '(.decision // {}) + {summary: .summary, summary_ru: .summary_ru, mark: $mark}' <<<"$RESULT" | base64 -w0) -->"
-      title=$(d title); echo "🧭 **Needs Sergey's decision: ${title:-change to CI, factory rules or spec}**"
+      title=$(d title); echo "🧭 **Needs the owner's decision: ${title:-change to CI, factory rules or spec}**"
       [ -n "${FORCE_REASON:-}" ] && echo "" && echo "_Automatic rule: ${FORCE_REASON}_"
       for pair in "Problem:problem" "Solution:solution" "Benefits:benefits" "Trade-offs:tradeoffs" "Alternatives:alternatives" "Before:before" "After:after" "Reviewer recommends:recommendation"; do
         v=$(d "${pair#*:}"); [ -z "$v" ] && continue
@@ -433,8 +435,8 @@ case "$verdict" in
       [ -n "$findings" ] && printf '\n%s\n' "$findings"
       printf '\nApprove: the dashboard button. Send back: a comment with the reason.%s' "$footer"
     } | comment
-    # He may have pressed Approve on an earlier card of this commit while the checks were running. The run
-    # his press started comes after this one and would merge too; this is quicker, and that run can be lost.
+    # They may have pressed Approve on an earlier card of this commit while the checks were running. The run
+    # their press started comes after this one and would merge too; this is quicker, and that run can be lost.
     if [ "$(approved_sha)" = "$HEAD_SHA" ]; then apply_approval; fi
     ;;
   *) status error "Unknown verdict: $verdict"; exit 1 ;;

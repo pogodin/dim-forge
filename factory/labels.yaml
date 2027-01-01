@@ -1,19 +1,19 @@
-# Labels used by the factory in every repo. Sync: factory/scripts/sync-labels.sh <owner/repo>
-- { name: "gate:spec",          color: "5319e7", description: "Gate 1: Sergey approves the spec" }
-- { name: "gate:architecture",  color: "1d76db", description: "Gate 2: Sergey approves the architecture" }
-- { name: "gate:acceptance",    color: "0e8a16", description: "Gate 3: Sergey accepts the build on his phones" }
-- { name: "gate:release",       color: "d93f0b", description: "Gate 4: Sergey approves the store release" }
+# Labels used by the factory in every repo. `was` is an earlier name: the label is renamed, and its issues keep it. Sync: factory/scripts/sync-labels.sh <owner/repo>
+- { name: "gate:spec",          color: "5319e7", description: "Gate 1: the owner approves the spec" }
+- { name: "gate:architecture",  color: "1d76db", description: "Gate 2: the owner approves the architecture" }
+- { name: "gate:acceptance",    color: "0e8a16", description: "Gate 3: the owner accepts the build on their phones" }
+- { name: "gate:release",       color: "d93f0b", description: "Gate 4: the owner approves the store release" }
 - { name: "status:sent-back",   color: "e99695", description: "Gate PR sent back with a reason" }
-- { name: "status:sergey-replied",color: "0e8a16", description: "Sergey answered on the dashboard; the agent must respond" }
-- { name: "status:needs-sergey",color: "fbca04", description: "Waiting on Sergey outside a gate" }
-- { name: "must-read",          color: "d93f0b", description: "With status:needs-sergey: Sergey must read it and answer the check questions (factory/attention.md)" }
+- { name: "status:owner-replied", color: "0e8a16", description: "The owner answered on the dashboard; the agent must respond", was: "status:sergey-replied" }
+- { name: "status:needs-owner", color: "fbca04", description: "Waiting on the owner outside a gate", was: "status:needs-sergey" }
+- { name: "must-read",          color: "d93f0b", description: "With status:needs-owner: must be read, check questions answered (factory/attention.md)" }
 - { name: "agent:spec",         color: "c5def5", description: "Made by the spec agent" }
 - { name: "agent:architect",    color: "c5def5", description: "Made by the architect agent" }
 - { name: "agent:builder",      color: "c5def5", description: "Made by a builder agent" }
 - { name: "agent:release",      color: "c5def5", description: "Made by the release agent" }
 - { name: "kaizen",             color: "bfdadc", description: "Factory improvement" }
-- { name: "needs-decision",     color: "fbca04", description: "AI reviewer escalated: Sergey decides (before/after on the PR and dashboard)" }
-- { name: "decision:approved",  color: "0e8a16", description: "Sergey approved the escalated change; the PR merges automatically" }
+- { name: "needs-decision",     color: "fbca04", description: "AI reviewer escalated: the owner decides (before/after on the PR and dashboard)" }
+- { name: "decision:approved",  color: "0e8a16", description: "The owner approved the escalated change; the PR merges automatically" }
 - { name: "status:changes-requested", color: "e99695", description: "AI reviewer asked the author agent for changes" }
 - { name: "status:conflict",    color: "e99695", description: "Conflicts with main: the author agent merges main in (factory/conflicts.md)" }
 - { name: "problem",            color: "b60205", description: "Something went wrong or looks wrong: bug, spec gap or factory gap (factory/problems.md)" }
@@ -28,14 +28,14 @@
 - { name: "random-tests",       color: "e99695", description: "The nightly random tests found a failing seed (factory/testing.md)" }
 - { name: "mutation",           color: "d4c5f9", description: "Weekly share of small code changes that the tests notice (factory/testing.md)" }
 - { name: "idea",               color: "a2eeef", description: "Idea bank: one line what, one line why (factory/ideas.md)" }
-- { name: "digest",             color: "d4c5f9", description: "Daily digest for Sergey; the newest one is shown on the dashboard (factory/digest.md)" }
-- { name: "weekly",             color: "d4c5f9", description: "Weekly review for Sergey; the newest one is shown on the dashboard (factory/weekly.md)" }
+- { name: "digest",             color: "d4c5f9", description: "Daily digest for the owner; the newest one is shown on the dashboard (factory/digest.md)" }
+- { name: "weekly",             color: "d4c5f9", description: "Weekly review for the owner; the newest one is shown on the dashboard (factory/weekly.md)" }
 - { name: "direction",          color: "fbca04", description: "Weekly request to pick what the factory builds next (factory/weekly.md)" }
 - { name: "scout",              color: "a2eeef", description: "Product scout: request to pick what to improve in a product (factory/scout.md)" }
 - { name: "audit",              color: "5319e7", description: "Weekly drift audit: differences between spec and code (factory/audit.md)" }
 - { name: "drill",              color: "b60205", description: "Fire drill report: planted defects caught or missed by the reviewer (factory/drills.md)" }
-- { name: "lesson",             color: "c2e0c6", description: "Learned on one product, may help others; Sergey decides (factory/memory.md)" }
-- { name: "lesson:accepted",    color: "0e8a16", description: "Sergey accepted the lesson; an agent makes it a practice" }
+- { name: "lesson",             color: "c2e0c6", description: "Learned on one product, may help others; the owner decides (factory/memory.md)" }
+- { name: "lesson:accepted",    color: "0e8a16", description: "The owner accepted the lesson; an agent makes it a practice" }
 - { name: "lessons-request",    color: "fbca04", description: "Weekly request to choose which lessons become factory rules (factory/memory.md)" }
-- { name: "rules:changed-without-sergey", color: "c2e0c6", description: "Rules about what goes to Sergey changed without him; in his digest with a revert link" }
-- { name: "merged:by-the-rules", color: "c2e0c6", description: "The rules let it merge without Sergey but want him to know; in his digest" }
+- { name: "rules:changed-without-owner", color: "c2e0c6", description: "Rules about what goes to the owner changed without them; in their digest with a revert link", was: "rules:changed-without-sergey" }
+- { name: "merged:by-the-rules", color: "c2e0c6", description: "The rules let it merge without the owner but want them to know; in their digest" }

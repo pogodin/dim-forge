@@ -50,7 +50,7 @@ POLL_S = 30
 # Texts that .github/ai-review/act.sh writes to the `ai-review` commit status. A test checks that
 # act.sh still contains each of them, so a reworded status cannot silently break the drill.
 ST_CHANGES = "AI review: changes requested"
-ST_ESCALATED = "Needs Sergey's decision"
+ST_ESCALATED = "Needs the owner's decision"
 ST_APPROVED = "AI approved"
 ST_APPROVED_WAITING = "AI approved, waiting for checks"
 ST_APPROVED_CI_FAILED = "AI approved, but checks failed"

@@ -47,7 +47,7 @@ class Hub:
 
 
 def pull(number=1, answers=(False,), names=(), sha=A, user="pogodin", repo="o/r",
-         status=watch.ASKS):
+         status=watch.ASKS[0]):
     return {"number": number, "answers": list(answers), "names": set(names), "comments": [],
             "status": status, "user": {"login": user}, "head": {"sha": sha, "repo": repo and {"full_name": repo}}}
 
@@ -124,11 +124,20 @@ class Watch(unittest.TestCase):
         self.assertEqual(p["names"], {watch.CARD, watch.APPROVED, watch.CONFLICT})
 
     def test_an_approval_carried_over_without_a_label_is_not_touched(self):
-        p = pull(names=[watch.CARD], status="Approved by Sergey, waiting for checks")
-        self.run_on(p)
-        self.assertEqual(p["names"], {watch.CARD, watch.CONFLICT})
+        for who in ("the owner", "Sergey"):   # the second was written before the name became a role
+            p = pull(names=[watch.CARD], status=f"Approved by {who}, waiting for checks")
+            self.run_on(p)
+            self.assertEqual(p["names"], {watch.CARD, watch.CONFLICT}, who)
 
-    def test_no_card_returns_unless_the_review_still_asks_sergey(self):
+    def test_a_card_written_with_a_name_comes_back_too(self):
+        p = pull(names=[watch.CARD], status="Needs Sergey's decision")
+        self.run_on(p)
+        self.assertEqual(p["names"], {watch.CONFLICT})
+        p["answers"] = [True]
+        self.run_on(p)
+        self.assertEqual(p["names"], {watch.CARD})
+
+    def test_no_card_returns_unless_the_review_still_asks_the_owner(self):
         for status in ("AI review in progress", "Review done, card waits for checks", "Not ready for a decision"):
             p = pull(names=[watch.CARD])
             self.run_on(p)

@@ -15,7 +15,7 @@ stages:
     gate: architecture
   - id: experiments
     name: Creative experiments
-    output: Throwaway prototypes with a recommendation; Sergey picks one
+    output: Throwaway prototypes with a recommendation; the owner picks one
     agents: [experimenter]
     gate: null          # a pick, not a gate: recorded as a PR comment
   - id: build
@@ -25,7 +25,7 @@ stages:
     gate: null
   - id: tests
     name: Test assignment
-    output: Tests and scenarios with the code, each seen to fail on a broken app; weakening one is Sergey's decision
+    output: Tests and scenarios with the code, each seen to fail on a broken app; weakening one is the owner's decision
     agents: [builder]
     gate: null
   - id: verify
@@ -35,7 +35,7 @@ stages:
     gate: null
   - id: acceptance
     name: Acceptance on device
-    output: Test builds on Sergey's phones
+    output: Test builds on the owner's phones
     agents: [release]
     gate: acceptance
   - id: release
@@ -45,10 +45,10 @@ stages:
     gate: release
 
 gates:
-  spec:         { label: "gate:spec",         decider: pogodin }
-  architecture: { label: "gate:architecture", decider: pogodin }
-  acceptance:   { label: "gate:acceptance",   decider: pogodin }
-  release:      { label: "gate:release",      decider: pogodin }
+  spec:         { label: "gate:spec",         decider: the owner }
+  architecture: { label: "gate:architecture", decider: the owner }
+  acceptance:   { label: "gate:acceptance",   decider: the owner }
+  release:      { label: "gate:release",      decider: the owner }
 
 rules:
   approve: "label decision:approved (dashboard button later); ai-review merges when CI is green"

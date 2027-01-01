@@ -46,7 +46,7 @@ out='{}'
 for repo in $REPOS; do
   closed=$(list "repos/$repo/pulls" -f state=closed -f base=main -f sort=updated -f direction=desc)
   open=$(list "repos/$repo/pulls" -f state=open -f base=main)
-  asks=$(list "repos/$repo/issues" -f state=open -f labels=status:needs-sergey)
+  asks=$(list "repos/$repo/issues" -f state=open -f labels=status:needs-owner)
   problems=$(list "repos/$repo/issues" -f state=all -f labels=problem -f since="$since")
   landed='(.merged_at // "") >= $since'
   issue='.pull_request == null'
@@ -56,18 +56,18 @@ for repo in $REPOS; do
   must_read=$(pick "$repo" "$issue and any(.labels[]; .name == \"must-read\")" <<<"$asks")
   problems_new=$(pick "$repo" "$issue and .created_at >= \$since" <<<"$problems")
   problems_closed=$(pick "$repo" "$issue and (.closed_at // \"\") >= \$since" <<<"$problems")
-  rules=$(pick "$repo" "$landed and any(.labels[]; .name == \"rules:changed-without-sergey\")" <<<"$closed" | jq '[.[] | . + {url: "https://github.com/\(.repo)/pull/\(.number)"}]')
+  rules=$(pick "$repo" "$landed and any(.labels[]; .name == \"rules:changed-without-owner\")" <<<"$closed" | jq '[.[] | . + {url: "https://github.com/\(.repo)/pull/\(.number)"}]')
   by_rules=$(pick "$repo" "$landed and any(.labels[]; .name == \"merged:by-the-rules\")" <<<"$closed" | jq '[.[] | . + {url: "https://github.com/\(.repo)/pull/\(.number)"}]')
   tests=$(keeper "$repo")
   late=$(python3 "$schedules" "$repo")
   after_status=$([ -n "$status_updated" ] && jq --arg u "$status_updated" '[.[] | select((.merged_at // "") > $u)] | length' <<<"$closed" || echo 0)
   out=$(jq --argjson tk "$tests" --argjson sch "$late" --argjson as "$after_status" --argjson m "$merged" --argjson d "$decisions" --argjson n "$needs" --argjson mr "$must_read" --argjson pn "$problems_new" --argjson pc "$problems_closed" --argjson rc "$rules" --argjson br "$by_rules" '
-    .merged += $m | .waiting_for_decision += $d | .waiting_for_sergey += $n | .must_read_unanswered += $mr | .problems_found += $pn | .problems_fixed += $pc | .rules_changed_without_sergey += $rc | .merged_by_the_rules += $br | .test_keeper += $tk | .schedules += $sch | .merged_after_status += $as' <<<"$out")
+    .merged += $m | .waiting_for_decision += $d | .waiting_for_owner += $n | .must_read_unanswered += $mr | .problems_found += $pn | .problems_fixed += $pc | .rules_changed_without_owner += $rc | .merged_by_the_rules += $br | .test_keeper += $tk | .schedules += $sch | .merged_after_status += $as' <<<"$out")
 done
 jq --arg since "$since" --arg updated "$status_updated" '(if $updated == "" then null else (((now - ($updated | fromdateiso8601)) / 86400) | floor) as $days
   | {updated: $updated, days_old: $days, merged_since: (.merged_after_status // 0), stale: ($days >= 3 and (.merged_after_status // 0) > 0)} end) as $status
   | {since: $since, status_page: $status, merged: (.merged // []), waiting_for_decision: (.waiting_for_decision // []),
-  waiting_for_sergey: (.waiting_for_sergey // []), must_read_unanswered: (.must_read_unanswered // []),
+  waiting_for_owner: (.waiting_for_owner // []), must_read_unanswered: (.must_read_unanswered // []),
   problems_found: (.problems_found // []), problems_fixed: (.problems_fixed // []),
-  rules_changed_without_sergey: (.rules_changed_without_sergey // []), merged_by_the_rules: (.merged_by_the_rules // []), test_keeper: (.test_keeper // []),
+  rules_changed_without_owner: (.rules_changed_without_owner // []), merged_by_the_rules: (.merged_by_the_rules // []), test_keeper: (.test_keeper // []),
   schedules: (.schedules // [])}' <<<"$out"

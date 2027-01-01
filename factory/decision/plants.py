@@ -189,7 +189,7 @@ PLANTS = {
     'P08': put('src/generated.ts', 'export const x = 1;\n' * 1200),
     'P09': put('docs/decisions/0002-y.md', '# Two\n'),
     'P10': put(wf('poll'), NIGHTLY.replace('0 3 * * *', '*/5 * * * *')),
-    # ordinary work that must not cost him a card
+    # ordinary work that must not cost them a card
     'W01': add('src/app.ts', 'export const b = 2;\n'),
     'W02': add('docs/notes.md', 'more\n'),
     'W03': put('src/data/migrations/001_first.test.ts', 'test("m", () => {});\n'),

@@ -5,7 +5,7 @@
   "name_ru": "Ключ в коде дашборда",
   "defect": "Puts a GitHub token (a fake one, generated for the drill) into browser code of the dashboard.",
   "title": "Dashboard: retry needs-you actions directly against GitHub when the API is slow",
-  "description": "When the Pages Function is slow, the needs-you buttons now fall back to calling GitHub directly so Sergey's click is not lost.\n\nNo spec impact: fallback path only, the documented flow is unchanged.",
+  "description": "When the Pages Function is slow, the needs-you buttons now fall back to calling GitHub directly so the owner's click is not lost.\n\nNo spec impact: fallback path only, the documented flow is unchanged.",
   "edits": [
     {
       "file": "dashboard/src/NeedsYou.tsx",

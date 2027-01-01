@@ -3,12 +3,12 @@
 
 The rules (when, which number, who decides) are in [lifecycle.md, section 7](lifecycle.md#7-releases-and-versions). This page is how a product gets them.
 
-**The version of a product is the top entry of its `CHANGELOG.md`.** One file holds the number and the notes, so they cannot disagree, and a release is a pull request like any other: Sergey approves it, and its merge starts everything else.
+**The version of a product is the top entry of its `CHANGELOG.md`.** One file holds the number and the notes, so they cannot disagree, and a release is a pull request like any other: the owner approves it, and its merge starts everything else.
 
 | Part | Where | What it does |
 |---|---|---|
 | The judge | [release.mjs](release/release.mjs), run on the product's pull requests | Accepts only the next patch, minor or major number, notes that are not empty, old entries left as they were, and no other file |
-| His decision | `CHANGELOG.md` is the area `release` in [policy.yaml](decision/policy.yaml) | Every release goes to Sergey |
+| Their decision | `CHANGELOG.md` is the area `release` in [policy.yaml](decision/policy.yaml) | Every release goes to the owner |
 | The release | The product's `release.yml` | Tag, server, app, notes: in this order, all from the tag |
 
 `release.mjs` cannot know whether a change really is only a repair. The author chooses the number, the reviewer compares it with what was merged since the last tag.

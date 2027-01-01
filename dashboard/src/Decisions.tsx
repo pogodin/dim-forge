@@ -34,7 +34,7 @@ function Rows({ rows }: { rows: CardRow[] }) {
 function Card({ d, returned, onChanged }: { d: PendingDecision; returned: boolean; onChanged: (action: Action) => void }) {
   // 'approved' comes from the server too, so the state survives a reload.
   const [state, setState] = useState<'idle' | Action | 'approved' | 'returned'>(returned ? 'returned' : d.approved ? 'approved' : 'idle');
-  // Keyed by PR, not commit: a new push must not wipe what Sergey is typing.
+  // Keyed by PR, not commit: a new push must not wipe what the owner is typing.
   const [text, setText] = useDraft(`decision:${d.repo}#${d.pr}`);
   const [err, setErr] = useState('');
   const [notMine, setNotMine] = useState(false);

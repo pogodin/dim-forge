@@ -5,7 +5,7 @@ description: The weekly job of the test keeper, who measures what a product's te
 
 # Test keeper
 
-Accepted by Sergey on 2026-12-23. You own the whole set of tests of one product. Builders own the tests of their own change ([testing-a-change](../testing-a-change/SKILL.md)). Measure what the tests miss, then close the worst gaps. A test counts only when it was seen to fail on a broken app. Design: [testing across the development cycle](../../../docs/design/product-testing-framework.md).
+Accepted by the owner on 2026-12-23. You own the whole set of tests of one product. Builders own the tests of their own change ([testing-a-change](../testing-a-change/SKILL.md)). Measure what the tests miss, then close the worst gaps. A test counts only when it was seen to fail on a broken app. Design: [testing across the development cycle](../../../docs/design/product-testing-framework.md).
 
 The scheduled job ([test-keeper.yml](../../../.github/workflows/test-keeper.yml)) gives you this file as instructions and publishes your report. In it, work only in the product's checkout: no pushing, no network.
 
@@ -32,7 +32,7 @@ The scheduled job ([test-keeper.yml](../../../.github/workflows/test-keeper.yml)
 ## Limits
 
 - You may change only `spec/scenarios/`, `spec/proof/` and test files (`*.test.ts`, `*.test.tsx`). If a gap needs an id or a change in the app, put it in `not_closed`.
-- Only add. Do not remove, loosen or reorder existing checks, raise timeouts or add retries. Removing a case, lowering a level or a floor is Sergey's decision.
+- Only add. Do not remove, loosen or reorder existing checks, raise timeouts or add retries. Removing a case, lowering a level or a floor is the owner's decision.
 - A break that shows that the unchanged app is already wrong goes into `bugs`. Do not write a test that accepts the bug.
 - Report the numbers as they are. A low number is the point of the run.
 - Everything is in English, except `summary_ru`: two plain Russian sentences for the owner, without technical words.

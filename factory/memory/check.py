@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compares products with the practices Sergey accepted (factory/memory.md).
+"""Compares products with the practices the owner accepted (factory/memory.md).
 
     check.py --validate          practices.yaml and the product files are consistent
     check.py PRODUCT DIR         compare the product checked out in DIR; prints the result as JSON
@@ -129,7 +129,7 @@ def validate(registry, products):
             errors.append(f"{p['id']} is used twice")
         seen[p["id"]] = p
         if not p.get("decided"):
-            errors.append(f"{p['id']}: no record of Sergey's decision")
+            errors.append(f"{p['id']}: no record of the owner's decision")
         if p["check"] != "declared" and p["check"] not in CHECKS:
             errors.append(f"{p['id']}: unknown check {p['check']}")
         if p.get("needs") and p["needs"] not in registry["capabilities"]:

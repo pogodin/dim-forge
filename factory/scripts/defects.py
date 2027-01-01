@@ -16,7 +16,8 @@ from collections import Counter
 
 FIXES = re.compile(r"^[ \t]*Fixes problem ([\w.-]+/[\w.-]+)?#(\d+)\b", re.I | re.M)
 WAIVER = re.compile(r"^[ \t]*Not a defect:[ \t]*(\S.{9,})$", re.I | re.M)
-FINDERS = ("sergey", "user", "agent", "test", "nightly", "keeper", "audit", "reviewer", "drill")
+FINDERS = ("owner", "user", "agent", "test", "nightly", "keeper", "audit", "reviewer", "drill")
+OLD_FINDERS = {"sergey": "owner"}   # written in issues before the name became a role
 LEVELS = ("unit", "integration", "flow", "device", "release", "workflow", "review", "spec")
 # field -> the words its value may start with (None: any text)
 FIELDS = {"Introduced in": None, "Found by": FINDERS, "Lived": None, "Should have been caught by": LEVELS}
@@ -33,7 +34,8 @@ def field(body, name):
 
 def first_word(value):
     m = re.match(r"[a-z]+", (value or "").lower())
-    return m.group(0) if m else ""
+    word = m.group(0) if m else ""
+    return OLD_FINDERS.get(word, word)
 
 
 def faults(issue):

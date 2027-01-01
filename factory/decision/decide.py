@@ -3,7 +3,7 @@
 
 A pure function over data: no git, no network, no AI. The constitution is applied before any rule, so no rule can
 lower it. Among everything that matches, the strictest outcome wins, so the order of rules means nothing and one
-more fact can never lower a result. A fact that nothing matches goes to Sergey.
+more fact can never lower a result. A fact that nothing matches goes to the owner.
 
 Usage: decide.py --git-dir DIR --base REV --head REV --product NAME [--labels a,b] [--screens-changed N] [--marks FILE]
 Prints one JSON object for the reviewer's workflow and act.sh (see `for_review`). On any error it says `owner`.
@@ -98,7 +98,7 @@ def files(rows, limit=20):
 
 
 def mark(rows):
-    """What Sergey would say with "not mine" about these reasons. The dashboard signs exactly these facts.
+    """What the owner would say with "not mine" about these reasons. The dashboard signs exactly these facts.
     When the constitution is among the reasons, the mark is only kept as an example, so it covers nothing of the table."""
     law = [r for r in rows if r['rule'].startswith('C')]
     rows = law or rows
@@ -108,8 +108,8 @@ def mark(rows):
 
 
 def for_review(decision, reviewer_mark=None):
-    """What the workflow needs: why the change must go to Sergey (empty: nothing forces it), the questions the reviewer
-    must answer, and whether a merge without him belongs in his digest. `reviewer_mark` is for a card that the reviewer
+    """What the workflow needs: why the change must go to the owner (empty: nothing forces it), the questions the reviewer
+    must answer, and whether a merge without them belongs in their digest. `reviewer_mark` is for a card that the reviewer
     raises on its own judgement."""
     owner = decision['reasons'] if decision['outcome'] == 'owner' else []
     asked = {}

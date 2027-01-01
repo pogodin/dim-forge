@@ -96,7 +96,7 @@ class Properties(unittest.TestCase):
                 plain = level([F.fact(kind, path)], product)
                 self.assertTrue(all(level([F.fact(kind, path, '', *flags)], product) >= plain for flags in FLAGS), (kind, path))
 
-    def test_a_fact_without_a_rule_goes_to_sergey(self):
+    def test_a_fact_without_a_rule_goes_to_the_owner(self):
         empty = {**POLICY, 'rules': []}
         self.assertEqual(level([F.fact('file.changed', 'src/a.ts')], 'gym-tracker', empty), 3)
 
@@ -141,7 +141,7 @@ class ForReview(unittest.TestCase):
         out = self.given(F.fact('tests.deleted', 'a\nforce_reason=.test.ts'), F.fact('unreadable', 'b\nquestions=none'))
         self.assertNotIn('\n', D.questions_text(out['questions']) + out['force_reason'])
 
-    def test_an_unknown_product_or_an_error_goes_to_sergey(self):
+    def test_an_unknown_product_or_an_error_goes_to_the_owner(self):
         for args in (['--product', 'new-app', '--base', 'HEAD', '--head', 'HEAD'], ['--product', 'dim-forge', '--base', 'HEAD', '--head', 'nope']):
             run = subprocess.run([sys.executable, str(D.POLICY.with_name('decide.py')), '--git-dir', str(F.ROOT), *args], capture_output=True, text=True)
             out = json.loads(run.stdout)
@@ -177,25 +177,25 @@ class Marks(unittest.TestCase):
 
 class RuleChange(unittest.TestCase):
     def verdict(self, new, old=POLICY, cases=CASES):
-        return R.allowed(old, new, cases)['without_sergey']
+        return R.allowed(old, new, cases)['without_owner']
 
     def test_the_same_or_stricter_needs_no_card(self):
         self.assertTrue(self.verdict(POLICY))
         self.assertTrue(self.verdict(changed(lambda p: rule(p, 'R46').update(outcome='owner'))))
         self.assertTrue(self.verdict(changed(lambda p: area(p, 'dim-forge', 'engine')['paths'].append('factory/new.md'))))
 
-    def test_looser_without_his_mark_waits_for_him(self):
+    def test_looser_without_their_mark_waits_for_them(self):
         for rid, outcome in (('R21', 'ai-clear'), ('R46', 'report'), ('R60', 'silent')):
             self.assertFalse(self.verdict(changed(lambda p: rule(p, rid).update(outcome=outcome)), cases=[]), rid)
 
-    def test_a_refinement_he_asked_for_needs_no_card(self):
-        """The moved schedule of dim-forge#120: before, no rule for it, so it went to him. After: a line in the digest."""
+    def test_a_refinement_they_asked_for_needs_no_card(self):
+        """The moved schedule of dim-forge#120: before, no rule for it, so it went to them. After: a line in the digest."""
         before = changed(lambda p: p['rules'].remove(rule(p, 'R60')))
         after = changed(lambda p: rule(p, 'R60').update(product='dim-forge'))
         self.assertTrue(self.verdict(after, old=before))
         self.assertFalse(self.verdict(after, old=before, cases=[]))
-        self.assertFalse(self.verdict(POLICY, old=before), 'his mark was about dim-forge, not about every product')
-        self.assertFalse(self.verdict(changed(lambda p: rule(p, 'R60').update(product='dim-forge', outcome='silent')), old=before), 'a mark still leaves him a line in the digest')
+        self.assertFalse(self.verdict(POLICY, old=before), 'their mark was about dim-forge, not about every product')
+        self.assertFalse(self.verdict(changed(lambda p: rule(p, 'R60').update(product='dim-forge', outcome='silent')), old=before), 'a mark still leaves them a line in the digest')
 
     def test_the_constitution_is_always_his(self):
         self.assertFalse(self.verdict(changed(lambda p: p['constitution']['always_owner'].pop())))
@@ -270,7 +270,7 @@ class RuleChange(unittest.TestCase):
                 self.assertIn(move, foreseen, (path, rows))
         self.assertGreater(seen, 500)
 
-    def test_the_words_on_his_card_cannot_be_changed_for_him(self):
+    def test_the_words_on_their_card_cannot_be_changed_for_them(self):
         self.assertFalse(self.verdict(changed(lambda p: rule(p, 'R24').update(ru='мелкая правка'))))
         self.assertFalse(self.verdict(changed(lambda p: rule(p, 'R45').update(ru='мелкая правка', outcome='owner'))))
         self.assertFalse(self.verdict(changed(lambda p: p['rules'].append(dict(id='X', fact='tests.deleted', outcome='ai-clear', ask='And this?', ru='мелкая правка')))))
@@ -281,7 +281,7 @@ class RuleChange(unittest.TestCase):
     def test_moving_an_ordinary_protected_file_is_seen_as_looser(self):
         self.assertFalse(self.verdict(changed(lambda p: area(p, 'gym-tracker', 'platform-config')['paths'].remove('**/wrangler.toml'))))
 
-    def test_a_mark_never_covers_more_than_he_saw(self):
+    def test_a_mark_never_covers_more_than_they_saw(self):
         case = dict(case='o/gym-tracker#1', mark='not-needed', facts=[dict(kind='workflow.step-changed', area='github-other', check=True, secrets=False)])
         self.assertTrue(R.covered([case], 'gym-tracker', 'github-other', 'workflow.step-changed', True, False))
         self.assertTrue(R.covered([case], 'gym-tracker', 'github-other', 'workflow.step-changed', False, False))
@@ -303,11 +303,11 @@ class RuleChange(unittest.TestCase):
         self.assertNotIn('unreadable', found)
         return found & {'policy.looser', 'policy.not-looser', 'policy.mark-added'}
 
-    def test_a_looser_rule_with_his_signed_answer_needs_no_card(self):
-        """Both in one pull request: the line he signed, and the rule it allows."""
+    def test_a_looser_rule_with_their_signed_answer_needs_no_card(self):
+        """Both in one pull request: the line they signed, and the rule it allows."""
         words = rule(POLICY, 'R15')
 
-        def loosen(p):   # only what he marked: a new workflow with a secret that is no check, in gym-tracker
+        def loosen(p):   # only what they marked: a new workflow with a secret that is no check, in gym-tracker
             p['rules'].remove(rule(p, 'R15'))
             p['rules'] += [{**words, 'check': True}, {**words, 'id': 'R15a', 'product': 'dim-forge'},
                            dict(id='R15b', product='gym-tracker', fact='workflow.added-powered', area='github-other', outcome='report')]

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fetches the before/after pictures of this pull request for the reviewer, so that it describes what
-# Sergey will see and not what the diff suggests. Called by ai-review.yml, runs from main.
-# Sergey, 2026-12-22: an interface change without both pictures does not go forward. So this ends one of three ways:
+# the owner will see and not what the diff suggests. Called by ai-review.yml, runs from main.
+# The owner, 2026-12-22: an interface change without both pictures does not go forward. So this ends one of three ways:
 #   - the pictures are in <dir>;
 #   - no pictures are needed: the ui-shots check passed and says nothing here can change a screen;
 #   - `blocked=<reason>` in $GITHUB_OUTPUT: there is no review and no decision card (act.sh says so on the PR).
@@ -47,7 +47,7 @@ while read -r name; do
   [ -z "$name" ] && continue
   [[ "$name" =~ ^[a-z0-9-]+$ ]] && [ -s "$dir/$name-pair.png" ] || blocked "a changed screen has no before/after picture"
 done <<<"$names"
-# A person confirms every interface change: act.sh sends the pull request to Sergey when this is not 0.
+# The owner confirms every interface change: act.sh sends the pull request to the owner when this is not 0.
 echo "changed=$(grep -c . <<<"$names")" >> "${GITHUB_OUTPUT:-/dev/stdout}"
 # The screens that need words: a dark one only when its light twin did not change.
 need=""

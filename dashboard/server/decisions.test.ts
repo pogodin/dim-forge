@@ -61,17 +61,17 @@ describe('"not mine"', () => {
   it('says that a point of the constitution stays', async () => {
     expect((await press(cardFor(A, { mark: { ...mark, law: true } })))[0]).toContain('no rule can be loosened');
   });
-  it('is recorded once, only when he ticked it, and only for a card that has it', async () => {
+  it('is recorded once, only when they ticked it, and only for a card that has it', async () => {
     const card = cardFor(A, { mark });
     expect(await press(card, { notMine: false })).toHaveLength(1);
     expect(await press(cardFor(A, { mark: null }))).toHaveLength(1);
     const [marked] = await press(card);
     expect(await press(card, {}, [{ body: marked, created_at: '' }])).toHaveLength(1);
   });
-  it('cannot be kept out by a look-alike comment without his signature', async () => {
+  it('cannot be kept out by a look-alike comment without their signature', async () => {
     expect(await press(cardFor(A, { mark }), {}, [{ body: `<!-- decision:not-needed sha=${A} sig=x -->`, created_at: '' }])).toHaveLength(2);
   });
-  it('is refused, with the approval, when the card was written again after he read it', async () => {
+  it('is refused, with the approval, when the card was written again after they read it', async () => {
     await expect(press(cardFor(A, { mark }), { card: 'T0' })).rejects.toThrow('written again');
   });
   it('is not recorded for a card of another commit', async () => {
@@ -216,7 +216,7 @@ describe('decide', () => {
     await decide(env, { repo: 'pogodin/gym-tracker', pr: 5, sha: 's1', action: 'approve', reason: 'keep the old color' }, f);
     const body = (calls[2].body as { body: string }).body;
     expect(body).toContain('<!-- decision:approved sha=s1 ');
-    expect(body).toContain("Sergey's note");
+    expect(body).toContain("The owner's note");
     expect(body).toContain('keep the old color');
   });
   it('refuses repos outside the list and send-back without a reason', async () => {

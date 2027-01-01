@@ -40,7 +40,7 @@ for repo in $REPOS; do
     unread=$(jq -n --arg repo "$repo" '[$repo]')
   fi
   problems=$(list "repos/$repo/issues" -f state=all -f labels=problem)
-  needs=$(list "repos/$repo/issues" -f state=open -f labels=status:needs-sergey | pick "$repo" "$issue")
+  needs=$(list "repos/$repo/issues" -f state=open -f labels=status:needs-owner | pick "$repo" "$issue")
   ideas=$(list "repos/$repo/issues" -f state=open -f labels=idea | pick "$repo" "$issue")
   kaizen=$(list "repos/$repo/issues" -f state=open -f labels=kaizen | pick "$repo" "$issue")
   merged=$(pick "$repo" '(.merged_at // "") >= $since' <<<"$closed")
@@ -53,7 +53,7 @@ for repo in $REPOS; do
   popen=$(pick "$repo" "$issue and .state == \"open\"" <<<"$problems")
   out=$(jq --argjson by "$by" --argjson score "$score" --argjson unread "$unread" --slurpfile merged <(echo "$merged") --argjson waiting "$waiting" --argjson needs "$needs" \
     --argjson pnew "$pnew" --argjson pclosed "$pclosed" --argjson popen "$popen" --argjson ideas "$ideas" --argjson kaizen "$kaizen" '
-    .by += [$by] | .score += $score | .merged += $merged[0] | .waiting_for_decision += $waiting | .waiting_for_sergey += $needs
+    .by += [$by] | .score += $score | .merged += $merged[0] | .waiting_for_decision += $waiting | .waiting_for_owner += $needs
     | .problems_found += $pnew | .problems_fixed += $pclosed | .problems_open += $popen
     | .ideas += $ideas | .kaizen_open += $kaizen | .pull_requests_not_read += $unread' <<<"$out")
 done
@@ -70,7 +70,7 @@ jq --arg since "$since" --argjson days "$days" '
        merged_by_repo: ($m | group_by(.repo) | map({key: .[0].repo, value: length}) | from_entries),
        median_hours_open_to_merge: ($m | map(hours) | median | if . then (. * 10 | round / 10) else null end),
        waiting_for_decision: (.waiting_for_decision // [] | length),
-       waiting_for_sergey: (.waiting_for_sergey // [] | length),
+       waiting_for_owner: (.waiting_for_owner // [] | length),
        problems_found: (.problems_found // [] | length),
        problems_fixed: (.problems_fixed // [] | length),
        problems_open: (.problems_open // [] | length),
@@ -86,4 +86,4 @@ jq --arg since "$since" --argjson days "$days" '
      ideas: (.ideas // [] | map({repo, number, title, summary})),
      kaizen_open: (.kaizen_open // [] | map({repo, number, title})),
      waiting_for_decision: (.waiting_for_decision // [] | map({repo, number, title})),
-     waiting_for_sergey: (.waiting_for_sergey // [] | map({repo, number, title}))}' <<<"$out"
+     waiting_for_owner: (.waiting_for_owner // [] | map({repo, number, title}))}' <<<"$out"

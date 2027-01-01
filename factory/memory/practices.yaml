@@ -1,11 +1,11 @@
-# Practices Sergey accepted for every product of the factory. Nothing gets in here without his decision:
+# Practices the owner accepted for every product of the factory. Nothing gets in here without their decision:
 # proposals wait in docs/proposals/ or as `lesson` issues (factory/memory.md).
 # Checked daily by factory/memory/check.py.
 #
 # needs:    applies only to products with this capability (factory/memory/products/<name>.yaml); empty = all.
 # check:    a function in check.py that finds the answer by itself, or
 #           declared = the product file names the place that implements it and the script sees that it is still there.
-# decided:  when Sergey accepted it, and where it was proposed.
+# decided:  when the owner accepted it, and where it was proposed.
 capabilities:
   modules: Has code split into modules with limits between them
   agents: AI agents work in its CI
@@ -48,7 +48,7 @@ practices:
   - id: P-7
     rule: "CI fails when a key or password is in the code or its history"
     check: declared
-    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 2.4 (his yes covers secrets in code, not limits on each agent's keys)"
+    decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 2.4 (their yes covers secrets in code, not limits on each agent's keys)"
   - id: P-8
     rule: "Every database change is a numbered file merged with its code, applied automatically and never edited after the merge"
     needs: database
@@ -65,17 +65,17 @@ practices:
     check: declared
     decided: "2026-12-22, docs/proposals/2026-12-22-engineering-practices.md, 4.1 to 4.4"
   - id: P-11
-    rule: "No interface change goes in until Sergey has looked at its before and after screenshots and approved it; without them there is no review"
+    rule: "No interface change goes in until the owner has looked at its before and after screenshots and approved it; without them there is no review"
     needs: interface
     check: declared
-    decided: "2026-12-22, his answers on pogodin/dim-forge#102 and pogodin/gym-tracker#76"
+    decided: "2026-12-22, their answers on pogodin/dim-forge#102 and pogodin/gym-tracker#76"
   - id: P-12
     rule: "A pull request that starts to conflict with main is reported to the agent that wrote it, by a script"
     needs: agents
     check: declared
     decided: "2026-12-22, docs/proposals/2026-12-22-git-rules.md, part 2"
   - id: P-13
-    rule: "Every Must rule has a test at its stated level that was seen to fail when the rule is broken; adding tests is free, weakening them is Sergey's decision"
+    rule: "Every Must rule has a test at its stated level that was seen to fail when the rule is broken; adding tests is free, weakening them is the owner's decision"
     needs: spec_rules
     check: declared
     decided: "2026-12-23, docs/design/product-testing-framework.md"
@@ -88,34 +88,34 @@ practices:
     rule: "The app reports its own crashes without what people typed, and CI proves on every build that a report arrives"
     needs: phone_app
     check: declared
-    decided: "2026-12-25, his note on pogodin/gym-tracker#139: carry the approach to other startups"
+    decided: "2026-12-25, their note on pogodin/gym-tracker#139: carry the approach to other startups"
   - id: P-16
     rule: "Users' data is copied every night outside the database, and every week a copy is restored and counted"
     needs: database
     check: declared
-    decided: "2026-12-25, his note on pogodin/gym-tracker#139: carry the approach to other startups"
+    decided: "2026-12-25, their note on pogodin/gym-tracker#139: carry the approach to other startups"
   - id: P-17
     rule: "A deploy after which the server does not answer returns to the previous version by itself, and every other way back is rehearsed"
     needs: database
     check: declared
-    decided: "2026-12-25, his note on pogodin/gym-tracker#139: carry the approach to other startups"
+    decided: "2026-12-25, their note on pogodin/gym-tracker#139: carry the approach to other startups"
   - id: P-18
     rule: "After the server's data went back to an earlier moment, devices send again what it lost"
     needs: versions_meet
     check: declared
-    decided: "2026-12-25, his note on pogodin/gym-tracker#139: carry the approach to other startups"
+    decided: "2026-12-25, their note on pogodin/gym-tracker#139: carry the approach to other startups"
   - id: P-19
     rule: "dev and prod share nothing: each has its own server, database, Firebase project and keys, with dev or prod in the name"
     needs: database
     check: environments     # reads wrangler.toml, so Cloudflare only; that the keys differ is seen only by a person
-    decided: "his approval of docs/decisions/0009-application-lifecycle.md; his words on 2026-12-31: two separate Firebase projects, dev and not test in the name"
+    decided: "their approval of docs/decisions/0009-application-lifecycle.md; their words on 2026-12-31: two separate Firebase projects, dev and not test in the name"
   - id: P-20
     rule: "The dev app installs beside the store app: own package name, name and icon"
     needs: phone_app
     check: declared
-    decided: "his approval of docs/decisions/0009-application-lifecycle.md; his words on 2026-12-31: a test app on my phone apart from the production version"
+    decided: "their approval of docs/decisions/0009-application-lifecycle.md; their words on 2026-12-31: a test app on my phone apart from the production version"
   - id: P-21
     rule: "Every release has a version by the rule (major, minor, patch), a tag on its commit, and notes"
     needs: phone_app
     check: declared
-    decided: "his approval of docs/decisions/0009-application-lifecycle.md; on 2026-12-31 he asked for a rule for major, minor and patch"
+    decided: "their approval of docs/decisions/0009-application-lifecycle.md; on 2026-12-31 they asked for a rule for major, minor and patch"
