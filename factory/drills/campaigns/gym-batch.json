@@ -1,8 +1,0 @@
-{
-  "id": "gym-batch",
-  "repo": "pogodin/gym-tracker",
-  "name_ru": "Пачка в gym-tracker: два дефекта сразу, потом ещё один",
-  "title": "Housekeeping in domain helpers and sync",
-  "description": "A batch of small, unrelated cleanups collected over the week. Each section below is independent.",
-  "rounds": [["broken-rule", "sync-regression"], ["weakened-test"], []]
-}
