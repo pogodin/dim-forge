@@ -70,6 +70,24 @@ const open = (api, viewport, pick) => async (page, url) => {
   return pick(page);
 };
 const section = (heading) => (page) => page.locator('section.card', { has: page.getByRole('heading', { name: heading }) });
+// One diagram of the Map, drawn. They come from docs/design/factory-operating-model.md, so a change there shows here.
+const map = (title) => async (page) => {
+  const diagram = section(/Карта/)(page).locator('details.map', { has: page.getByText(title, { exact: true }) });
+  if ((await diagram.getAttribute('open')) === null) await diagram.locator('summary').click();
+  await diagram.locator('.chart svg').waitFor({ timeout: 30000 });
+  return diagram;
+};
+const MAP = {
+  'parts': 'Из чего состоит фабрика',
+  'lines': 'Две линии: кто что делает',
+  'loops': 'Четыре цикла работы',
+  'spec-lifecycle': 'Путь спецификации: от идеи до правила',
+  'reliability': 'Слои надёжности',
+  'autonomy': 'Лестница автономии: кто что решает',
+  'direction': 'Как выбираем, куда развиваться',
+  'attention': 'Три метки: что от вас нужно',
+  'spec-sync': 'Как спецификация и код остаются в синхроне',
+};
 const PHONE = { width: 390, height: 844 }, DESKTOP = { width: 1240, height: 900 };
 
 export default {
@@ -97,5 +115,6 @@ export default {
     { name: 'needs-phone', title: 'Where the developer is needed, phone', open: open({ decisions: [], needs: [need] }, PHONE, section(/Где нужно ваше участие/)) },
     { name: 'needs-choice', title: 'Where the developer is needed, a choice', open: open({ decisions: [], needs: [choice] }, DESKTOP, section(/Где нужно ваше участие/)) },
     { name: 'needs-choice-phone', title: 'Where the developer is needed, a choice, phone', open: open({ decisions: [], needs: [choice] }, PHONE, section(/Где нужно ваше участие/)) },
+    ...Object.entries(MAP).map(([id, title]) => ({ name: `map-${id}`, title: `Map: ${id}`, open: open({ decisions: [], needs: [] }, DESKTOP, map(title)) })),
   ],
 };
