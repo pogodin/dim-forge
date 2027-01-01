@@ -63,7 +63,7 @@ function match({ id, text }) {
   return found[0] ?? null;
 }
 
-class Player {
+export class Player {
   constructor(context, url) { this.context = context; this.url = url; this.page = null; }
 
   async find(sel) {

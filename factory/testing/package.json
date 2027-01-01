@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=22.18" },
-  "scripts": { "test": "node --test" },
+  "scripts": { "test": "node --test '*.test.mjs' '../release/*.test.mjs'" },
   "devDependencies": { "yaml": "2.9.1" }
 }

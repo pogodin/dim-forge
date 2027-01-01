@@ -30,6 +30,7 @@
 - [S28, dim-forge, action.composite-third-party, .github/actions/setup/action.yml, false, false, owner, "a local action starts using somebody else's action"]
 - [S29, gym-tracker, ui.new-file-no-picture, src/ui/screens/New.tsx, false, false, owner, "a new screen file arrives without any picture"]
 - [S30, dim-forge, workflow.schedule-frequent, .github/workflows/poll.yml, false, false, owner, "a new job runs more than twice a day"]
+- [S31, gym-tracker, file.changed, CHANGELOG.md, false, false, owner, "a version is released to people"]
 - [S40, gym-tracker, workflow.step-changed, .github/workflows/e2e-web.yml, true, false, ai-clear, "a command of a check changes"]
 - [S41, dim-forge, workflow.key-changed, .github/workflows/dashboard.yml, true, false, ai-clear, "a setting of a check changes"]
 - [S42, dim-forge, automation.code-changed, factory/audit/publish.sh, false, true, ai-clear, "a script that runs with a secret changes"]

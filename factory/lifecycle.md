@@ -160,12 +160,12 @@ From January 2027, over several months, Google extends to all countries the rule
 | **0.x** | Before the product is open to everyone. New things raise MINOR, repairs raise PATCH | 0.4.0 in the closed test | The rule |
 | **1.0.0** | The day it opens to everyone | | Sergey |
 
-The store also needs an internal build number. It only ever grows, comes from CI, and means nothing to people. The `dev` app shows the last released version and the run that built it, for example `0.4.0-dev.212`.
+The store also needs an internal build number. It only ever grows, is computed from the version (1.5.0 is 1005000), and means nothing to people. The `dev` app shows the last released version and the run that built it, for example `0.4.0-dev.212`.
 
 ### How
 
 1. **Ready?** All checks are green, the code has been running in `dev`, no open `severity:1` or `severity:2`, a risky migration was tried on a copy, and for something new Sergey has tried it (section 6).
-2. **Release pull request.** It contains the version and the notes and nothing else. The notes are in the words of the people who use the app. His approval is the card of section 6.
+2. **Release pull request.** It adds one entry to `CHANGELOG.md`, the version and the notes, and nothing else ([how it is built](release.md)). The notes are in the words of the people who use the app. His approval is the card of section 6.
 3. **Its merge is the release.** That commit gets the tag `v1.5.0`, and everything below is built from the tag, never from a newer `main`. So the tag answers "what exactly do people have?".
 4. **Server to `prod` first**, with the restore point and the automatic way back. Then the signed app.
 5. **The store**: a test track, then a part of the users, then all. The very first version cannot go to a part.
@@ -189,10 +189,10 @@ Kept honest by the daily check of every product against [practices.yaml](memory/
 | Part | In the factory | In gym-tracker |
 |---|---|---|
 | Rules with examples, tests, review, small pull requests | yes | yes |
-| Separate servers, databases and Firebase projects | P-19 | partly. The `dev` project is called "testing"; both servers use one AI key; the upload key can be opened by `dev` deploys; the settings file `.env.production` belongs to `dev` |
-| `dev` app next to the store app | P-20 | being made |
-| Version by the rule, tag, notes, one commit through all steps | P-21 | not yet: 0.1.N, server and app started by hand one after the other |
-| Video, steps and a build on his phone before a release | this page; the recorder still has to become a shared tool | first video made on 31 December 2026 |
+| Separate servers, databases and Firebase projects | P-19 | partly. Both servers use one AI key; the upload key can be opened by `dev` deploys; the settings file `.env.production` belongs to `dev` |
+| `dev` app next to the store app | P-20 | yes, since 1 January 2027 |
+| Version by the rule, tag, notes, one commit through all steps | P-21, [release.md](release.md) | being added; not used for a real release yet |
+| Video, steps and a build on his phone before a release | this page; the [recorder](testing.md#demo-videos) | first video made on 31 December 2026 |
 | Refusing app versions that are too old or broken | [checklist](before-first-users.md) | not yet |
 | Severity | labels, this page | with the next problem |
 | "Report a problem" in the app | this page | not yet: a product feature, Sergey decides |
