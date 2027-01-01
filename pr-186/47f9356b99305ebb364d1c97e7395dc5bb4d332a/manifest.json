@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "pr": 186,
+  "sha": "47f9356b99305ebb364d1c97e7395dc5bb4d332a",
+  "unchanged": 22,
+  "screens": [
+    {
+      "name": "map-direction",
+      "title": "Map: direction",
+      "share": 0.07117,
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.0701,
+          "w": 1,
+          "h": 0.9299
+        }
+      ],
+      "before": {
+        "file": "map-direction-before.png",
+        "width": 1142,
+        "height": 611
+      },
+      "after": {
+        "file": "map-direction-after.png",
+        "width": 1142,
+        "height": 613
+      }
+    },
+    {
+      "name": "map-autonomy",
+      "title": "Map: autonomy",
+      "share": 0.05994,
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.024,
+          "w": 1,
+          "h": 0.976
+        },
+        {
+          "x": 0.3249,
+          "y": 0.1583,
+          "w": 0.0158,
+          "h": 0.0503
+        },
+        {
+          "x": 0.458,
+          "y": 0.1583,
+          "w": 0.0228,
+          "h": 0.0503
+        },
+        {
+          "x": 0.4299,
+          "y": 0.2657,
+          "w": 0.1068,
+          "h": 0.1667
+        }
+      ],
+      "before": {
+        "file": "map-autonomy-before.png",
+        "width": 1142,
+        "height": 1740
+      },
+      "after": {
+        "file": "map-autonomy-after.png",
+        "width": 1142,
+        "height": 1788
+      }
+    },
+    {
+      "name": "map-loops",
+      "title": "Map: loops",
+      "share": 0.04017,
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.8684,
+          "w": 1,
+          "h": 0.1316
+        }
+      ],
+      "before": {
+        "file": "map-loops-before.png",
+        "width": 1142,
+        "height": 956
+      },
+      "after": {
+        "file": "map-loops-after.png",
+        "width": 1142,
+        "height": 980
+      }
+    },
+    {
+      "name": "map-attention",
+      "title": "Map: attention",
+      "share": 0.01068,
+      "regions": [
+        {
+          "x": 0,
+          "y": 0.2815,
+          "w": 0.7259,
+          "h": 0.4594
+        }
+      ],
+      "before": {
+        "file": "map-attention-before.png",
+        "width": 1142,
+        "height": 579
+      },
+      "after": {
+        "file": "map-attention-after.png",
+        "width": 1142,
+        "height": 579
+      }
+    },
+    {
+      "name": "map-parts",
+      "title": "Map: parts",
+      "share": 0.00104,
+      "regions": [
+        {
+          "x": 0.0166,
+          "y": 0.6592,
+          "w": 0.0648,
+          "h": 0.1166
+        }
+      ],
+      "before": {
+        "file": "map-parts-before.png",
+        "width": 1142,
+        "height": 223
+      },
+      "after": {
+        "file": "map-parts-after.png",
+        "width": 1142,
+        "height": 223
+      }
+    },
+    {
+      "name": "map-spec-lifecycle",
+      "title": "Map: spec-lifecycle",
+      "share": 0.00028,
+      "regions": [
+        {
+          "x": 0.4299,
+          "y": 0.5662,
+          "w": 0.0998,
+          "h": 0.0167
+        }
+      ],
+      "before": {
+        "file": "map-spec-lifecycle-before.png",
+        "width": 1142,
+        "height": 2040
+      },
+      "after": {
+        "file": "map-spec-lifecycle-after.png",
+        "width": 1142,
+        "height": 2040
+      }
+    }
+  ]
+}
