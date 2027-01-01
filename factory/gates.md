@@ -4,7 +4,7 @@ A gate is a pull request with a `gate:*` label. The owner's decision is made on 
 
 | Gate | Label | What the PR contains | What the owner checks |
 |---|---|---|---|
-| Spec | `gate:spec` | Spec changes in `spec/`: features, rules, acceptance scenarios | Is this what I want built? |
+| Spec | `gate:spec` | Spec changes in `spec/`: features, rules, acceptance scenarios | Is this what I want to have built? |
 | Architecture | `gate:architecture` | Architecture note, decision records, risks | Is the approach sound and affordable? |
 | Acceptance | `gate:acceptance` | Video, link to the `dev` build, steps to try ([how](lifecycle.md#6-the-owner-sees-it-before-anyone-else)), test report | Is this what I wanted? |
 | Release | `gate:release` | Release notes, store listing, rollback plan | Ship it? |
