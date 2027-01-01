@@ -191,7 +191,7 @@ Kept honest by the daily check of every product against [practices.yaml](memory/
 | Rules with examples, tests, review, small pull requests | yes | yes |
 | Separate servers, databases and Firebase projects | P-19 | partly. Both servers use one AI key; the upload key can be opened by `dev` deploys; the settings file `.env.production` belongs to `dev` |
 | `dev` app next to the store app | P-20 | yes, since 1 January 2027 |
-| Version by the rule, tag, notes, one commit through all steps | P-21, [release.md](release.md) | being added; not used for a real release yet |
+| Version by the rule, tag, notes, one commit through all steps | P-21, [release.md](release.md) | yes, since 1 January 2027; not used for a real release yet |
 | Video, steps and a build on their phone before a release | this page; the [recorder](testing.md#demo-videos) | first video made on 31 December 2026 |
 | Refusing app versions that are too old or broken | [checklist](before-first-users.md) | not yet |
 | Severity | labels, this page | with the next problem |
