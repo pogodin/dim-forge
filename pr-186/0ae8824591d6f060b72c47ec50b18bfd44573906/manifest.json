@@ -1,19 +1,25 @@
 {
   "version": 1,
   "pr": 186,
-  "sha": "47f9356b99305ebb364d1c97e7395dc5bb4d332a",
+  "sha": "0ae8824591d6f060b72c47ec50b18bfd44573906",
   "unchanged": 22,
   "screens": [
     {
       "name": "map-direction",
       "title": "Map: direction",
-      "share": 0.07117,
+      "share": 0.09774,
       "regions": [
         {
           "x": 0,
-          "y": 0.0701,
+          "y": 0.0689,
           "w": 1,
-          "h": 0.9299
+          "h": 0.9311
+        },
+        {
+          "x": 0.0587,
+          "y": 0.0817,
+          "w": 0.0508,
+          "h": 0.0417
         }
       ],
       "before": {
@@ -24,54 +30,13 @@
       "after": {
         "file": "map-direction-after.png",
         "width": 1142,
-        "height": 613
-      }
-    },
-    {
-      "name": "map-autonomy",
-      "title": "Map: autonomy",
-      "share": 0.05994,
-      "regions": [
-        {
-          "x": 0,
-          "y": 0.024,
-          "w": 1,
-          "h": 0.976
-        },
-        {
-          "x": 0.3249,
-          "y": 0.1583,
-          "w": 0.0158,
-          "h": 0.0503
-        },
-        {
-          "x": 0.458,
-          "y": 0.1583,
-          "w": 0.0228,
-          "h": 0.0503
-        },
-        {
-          "x": 0.4299,
-          "y": 0.2657,
-          "w": 0.1068,
-          "h": 0.1667
-        }
-      ],
-      "before": {
-        "file": "map-autonomy-before.png",
-        "width": 1142,
-        "height": 1740
-      },
-      "after": {
-        "file": "map-autonomy-after.png",
-        "width": 1142,
-        "height": 1788
+        "height": 624
       }
     },
     {
       "name": "map-loops",
       "title": "Map: loops",
-      "share": 0.04017,
+      "share": 0.04007,
       "regions": [
         {
           "x": 0,
@@ -92,15 +57,38 @@
       }
     },
     {
-      "name": "map-attention",
-      "title": "Map: attention",
-      "share": 0.01068,
+      "name": "map-autonomy",
+      "title": "Map: autonomy",
+      "share": 0.02046,
       "regions": [
         {
           "x": 0,
-          "y": 0.2815,
-          "w": 0.7259,
-          "h": 0.4594
+          "y": 0.1695,
+          "w": 1,
+          "h": 0.8305
+        }
+      ],
+      "before": {
+        "file": "map-autonomy-before.png",
+        "width": 1142,
+        "height": 1740
+      },
+      "after": {
+        "file": "map-autonomy-after.png",
+        "width": 1142,
+        "height": 1764
+      }
+    },
+    {
+      "name": "map-attention",
+      "title": "Map: attention",
+      "share": 0.00448,
+      "regions": [
+        {
+          "x": 0.0166,
+          "y": 0.3921,
+          "w": 0.7093,
+          "h": 0.3489
         }
       ],
       "before": {
@@ -117,12 +105,12 @@
     {
       "name": "map-parts",
       "title": "Map: parts",
-      "share": 0.00104,
+      "share": 0.00077,
       "regions": [
         {
-          "x": 0.0166,
+          "x": 0.0236,
           "y": 0.6592,
-          "w": 0.0648,
+          "w": 0.0508,
           "h": 0.1166
         }
       ],
@@ -140,12 +128,12 @@
     {
       "name": "map-spec-lifecycle",
       "title": "Map: spec-lifecycle",
-      "share": 0.00028,
+      "share": 0.00021,
       "regions": [
         {
-          "x": 0.4299,
+          "x": 0.437,
           "y": 0.5662,
-          "w": 0.0998,
+          "w": 0.0788,
           "h": 0.0167
         }
       ],
