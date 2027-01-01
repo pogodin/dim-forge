@@ -50,6 +50,19 @@ class Check(unittest.TestCase):
         self.assertIn("x/y@v1 is not pinned", pinned("  uses: x/y@v1\n")[1])
         self.assertIn("straight from the internet", pinned('run: curl -fsSL "https://x" | bash\n')[1])
 
+    def test_environments(self):
+        env = lambda e, firebase: (f'[env.{e}]\nname = "api-{e}"\nvars = {{ FIREBASE_PROJECT_ID = "{firebase}" }}\n'
+                                   f'd1_databases = [{{ binding = "DB", database_name = "app-{e}" }}]\n')
+        found = lambda text: check.environments(self.root(**{"worker__wrangler.toml": text}))
+        good = env("dev", "app-dev") + env("prod", "app-prod-a7562")
+        self.assertEqual(found(good), ("ok", ""))
+        self.assertIn("Firebase project of dev is called app-testing", found(good.replace('"app-dev" }\n', '"app-testing" }\n', 1))[1])
+        self.assertIn("share app-prod-a7562", found(env("dev", "app-prod-a7562") + env("prod", "app-prod-a7562"))[1])
+        self.assertIn("no environment prod", found(env("dev", "app-dev"))[1])
+        phone = {"worker__wrangler.toml": good.replace("FIREBASE_PROJECT_ID", "OTHER"), "android__build.gradle": ""}
+        self.assertIn("dev names no Firebase project", check.environments(self.root(**phone))[1])
+        self.assertEqual(check.environments(self.root())[0], "missing")
+
     def test_main_locked(self):
         for code, out, expected in ((0, "true\n", "ok"), (0, "false\n", "missing"), (1, "", "missing")):
             with mock.patch.object(check.subprocess, "run", return_value=mock.Mock(returncode=code, stdout=out)):
