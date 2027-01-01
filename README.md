@@ -20,6 +20,7 @@ A **dim software factory**: AI agents do the building, Sergey decides at four ga
 | [docs/playbooks/](docs/playbooks/) | How-to logs of setups we did, with pitfalls, to repeat or share (e.g. self-merging PRs) |
 | [docs/research/](docs/research/) | Background research notes |
 | [docs/theses/](docs/theses/) | Sergey's working theses, tested by research |
+| [factory/lifecycle.md](factory/lifecycle.md) | **The standard for developing applications**: from a requirement to a release and after it, environments, versions, severity |
 | [factory/pipeline.yaml](factory/pipeline.yaml) | Machine-readable pipeline: stages, gates, agents, checks |
 | [factory/pipeline.md](factory/pipeline.md) | The same pipeline explained for humans |
 | [factory/gates.md](factory/gates.md) | The four gates: labels, what Sergey sees, how to approve or send back |

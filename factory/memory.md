@@ -39,7 +39,7 @@ Every day the check compares each product with the practices that apply to it:
 
 | Result | Meaning |
 |---|---|
-| ok | A script looked and it is there. Three practices work this way: limits on agents, the lock on `main` (asked from GitHub) and pinned tools in CI |
+| ok | A script looked and it is there. Four practices work this way: limits on agents, the lock on `main` (asked from GitHub), pinned tools in CI, and the separation of `dev` and `prod` (names only, not keys) |
 | declared | The product file names the place that implements it, and the text is still there. This does not prove that it works well |
 | missing | Listed in one issue per product, labelled `problem` and `problem:factory-gap`, updated in place and closed when nothing is missing |
 

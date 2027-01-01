@@ -104,3 +104,18 @@ practices:
     needs: versions_meet
     check: declared
     decided: "2026-12-25, his note on pogodin/gym-tracker#139: carry the approach to other startups"
+  - id: P-19
+    rule: "dev and prod share nothing: each has its own server, database, Firebase project and keys, with dev or prod in the name"
+    needs: database
+    check: environments     # reads wrangler.toml, so Cloudflare only; that the keys differ is seen only by a person
+    decided: "his approval of docs/decisions/0009-application-lifecycle.md; his words on 2026-12-31: two separate Firebase projects, dev and not test in the name"
+  - id: P-20
+    rule: "The dev app installs beside the store app: own package name, name and icon"
+    needs: phone_app
+    check: declared
+    decided: "his approval of docs/decisions/0009-application-lifecycle.md; his words on 2026-12-31: a test app on my phone apart from the production version"
+  - id: P-21
+    rule: "Every release has a version by the rule (major, minor, patch), a tag on its commit, and notes"
+    needs: phone_app
+    check: declared
+    decided: "his approval of docs/decisions/0009-application-lifecycle.md; on 2026-12-31 he asked for a rule for major, minor and patch"

@@ -74,6 +74,6 @@ Create accounts (Cloudflare, Zero Trust, Firebase, Anthropic billing); pay (prep
 3. Check existing accounts and projects (Firebase, Cloudflare) before naming new ones.
 4. Cloudflare: one custom token per repo, this account only, scoped for the next months; all Cloudflare actions via workflows.
 5. Anthropic API: key via "Somewhere else", prepaid funds, auto-reload off.
-6. Firebase: enable providers, add the Android app with the committed debug keystore SHA-1, commit `google-services.json`.
+6. Firebase: two projects, `<product>-dev` and `<product>-prod`; an id can never be changed. In each, enable the providers and add its own Android app: `<package>.dev` with the SHA-1 of the committed debug key, `<package>` with the SHA-1 of the store's signing key. Commit each `google-services.json` in the folder of its build. Every other key is made twice as well ([the standard](../../factory/lifecycle.md#5-environments)).
 7. Owner pastes values; agent then verifies every secret name on the repo's secrets page.
 8. Self-merging PRs: follow [autonomous-merge-setup.md](autonomous-merge-setup.md).

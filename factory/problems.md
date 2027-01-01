@@ -70,6 +70,8 @@ The first agent that picks the issue up adds exactly one label and says why in o
 | `problem:spec-gap` | The spec does not say what should happen | Spec change first (Clarify lane if meaning is unchanged, Feature lane otherwise), then code. |
 | `problem:factory-gap` | A check, review or rule should have stopped this | Open a `kaizen` issue in dim-forge and link it. The fix is a deterministic check (test, lint rule, CI step), not another sentence in a prompt. |
 
+Then it sets how bad it is, `severity:1` to `severity:4`, by the harm to people: [the table](lifecycle.md#how-bad-is-a-problem). Kind says how to fix it, severity says when.
+
 A problem can be both a bug and a factory gap: fix the bug under one issue and open a separate `kaizen` issue for the gap.
 
 ## Closing
@@ -84,4 +86,4 @@ An issue is closed only when:
 
 ## Sergey
 
-Problems do not create decision cards by themselves. Sergey sees them in the digest. A card appears only when the fix changes direction (the usual review policy) or needs something only he can do (`status:needs-sergey`, see [needs-you.md](needs-you.md)).
+Problems do not create decision cards by themselves. Sergey sees them in the digest, except `severity:1`: he is told in the chat at once. A card appears only when the fix changes direction (the usual review policy) or needs something only he can do (`status:needs-sergey`, see [needs-you.md](needs-you.md)).

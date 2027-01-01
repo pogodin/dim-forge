@@ -10,6 +10,7 @@ import json
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import yaml
@@ -71,7 +72,31 @@ def pinned_tools(root, product=None):
     return ("missing", "; ".join(sorted(problems))) if problems else ("ok", "")
 
 
-CHECKS = {"agent_limits": agent_limits, "main_locked": main_locked, "pinned_tools": pinned_tools}
+def environments(root, product=None):
+    """P-19. Compares [env.dev] and [env.prod] of a Cloudflare Worker by the names of what they use."""
+    config = next(iter(sorted(p for p in root.glob("**/wrangler.toml") if "node_modules" not in p.parts)), None)
+    if not config:
+        return "missing", "no wrangler.toml describes the environments"
+    envs = tomllib.loads(config.read_text()).get("env") or {}
+    problems, names = [], {}
+    for env in ("dev", "prod"):
+        if env not in envs:
+            problems.append(f"no environment {env} in {config.relative_to(root)}")
+            continue
+        found = {"server": envs[env].get("name"), "Firebase project": (envs[env].get("vars") or {}).get("FIREBASE_PROJECT_ID")}
+        for i, db in enumerate(envs[env].get("d1_databases") or []):
+            found[f"database {i + 1}"] = db.get("database_name")
+        if (root / "android").is_dir() and not found["Firebase project"]:
+            problems.append(f"{env} names no Firebase project")
+        names[env] = {what: name for what, name in found.items() if name}
+        problems += [f"the {what} of {env} is called {name}" for what, name in names[env].items()
+                     if env not in re.split(r"[-_.]", name)]
+    shared = set(names.get("dev", {}).values()) & set(names.get("prod", {}).values())
+    problems += [f"dev and prod share {name}" for name in sorted(shared)]
+    return ("missing", "; ".join(problems)) if problems else ("ok", "")
+
+
+CHECKS = {"environments": environments, "agent_limits": agent_limits, "main_locked": main_locked, "pinned_tools": pinned_tools}
 
 
 def declared(root, item):

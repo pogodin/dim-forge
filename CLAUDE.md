@@ -13,6 +13,9 @@
 - An interface change is shown, not described: before and after screenshots side by side, plus one or two sentences naming exactly what changed ([factory/ui-shots.md](factory/ui-shots.md)). A new section or state goes into `dashboard/ui-shots.screens.mjs`. **No interface change goes in until Sergey has looked at both pictures and approved it; without pictures it is not even reviewed.**
 - One message, one label. Routine progress goes to the digest, not to chat.
 
+## Developing an application
+- The standard for every product is [factory/lifecycle.md](factory/lifecycle.md): what kind of change something is, environments (`dev`, `prod`), versions, releases. Read it before planning work on a product or starting a new one.
+
 ## Merging
 - **Never push to `main`**: every change goes through a pull request. A GitHub lock enforces it. Before the first commit read the skill [working-with-code](.claude/skills/working-with-code/SKILL.md).
 - Never merge your own PR and never enable auto-merge. The `ai-review` workflow reviews and merges (see `factory/review-policy.md`).

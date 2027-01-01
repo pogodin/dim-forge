@@ -20,6 +20,10 @@
 - { name: "problem:product-bug",color: "e99695", description: "Triage: code disagrees with the spec" }
 - { name: "problem:spec-gap",   color: "e99695", description: "Triage: the spec did not say" }
 - { name: "problem:factory-gap",color: "e99695", description: "Triage: the process let it through; needs a new check" }
+- { name: "severity:1",         color: "b60205", description: "Data lost or exposed, money lost, or unusable: everything else stops (factory/lifecycle.md)" }
+- { name: "severity:2",         color: "d93f0b", description: "A main function is broken, no way around: next thing to fix (factory/lifecycle.md)" }
+- { name: "severity:3",         color: "fbca04", description: "Wrong, but there is a way around: goes with the next release (factory/lifecycle.md)" }
+- { name: "severity:4",         color: "fef2c0", description: "Cosmetic: fixed in passing or closed honestly (factory/lifecycle.md)" }
 - { name: "proof-map",          color: "e99695", description: "The nightly proof run failed: a test no longer notices its planted break (factory/testing.md)" }
 - { name: "random-tests",       color: "e99695", description: "The nightly random tests found a failing seed (factory/testing.md)" }
 - { name: "mutation",           color: "d4c5f9", description: "Weekly share of small code changes that the tests notice (factory/testing.md)" }
