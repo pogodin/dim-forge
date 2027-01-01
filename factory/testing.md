@@ -7,6 +7,7 @@ Why they exist: [testing across the development cycle](../docs/design/product-te
 |---|---|---|
 | [proof.mjs](testing/proof.mjs) | Plants the breaks of the proof map in a copy of the app and checks that the named test notices each one | `npm run proof`; `--check` in `npm test` |
 | [play.mjs](testing/play.mjs) | Plays Maestro scenario files in a browser | `scripts/flows/run.sh`, which also starts the app |
+| [record.mjs](testing/record.mjs) | Records a [demo video](#demo-videos) from a scenario file with captions | `npm run demo` |
 | [proof.yml](../.github/workflows/proof.yml) | New and edited breaks on a pull request, all of them at night | called from the product's workflow |
 | [test-keeper.yml](../.github/workflows/test-keeper.yml) | The weekly [test keeper](../.claude/skills/test-keeper/SKILL.md): 15 new breaks, a report, a pull request with missing tests | called from the product's workflow |
 | [random-tests.yml](../.github/workflows/random-tests.yml) | Every night, the product's random tests with new seeds | called from the product's workflow |
@@ -15,7 +16,7 @@ Why they exist: [testing across the development cycle](../docs/design/product-te
 ```mermaid
 flowchart LR
   subgraph F["dim-forge"]
-    T["proof.mjs, play.mjs"]
+    T["proof.mjs, play.mjs,<br/>record.mjs"]
     W["proof.yml, test-keeper.yml,<br/>random-tests.yml, mutation.yml"]
     S["skill: test-keeper"]
   end
@@ -69,6 +70,17 @@ HI-4:
 1. One case for each part of the rule that can break on its own. Write it as a statement about the app.
 2. Choose a break that a real change could make and that leaves the rest of the app working. `find` must occur exactly once in the file. A break that stops the app from starting is refused. So is one that makes the code loop forever: a run is stopped after 5 minutes.
 3. Run `npm run proof -- RULE`. `NOT PROVEN ... still passes` means that the test is too weak, or that the break changes nothing a user could notice. Find out which before changing either.
+
+## Demo videos
+
+Before a release Sergey sees the new part as a video ([lifecycle, section 6](lifecycle.md#6-sergey-sees-it-before-anyone-else)). `record.mjs` plays a scenario file slowly in a phone-sized browser, marks every tap and puts captions above the picture. A demo is written like any scenario, with one more step:
+
+```yaml
+- caption: "Add a set, enter weight and reps"
+- tapOn: { id: "add-set-0" }
+```
+
+A demo that no longer fits the app fails and leaves a picture of the screen where it stopped, so a video cannot show something the app does not do. Captions in another language come from a file, `{"caption in the demo": "caption on the video"}`; a missing one is an error. That file stays out of the repository, which is in English. It needs `ffmpeg`. In gym-tracker: [docs/demos](https://github.com/pogodin/gym-tracker/tree/main/docs/demos).
 
 ## Random tests
 

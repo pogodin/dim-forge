@@ -98,6 +98,8 @@ areas:
         - .claude/**
     - area: agent-rules
       paths: [CLAUDE.md, "**/CLAUDE.md"]
+    - area: release   # a new entry releases a version to people (factory/release.md)
+      paths: [CHANGELOG.md]
     - area: free-spec
       paths: [spec/scenarios/**]
     - area: proof
@@ -131,6 +133,7 @@ rules:
   - { id: R22, fact: workflow.key-changed, secrets: true, outcome: owner, ru: "изменилась настройка задачи с секретом" }
   - { id: R23, fact: workflow.runner-changed, outcome: owner, ru: "задача переехала на другую машину" }
   - { id: R24, fact: file.changed, area: platform-config, outcome: owner, ru: "изменились настройки хостинга или приложения" }
+  - { id: R30, fact: file.changed, area: release, outcome: owner, ru: "новая версия выходит к людям" }
   - { id: R25, fact: data.destructive-sql, outcome: owner, ru: "команда удаляет данные из базы" }
   - { id: R26, fact: automation.code-changed, area: github-other, secrets: true, outcome: owner, ru: "изменился код, который работает с секретом" }
   - { id: R27, fact: action.composite-third-party, outcome: owner, ru: "локальное действие использует чужое" }
